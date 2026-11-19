@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\OfferDesign;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -81,6 +82,9 @@ class Offer extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (Offer $offer): void {
+            $offer->design_style = OfferDesign::key(CompanySettings::query()->value('offer_design_style'));
+        });
         static::saving(function (Offer $offer): void {
             if ($offer->isDirty('status')) {
                 $offer->archived_from_status = $offer->exists && $offer->status === 'zarchiwizowana'
@@ -88,6 +92,11 @@ class Offer extends Model
                     : null;
             }
         });
+    }
+
+    public function designStyle(): string
+    {
+        return OfferDesign::key($this->design_style);
     }
 
     public function company(): BelongsTo

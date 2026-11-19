@@ -294,6 +294,24 @@
 
             <hr class="cf-divider">
 
+            <p class="cf-section-title"><i class="ti ti-file-invoice" style="margin-right:6px;"></i>Wygląd ofert</p>
+            <p style="font-size:13px;color:#6b7a70;margin:0 0 16px;">Wybierz gotowy układ dla nowych ofert. Wcześniej zapisane oferty zachowają swój szablon. Układy są stałe; logo i kolory pochodzą z ustawień marki powyżej.</p>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:16px;">
+                @foreach(\App\Support\OfferDesign::STYLES as $key => $design)
+                    <div style="padding:14px;border:1px solid #E5E1D8;border-radius:8px;background:#FAFAF6;">
+                        <label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;cursor:pointer;">
+                            <input type="radio" name="offer_design_style" value="{{ $key }}" @checked(old('offer_design_style', $company?->offer_design_style ?? \App\Support\OfferDesign::DEFAULT) === $key)>
+                            {{ $design['label'] }}
+                        </label>
+                        <p style="font-size:12px;color:#6b7a70;margin:10px 0;">{{ $design['description'] }}</p>
+                        <a href="{{ route('settings.company.offer-preview', ['style' => $key]) }}" target="_blank" rel="noopener" style="font-size:12px;color:var(--green);">Podgląd PDF <i class="ti ti-external-link" aria-hidden="true"></i></a>
+                    </div>
+                @endforeach
+            </div>
+            <p class="cf-hint">Podgląd używa przykładowej oferty i aktualnie zapisanych danych firmy. Nie tworzy nowej oferty.</p>
+            @error('offer_design_style')<p role="alert" style="color:#b91c1c;">{{ $message }}</p>@enderror
+            <hr class="cf-divider">
+
             {{-- SEKCJA: Moduły aplikacji --}}
             <p class="cf-section-title"><i class="ti ti-layout-dashboard" style="margin-right:6px;"></i>Moduły aplikacji</p>
             <p style="font-size:13px;color:#6b7a70;margin:0 0 16px;">

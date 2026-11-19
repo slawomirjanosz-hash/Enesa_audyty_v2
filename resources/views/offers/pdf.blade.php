@@ -2,6 +2,12 @@
     $printBrand = $companySettings ?? new \App\Models\CompanySettings;
     $brandColor = $printBrand->primaryColor();
     $headerColor = $printBrand->documentHeaderColor();
+    $designKey = $offer->designStyle();
+    $design = \App\Support\OfferDesign::profile($designKey);
+    $headingNumber = 0;
+    $heading = function (string $label) use ($design, &$headingNumber): string {
+        return ($design['numbered'] ? str_pad((string) ++$headingNumber, 2, '0', STR_PAD_LEFT).'  ' : '').$label;
+    };
 @endphp
 <!DOCTYPE html>
 <html lang="pl">
@@ -134,6 +140,7 @@ th, td { margin: 0; }
 .sign-cell { text-align: right; vertical-align: bottom; }
 .sign-line-div { width: 150px; height: 1px; background: #555; margin: 0 0 4px auto; }
 .sign-label { font-size: 8pt; color: #888; text-align: right; }
+@include('offers.partials.design-css')
 </style>
 </head>
 <body>
@@ -141,6 +148,16 @@ th, td { margin: 0; }
 {{-- NAGŁÓWEK --}}
 <table class="hdr-tbl">
 <tr>
+    @if($design['reverse_header'])
+    <td>
+        <div class="doc-ref-num">OFERTA NR {{ $offer->fullNumber() }}</div>
+        <div class="doc-ref-dates">Data wystawienia: <strong>{{ $offer->created_at->format('d.m.Y') }}</strong></div>
+    </td>
+    <td style="text-align:right;">
+        @if($logoBase64)<img src="{{ $logoBase64 }}" width="72" alt="Logo firmy">@endif
+        <div class="brand-sub">{!! nl2br(e($companySettings?->offerTagline() ?? \App\Models\CompanySettings::DEFAULT_OFFER_TAGLINE)) !!}</div>
+    </td>
+    @else
     <td style="width:70px; padding-right:12px; vertical-align:top;">
         @if($logoBase64)
         <img src="{{ $logoBase64 }}" width="60" alt="Logo {{ $companySettings?->name ?? 'firmy' }}">
@@ -155,6 +172,7 @@ th, td { margin: 0; }
             Data wystawienia: <strong>{{ isset($workOrder) ? ($workOrder->issued_on?->format('d.m.Y') ?? '........................') : $offer->created_at->format('d.m.Y') }}</strong>
         </div>
     </td>
+    @endif
 </tr>
 </table>
 
@@ -171,7 +189,7 @@ th, td { margin: 0; }
 <tr>
     {{-- Wystawca --}}
     <td class="party-accent">&nbsp;</td>
-    <td class="party-inner" style="width:48%;">
+    <td class="party-inner" style="width:{{ $design['stack_parties'] ? 98 : 48 }}%;">
         <div class="party-lbl">{{ isset($workOrder) ? 'Zamawiający' : 'Wystawca oferty' }}</div>
         <div class="party-name">{{ app(\App\Services\OfferContentService::class)->partyName($companySettings->name ?? config('app.name', 'Firma')) }}</div>
         <div class="party-det">
@@ -188,11 +206,15 @@ th, td { margin: 0; }
         </div>
     </td>
 
+    @if($design['stack_parties'])
+</tr><tr><td colspan="2" style="height:8px;"></td></tr><tr>
+    @else
     <td style="width:12px; padding:0;"></td>
+    @endif
 
     {{-- Odbiorca --}}
     <td class="party-accent">&nbsp;</td>
-    <td class="party-inner" style="width:48%;">
+    <td class="party-inner" style="width:{{ $design['stack_parties'] ? 98 : 48 }}%;">
         <div class="party-lbl">{{ isset($workOrder) ? 'Wykonawca' : 'Odbiorca oferty' }}</div>
         <div class="party-name">{{ app(\App\Services\OfferContentService::class)->partyName($offer->company->name ?? '—') }}</div>
         <div class="party-det">
@@ -268,7 +290,7 @@ th, td { margin: 0; }
 @if($keepPricingTogether)<div class="pricing-keep">@endif
 @if(count($sections) > 0)
 <div class="sec-block">
-    <h2 class="sec-lbl-text">Wycena</h2>
+    <h2 class="sec-lbl-text">{{ $heading('Wycena') }}</h2>
 
     <table class="price-tbl">
         <thead>
@@ -389,7 +411,7 @@ th, td { margin: 0; }
 
 @if($offer->show_unit_prices && count($delegSections) > 0)
 <div class="sec-block">
-    <h2 class="sec-lbl-text">Delegacje</h2>
+    <h2 class="sec-lbl-text">{{ $heading('Delegacje') }}</h2>
 
     @foreach($delegSections as $loc)
     <div class="deleg-outer">

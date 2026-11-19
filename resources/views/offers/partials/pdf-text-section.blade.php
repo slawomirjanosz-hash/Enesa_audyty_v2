@@ -9,11 +9,11 @@
     <div class="sec-content">
         @if(!$hasText && $photos)
         <div class="sec-header-with-intro">
-            <h2 class="sec-lbl-text">{{ $section['name'] }}</h2>
+            <h2 class="sec-lbl-text">{{ isset($heading) ? $heading($section['name']) : $section['name'] }}</h2>
             @include('offers.partials.section-photos', ['photos' => [array_shift($photos)]])
         </div>
         @else
-        <h2 class="sec-lbl-text">{{ $section['name'] }}</h2>
+        <h2 class="sec-lbl-text">{{ isset($heading) ? $heading($section['name']) : $section['name'] }}</h2>
         {!! $content !!}
         @endif
         @include('offers.partials.section-photos', ['photos' => $photos])

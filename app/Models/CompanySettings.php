@@ -49,6 +49,7 @@ class CompanySettings extends Model
         'logo_mime',
         'logo_background_color',
         'primary_color',
+        'offer_design_style',
         'welcome_page_mode',
         'enabled_modules',
         'hr_km_rate',

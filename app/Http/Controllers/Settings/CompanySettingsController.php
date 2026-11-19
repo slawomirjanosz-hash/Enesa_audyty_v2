@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\CompanySettings;
+use App\Support\OfferDesign;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -35,6 +36,7 @@ class CompanySettingsController extends Controller
             'nip' => ['nullable', 'digits:10'],
             'website' => ['nullable', 'url', 'max:255'],
             'primary_color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'offer_design_style' => ['sometimes', 'string', Rule::in(array_keys(OfferDesign::STYLES))],
             'welcome_page_mode' => ['required', 'in:audit,general,login_only'],
             'enabled_modules' => ['nullable', 'array'],
             'enabled_modules.*' => ['string', Rule::in(array_keys(CompanySettings::APP_MODULES))],

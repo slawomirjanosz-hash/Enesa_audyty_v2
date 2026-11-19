@@ -19,6 +19,7 @@ use App\Services\CrmActivityLogger;
 use App\Services\OfferContentService;
 use App\Services\OfferCrmStageSynchronizer;
 use App\Support\ListSearch;
+use App\Support\OfferDesign;
 use App\Support\TableSort;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -779,9 +780,39 @@ class OfferController extends Controller
         return redirect()->back()->with('success', 'PDF oferty został zapisany w dokumentach firmy.');
     }
 
+    public function previewDesign(Request $request): Response
+    {
+        $data = $request->validate(['style' => ['required', 'string', Rule::in(array_keys(OfferDesign::STYLES))]]);
+        $offer = new Offer([
+            'offer_number' => 'OF_PRZYKLAD_001', 'offer_full_number' => 'OF_PRZYKLAD_001',
+            'offer_title' => 'Modernizacja instalacji i poprawa efektywności energetycznej',
+            'status' => 'w_toku', 'show_unit_prices' => true, 'show_total' => true,
+            'text_sections' => [
+                ['name' => 'Przedmiot oferty', 'content' => '<p>Przykładowa oferta obejmuje analizę instalacji i opracowanie wariantów modernizacji. Dane służą wyłącznie do prezentacji wyglądu dokumentu.</p>', 'placement' => 'before_price'],
+                ['name' => 'Zakres prac', 'content' => '<ul><li>Przegląd dokumentacji i pomiary instalacji</li><li>Obliczenia oraz zalecenia dla zakładu</li></ul>', 'placement' => 'before_price'],
+                ['name' => 'Warunki realizacji', 'content' => '<p>Termin realizacji: 30 dni od uzgodnienia zakresu. Warunki płatności: 14 dni od wystawienia faktury.</p>', 'placement' => 'after_price'],
+            ],
+            'price_sections' => [['name' => 'Zakres podstawowy', 'rows' => [
+                ['opis' => 'Pomiary i analiza techniczna', 'ilosc' => 1, 'jedn' => 'kpl.', 'cena_jedn' => 12500, 'z_narzutem' => 12500],
+                ['opis' => 'Raport i warianty modernizacji', 'ilosc' => 2, 'jedn' => 'szt.', 'cena_jedn' => 2500, 'z_narzutem' => 5000],
+            ]]],
+        ]);
+        $offer->design_style = $data['style'];
+        $offer->created_at = now();
+        $offer->setRelation('company', new Company(['name' => 'Przykładowy Odbiorca Sp. z o.o.', 'address' => 'ul. Przemysłowa 12', 'city' => 'Warszawa', 'nip' => '1234567890']));
+        $offer->setRelation('assignedUser', $request->user())->setRelation('offerDelegation', null)->setRelation('signatureUser', null);
+        $pdf = $this->buildOfferPdf($offer);
+
+        return response($pdf->Output('', 'S'), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="Podglad_oferty.pdf"',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
     private function buildOfferPdf(Offer $offer, ?bool $forceUnitPrices = null, bool $sectionsOnly = false): Mpdf
     {
-        $offer->load(['company', 'assignedUser', 'offerDelegation']);
+        $offer->loadMissing(['company', 'assignedUser', 'offerDelegation']);
         $companySettings = CompanySettings::first();
 
         $offer->content_subject = $this->offerContent->cleanHtml($offer->content_subject);
@@ -822,12 +853,16 @@ class OfferController extends Controller
         $offer->load(['company', 'offerRequest']);
         $companySettings = CompanySettings::first();
         $ownerName = $companySettings?->name ?: config('app.name', 'Firma');
+        $design = OfferDesign::profile($offer->designStyle());
 
         Settings::setOutputEscapingEnabled(true);
         $phpWord = new PhpWord;
         $phpWord->getSettings()->setThemeFontLang(new Language('pl-PL'));
-        $phpWord->setDefaultFontName('Calibri');
-        $phpWord->setDefaultFontSize(11);
+        $phpWord->setDefaultFontName($design['word_font']);
+        $phpWord->setDefaultFontSize($design['body_size']);
+        if ($offer->designStyle() !== OfferDesign::DEFAULT) {
+            $phpWord->setDefaultParagraphStyle(['spaceAfter' => 0, 'spaceBefore' => 0]);
+        }
 
         $green = ltrim(($companySettings ?? new CompanySettings)->primaryColor(), '#');
         $lightGreen = ltrim(($companySettings ?? new CompanySettings)->documentHeaderColor(), '#');
@@ -848,24 +883,35 @@ class OfferController extends Controller
         ]);
         $hRow = $hTable->addRow(Converter::cmToTwip(1.4));
 
-        $logoCell = $hRow->addCell(Converter::cmToTwip(8), ['borderColor' => 'FFFFFF', 'borderSize' => 0]);
+        $leftHeader = $hRow->addCell(Converter::cmToTwip(8), ['borderColor' => 'FFFFFF', 'borderSize' => 0]);
+        $rightHeader = $hRow->addCell(Converter::cmToTwip(9), ['borderColor' => 'FFFFFF', 'borderSize' => 0, 'valign' => 'center']);
+        $logoCell = $design['reverse_header'] ? $rightHeader : $leftHeader;
         $logoPath = public_path('images/logo.png');
-        if (file_exists($logoPath)) {
+        if ($offer->designStyle() !== OfferDesign::DEFAULT && $companySettings?->logo_data) {
+            $logoBytes = base64_decode($companySettings->logo_data, true);
+            $size = $logoBytes === false || str_contains($logoBytes, 'zip://') || str_ends_with(strtolower($logoBytes), '.php') ? false : @getimagesizefromstring($logoBytes);
+            if ($size && $size[0] > 0 && $size[1] > 0) {
+                $scale = min(90 / $size[0], 45 / $size[1]);
+                $logoCell->addImage($logoBytes, ['width' => max(1, (int) round($size[0] * $scale)), 'height' => max(1, (int) round($size[1] * $scale)), 'alignment' => $design['reverse_header'] ? Jc::RIGHT : Jc::LEFT]);
+            } else {
+                $logoCell->addText($ownerName, ['bold' => true, 'size' => 18, 'color' => $green]);
+            }
+        } elseif (file_exists($logoPath)) {
             $logoCell->addImage($logoPath, ['width' => 110, 'height' => 36]);
         } else {
             $logoCell->addText($ownerName, ['bold' => true, 'size' => 18, 'color' => $green]);
         }
 
-        $numCell = $hRow->addCell(Converter::cmToTwip(9), ['borderColor' => 'FFFFFF', 'borderSize' => 0, 'valign' => 'center']);
+        $numCell = $design['reverse_header'] ? $leftHeader : $rightHeader;
         $numCell->addText(
             'OFERTA NR '.($offer->offer_number ?? $offer->id),
             ['bold' => true, 'size' => 11, 'color' => $green],
-            ['alignment' => Jc::RIGHT]
+            ['alignment' => $design['reverse_header'] ? Jc::LEFT : Jc::RIGHT]
         );
         $numCell->addText(
             'Data wystawienia: '.($offer->created_at?->format('d.m.Y') ?? '—'),
             ['size' => 9, 'color' => '888888'],
-            ['alignment' => Jc::RIGHT]
+            ['alignment' => $design['reverse_header'] ? Jc::LEFT : Jc::RIGHT]
         );
 
         // Odstęp pod nagłówkiem, bez dekoracyjnego separatora.
@@ -877,13 +923,13 @@ class OfferController extends Controller
         if ($offer->offer_title) {
             $section->addText(
                 $offer->offer_title,
-                ['bold' => true, 'size' => 18, 'color' => '1A1A1A'],
-                ['alignment' => Jc::CENTER, 'spaceAfter' => Converter::pointToTwip(4)]
+                ['bold' => true, 'size' => $design['title_size'], 'color' => '1A1A1A'],
+                ['alignment' => $design['title_align'] === 'left' ? Jc::LEFT : Jc::CENTER, 'spaceAfter' => Converter::pointToTwip(4)]
             );
             $section->addText(
                 'Oferta handlowa przygotowana przez '.$ownerName,
                 ['size' => 10, 'color' => '888888', 'italic' => true],
-                ['alignment' => Jc::CENTER, 'spaceAfter' => Converter::pointToTwip(14)]
+                ['alignment' => $design['title_align'] === 'left' ? Jc::LEFT : Jc::CENTER, 'spaceAfter' => Converter::pointToTwip(14)]
             );
         }
 
@@ -897,9 +943,10 @@ class OfferController extends Controller
         ]);
         $pRow = $pTable->addRow();
 
-        $halfW = Converter::cmToTwip(8.3);
+        $halfW = Converter::cmToTwip($design['stack_parties'] ? 17 : 8.3);
 
-        $wCell = $pRow->addCell($halfW, ['bgColor' => $lightGreen, 'valign' => 'top']);
+        $partyFill = $design['party_fill'] ? $lightGreen : 'FFFFFF';
+        $wCell = $pRow->addCell($halfW, ['bgColor' => $partyFill, 'valign' => 'top']);
         $wCell->addText('WYSTAWCA OFERTY', ['size' => 8, 'color' => '7A9E90', 'bold' => true]);
         $wCell->addText($this->offerContent->partyName($ownerName), ['bold' => true, 'size' => 11, 'color' => $green]);
         if ($companySettings?->address) {
@@ -915,7 +962,10 @@ class OfferController extends Controller
             $wCell->addText($companySettings->email, ['size' => 10]);
         }
 
-        $oCell = $pRow->addCell($halfW, ['bgColor' => $lightGreen, 'valign' => 'top']);
+        if ($design['stack_parties']) {
+            $pRow = $pTable->addRow();
+        }
+        $oCell = $pRow->addCell($halfW, ['bgColor' => $partyFill, 'valign' => 'top']);
         $oCell->addText('ODBIORCA OFERTY', ['size' => 8, 'color' => '7A9E90', 'bold' => true]);
         $oCell->addText($this->offerContent->partyName($offer->company?->name ?? '—'), ['bold' => true, 'size' => 11]);
         if ($offer->company?->address) {
@@ -934,9 +984,12 @@ class OfferController extends Controller
         $section->addTextBreak(1);
 
         // ── HELPER: nagłówek sekcji ───────────────────────────────────────────
-        $addSectionHeader = function (string $label) use ($section, $green) {
-            $section->addText($label, ['size' => 9, 'color' => $green, 'bold' => true], [
+        $headingNumber = 0;
+        $addSectionHeader = function (string $label) use ($section, $green, $design, &$headingNumber) {
+            $label = ($design['numbered'] ? str_pad((string) ++$headingNumber, 2, '0', STR_PAD_LEFT).'  ' : '').$label;
+            $section->addText($label, ['size' => $design['heading_size'], 'color' => $green, 'bold' => true], [
                 'spaceAfter' => Converter::pointToTwip(6),
+                ...($design['word_font'] !== 'Calibri' ? ['keepNext' => true] : []),
             ]);
         };
 
@@ -1016,10 +1069,14 @@ class OfferController extends Controller
                     $colW[1] = Converter::cmToTwip(12.5);
                 }
 
+                if ($offer->designStyle() !== OfferDesign::DEFAULT) {
+                    $colW = array_map(Converter::cmToTwip(...), [0.8, 7.2, 1.4, 1.4, 3, 3.2]);
+                }
+
                 $priceTable = $section->addTable([
                     'borderSize' => 4,
                     'borderColor' => 'E0E0E0',
-                    'cellMargin' => 80, 'cellSpacing' => 0,
+                    'cellMargin' => $design['cell_margin'], 'cellSpacing' => 0,
                     'width' => $pageW,
                     'unit' => TblWidth::TWIP,
                     'columnWidths' => $colW,
@@ -1106,7 +1163,7 @@ class OfferController extends Controller
             $dTable = $section->addTable([
                 'borderSize' => 4,
                 'borderColor' => 'E0E0E0',
-                'cellMargin' => 80, 'cellSpacing' => 0,
+                'cellMargin' => $design['cell_margin'], 'cellSpacing' => 0,
                 'width' => $pageW,
                 'unit' => TblWidth::TWIP,
                 'columnWidths' => $dColW,
@@ -1431,7 +1488,7 @@ Formatowanie HTML:
 
         $isTemplate = $data['mode'] === 'template';
 
-        $newOffer = $offer->replicate(['signature_user_id']);
+        $newOffer = $offer->replicate(['signature_user_id', 'design_style']);
         $newOffer->offer_number = Offer::generateNumber($isTemplate);
         $newOffer->offer_full_number = $newOffer->offer_number;
         $newOffer->status = 'w_toku';
