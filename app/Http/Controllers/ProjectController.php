@@ -11,6 +11,7 @@ use App\Models\ProjectWorkOrder;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\AuditorAccessService;
+use App\Services\ProjectScheduleDelayService;
 use App\Support\ListSearch;
 use App\Support\TableSort;
 use Illuminate\Http\RedirectResponse;
@@ -103,7 +104,7 @@ class ProjectController extends Controller
         $canViewSchedule = $fullAccess || $user->canAny(['projects.schedule.view', 'projects.schedule.manage']);
         $canManageSchedule = $fullAccess || $user->can('projects.schedule.manage');
         if ($canViewSchedule) {
-            app(\App\Services\ProjectScheduleDelayService::class)->syncProject($project->id);
+            app(ProjectScheduleDelayService::class)->syncProject($project->id);
         }
         $canViewFinances = $fullAccess || $user->canAny(['projects.finances.view', 'projects.finances.manage']);
         $canViewRequirements = $fullAccess || $user->canAny(['projects.requirements.view', 'projects.requirements.manage']);

@@ -6,6 +6,7 @@ use App\Exports\ProjectGanttExport;
 use App\Models\Project;
 use App\Models\Task;
 use App\Services\ProjectGanttImportService;
+use App\Services\ProjectScheduleDelayService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -216,7 +217,7 @@ class ProjectScheduleController extends Controller
         $project = Project::where('public_gantt_token', $token)
             ->with(['tasks.assignedUser', 'tasks.dependency'])
             ->firstOrFail();
-        app(\App\Services\ProjectScheduleDelayService::class)->syncProject($project->id);
+        app(ProjectScheduleDelayService::class)->syncProject($project->id);
         $project->load(['tasks.assignedUser', 'tasks.dependency']);
         $timelineItems = $project->tasks->filter(fn ($task) => $task->start_date && $task->due_date)->map(fn ($task) => [
             'id' => 'task-'.$task->id,

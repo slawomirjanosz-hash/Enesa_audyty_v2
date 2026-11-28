@@ -97,5 +97,5 @@ test('malformed cross project links and cycles cannot move unrelated tasks', fun
     app(ProjectScheduleDelayService::class)->syncProject($other->id);
     expect($foreign->fresh()->due_date->toDateString())->toBe('2026-05-20');
     $reader = User::factory()->create();
-    $this->actingAs($reader)->patchJson(route('projects.tasks.update',[$this->project, $this->source]),['progress' => 100])->assertForbidden();
+    $this->actingAs($reader)->patchJson(route('projects.tasks.update', [$this->project, $this->source]), ['progress' => 100])->assertForbidden();
 });

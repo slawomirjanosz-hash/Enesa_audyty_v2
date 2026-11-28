@@ -5,6 +5,7 @@ namespace App\Exports;
 use App\Models\Audit;
 use App\Models\Project;
 use App\Models\Task;
+use App\Services\ProjectScheduleDelayService;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
@@ -21,7 +22,7 @@ class ProjectGanttExport implements FromArray, ShouldAutoSize, WithHeadings, Wit
     public function __construct(Project|Audit $project)
     {
         if ($project instanceof Project) {
-            app(\App\Services\ProjectScheduleDelayService::class)->syncProject($project->id);
+            app(ProjectScheduleDelayService::class)->syncProject($project->id);
         }
         $this->tasks = $project->tasks()
             ->with(['assignedUser', 'dependency'])
