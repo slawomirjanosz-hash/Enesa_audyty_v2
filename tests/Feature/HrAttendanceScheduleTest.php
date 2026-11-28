@@ -147,3 +147,18 @@ test('Polish working days include movable feasts and Christmas Eve from 2025', f
     }
     expect(PolishWorkingDays::label(CarbonImmutable::parse('2024-12-24')))->toBeNull();
 });
+
+test('attendance calendar respects absence filters and does not duplicate the approved leave layer', function () {
+    attendanceSchedule($this->employee);
+    foreach ([['2026-11-23', 'annual', 'approved'], ['2026-11-24', 'sick_leave', 'recorded']] as [$date,$type,$status]) {
+        HrLeave::create(['user_id' => $this->employee->id, 'created_by' => $this->employee->id, 'type' => $type, 'start_date' => $date, 'end_date' => $date, 'days' => 1, 'approval_status' => $status]);
+    }
+    app(HrAttendanceService::class)->syncUser($this->employee);
+    $response = $this->actingAs($this->employee)->get(route('calendar.index', ['month' => '2026-11', 'show_leaves' => 0, 'show_sick_leave' => 0]))->assertOk();
+    $titles = $response->viewData('hrEventsByDate')->collapse()->pluck('title');
+    expect($titles)->not->toContain('Obecność: Urlop', 'Obecność: Chorobowe')->toContain('Obecność: Obecny');
+    $this->employee->givePermissionTo(Permission::findOrCreate('hr.leaves.view'));
+    $response = $this->get(route('calendar.index', ['month' => '2026-11']))->assertOk();
+    $titles = $response->viewData('hrEventsByDate')->collapse()->pluck('title');
+    expect($titles)->toContain('Urlop wypoczynkowy', 'Zwolnienie chorobowe (L4)')->not->toContain('Obecność: Urlop', 'Obecność: Chorobowe');
+});

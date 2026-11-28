@@ -218,11 +218,17 @@ class CalendarController extends Controller
             }
         }
         $canViewAttendance = CompanySettings::moduleIsEnabled('hr') && ($user->hasRole('superadmin') || $user->canAny(['system.full_access', 'hr.attendance.view']));
-        if ($canViewAttendance) {
+        if ($canViewAttendance && $hrEnabled) {
             $attendanceIds = $scope === 'team' && HrAccess::canViewTeam($user) ? ($selectedUserIds ?: $users->pluck('id')->all()) : [$user->id];
             $attendanceEntries = HrAttendance::with('user')->where('excluded_from_auto', false)->whereIn('user_id', $attendanceIds)
                 ->whereBetween('work_date', [$gridStart->toDateString(), $gridEnd->toDateString()])->get();
             foreach ($attendanceEntries as $entry) {
+                if (($entry->status === 'leave' && ! $showLeaves) || ($entry->status === 'sick' && ! $showSickLeave)) {
+                    continue;
+                }
+                if ($entry->source === 'automatic' && in_array($entry->status, ['leave', 'sick'], true) && $canViewCalendarLeaves) {
+                    continue; // The approved absence is already shown by the calendar's leave layer.
+                }
                 $addHrEvent(CarbonImmutable::parse($entry->work_date), [
                     'title' => 'Obecność: '.(HrAttendanceService::STATUSES[$entry->status] ?? $entry->status),
                     'meta' => $entry->user?->name.' · '.substr((string) $entry->started_at, 0, 5).'–'.substr((string) $entry->finished_at, 0, 5),
