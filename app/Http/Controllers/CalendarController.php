@@ -6,6 +6,7 @@ use App\Models\BoardTask;
 use App\Models\Company;
 use App\Models\CompanySettings;
 use App\Models\CrmOpportunity;
+use App\Models\HrAttendance;
 use App\Models\HrBusinessTrip;
 use App\Models\HrLeave;
 use App\Models\Project;
@@ -13,7 +14,9 @@ use App\Models\Task;
 use App\Models\User;
 use App\Services\AuditorAccessService;
 use App\Services\CrmTaskCreator;
+use App\Services\HrAttendanceService;
 use App\Services\ProjectScheduleDelayService;
+use App\Support\HrAccess;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
@@ -214,6 +217,20 @@ class CalendarController extends Controller
                 }
             }
         }
+        $canViewAttendance = CompanySettings::moduleIsEnabled('hr') && ($user->hasRole('superadmin') || $user->canAny(['system.full_access', 'hr.attendance.view']));
+        if ($canViewAttendance) {
+            $attendanceIds = $scope === 'team' && HrAccess::canViewTeam($user) ? ($selectedUserIds ?: $users->pluck('id')->all()) : [$user->id];
+            $attendanceEntries = HrAttendance::with('user')->where('excluded_from_auto', false)->whereIn('user_id', $attendanceIds)
+                ->whereBetween('work_date', [$gridStart->toDateString(), $gridEnd->toDateString()])->get();
+            foreach ($attendanceEntries as $entry) {
+                $addHrEvent(CarbonImmutable::parse($entry->work_date), [
+                    'title' => 'Obecność: '.(HrAttendanceService::STATUSES[$entry->status] ?? $entry->status),
+                    'meta' => $entry->user?->name.' · '.substr((string) $entry->started_at, 0, 5).'–'.substr((string) $entry->finished_at, 0, 5),
+                    'url' => route('hr.attendance.show', ['user_id' => $entry->user_id]).'#month-'.$entry->work_date->format('Y-m'),
+                    'class' => 'attendance',
+                ]);
+            }
+        }
         $days = collect(range(0, (int) $gridStart->diffInDays($gridEnd)))
             ->map(fn (int $offset) => $gridStart->addDays($offset));
 
@@ -232,7 +249,7 @@ class CalendarController extends Controller
         $taskOpportunities = $canCreateCrmTasks ? app(AuditorAccessService::class)->scopeByCompanyAccess(CrmOpportunity::orderBy('title'), $user, 'can_view_dashboard')->get() : collect();
 
         return view('calendar.index', compact(
-            'month', 'gridStart', 'gridEnd', 'days', 'tasksByDate', 'hrEventsByDate', 'users',
+            'canViewAttendance', 'month', 'gridStart', 'gridEnd', 'days', 'tasksByDate', 'hrEventsByDate', 'users',
             'scope', 'selectedUserIds', 'showUnassigned', 'canViewTeam', 'stats', 'personalByDate', 'canCreateCrmTasks', 'canAssignCrmTeam', 'taskUsers', 'taskCompanies', 'taskOpportunities',
             'showProjects', 'calendarProjects', 'projectsEnabled', 'projectScope', 'selectedProjectIds', 'showLeaves', 'showSickLeave', 'canViewCalendarLeaves'
         ));

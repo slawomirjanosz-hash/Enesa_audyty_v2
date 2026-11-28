@@ -7,9 +7,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class HrAttendance extends Model
 {
-    protected $fillable = ['user_id', 'work_date', 'started_at', 'finished_at', 'status', 'notes'];
+    protected $fillable = ['user_id', 'work_date', 'started_at', 'finished_at', 'status', 'notes', 'source', 'excluded_from_auto', 'scheduled_minutes'];
 
-    protected $casts = ['work_date' => 'date'];
+    protected $casts = ['work_date' => 'date', 'excluded_from_auto' => 'boolean', 'scheduled_minutes' => 'integer'];
 
     public function user(): BelongsTo
     {

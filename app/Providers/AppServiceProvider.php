@@ -3,8 +3,10 @@
 namespace App\Providers;
 
 use App\Models\CompanySettings;
+use App\Models\HrLeave;
 use App\Models\User;
 use App\Services\ActivityLogService;
+use App\Services\HrAttendanceService;
 use App\Services\SuperadminSmsService;
 use App\Services\SuperadminTotpService;
 use Illuminate\Auth\Events\Login;
@@ -14,6 +16,7 @@ use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
@@ -43,6 +46,15 @@ class AppServiceProvider extends ServiceProvider
             return in_array($ability, ['view', 'viewAny', 'viewPrices'], true) ? null : false;
         });
         Paginator::defaultView('pagination.compact');
+        $syncAttendance = function (HrLeave $leave): void {
+            DB::afterCommit(function () use ($leave) {
+                if ($person = $leave->user) {
+                    app(HrAttendanceService::class)->syncUser($person);
+                }
+            });
+        };
+        HrLeave::saved($syncAttendance);
+        HrLeave::deleted($syncAttendance);
         if (config('app.canonical_url')) {
             URL::forceRootUrl(config('app.canonical_url'));
             URL::forceScheme(parse_url(config('app.canonical_url'), PHP_URL_SCHEME));

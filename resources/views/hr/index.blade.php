@@ -33,8 +33,8 @@
 @endif
 @include('hr.partials.leaves')
 @elseif($tab==='attendance')
-<div class="hr-card"><div class="hr-card-head"><strong>Lista obecności</strong><button class="hr-btn" onclick="openHrModal('attendance-modal')"><i class="ti ti-plus"></i> Dodaj wpis</button></div><div style="overflow:auto"><table class="hr-table"><thead><tr><th>Pracownik</th><th>Data</th><th>Status</th><th>Godziny</th><th>Notatki</th><th></th></tr></thead><tbody>
-@php($statuses=['present'=>'Obecny','remote'=>'Praca zdalna','leave'=>'Urlop','sick'=>'Chorobowe','absent'=>'Nieobecny'])
+<div class="hr-card"><div class="hr-card-head"><strong>Lista obecności</strong><a class="hr-btn" href="{{route('hr.attendance.show', request('user_id') ? ['user_id'=>request('user_id')] : [])}}"><i class="ti ti-calendar-check"></i> Miesięczne listy / wydruk</a><button class="hr-btn" onclick="openHrModal('attendance-modal')"><i class="ti ti-plus"></i> Dodaj wpis</button></div><div style="overflow:auto"><table class="hr-table"><thead><tr><th>Pracownik</th><th>Data</th><th>Status</th><th>Godziny</th><th>Notatki</th><th></th></tr></thead><tbody>
+@php($statuses=['present'=>'Obecny','remote'=>'Praca zdalna','leave'=>'Urlop','sick'=>'Chorobowe','absent'=>'Nieobecny','day_off'=>'Dzień wolny'])
 @forelse($attendances as $entry)<tr><td><strong>{{$entry->user?->name}}</strong></td><td>{{$entry->work_date->format('d.m.Y')}}</td><td><span class="hr-badge">{{$statuses[$entry->status] ?? $entry->status}}</span></td><td>{{substr((string)$entry->started_at,0,5)}} – {{substr((string)$entry->finished_at,0,5)}}</td><td>{{$entry->notes ?: '—'}}</td><td><form method="POST" action="{{route('hr.attendance.destroy',$entry)}}" onsubmit="return confirm('Usunąć wpis?')">@csrf @method('DELETE')<button class="hr-btn danger"><i class="ti ti-trash"></i></button></form></td></tr>@empty<tr><td colspan="6" class="hr-empty">Brak wpisów obecności.</td></tr>@endforelse
 </tbody></table></div></div>
 @else

@@ -78,6 +78,7 @@
         <p>Kliknij dzień, aby dodać {{ $canCreateCrmTasks ? 'zadanie CRM lub spotkanie' : 'spotkanie' }}. Wpis pojawi się także na Mojej tablicy.</p>
     </div>
     <div class="calendar-actions">
+        @if($canViewAttendance)<a class="calendar-btn" href="{{route('hr.attendance.show')}}"><i class="ti ti-calendar-check"></i> Moja lista obecności</a>@endif
         @if($canCreateCrmTasks)<button type="button" class="calendar-btn" data-calendar-new="task" data-date="{{ today()->format('Y-m-d') }}"><i class="ti ti-plus"></i> Dodaj zadanie</button>@endif
         <button type="button" class="calendar-btn" data-calendar-new="meeting" data-date="{{ today()->format('Y-m-d') }}"><i class="ti ti-calendar-plus"></i> Dodaj spotkanie</button>
         <a class="calendar-btn {{ $scope === 'mine' ? 'active' : '' }}" href="{{ route('calendar.index', ['month' => $month->format('Y-m'), 'scope' => 'mine'] + $calendarFilterQuery) }}"><i class="ti ti-user"></i> Moje zadania</a>

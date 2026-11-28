@@ -701,7 +701,8 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
                                             {{ $user->has_employment_contract ? 'true' : 'false' }},
                                             @js($user->leaveEntitlements->pluck('entitled_days', 'year')),
                                             @js($user->has_employment_contract ? $user->annualLeaveBalance(now()->year) : null),
-                                            @js($user->supervisor_id)
+                                            @js($user->supervisor_id),
+                                            @js(app(\App\Services\HrAttendanceService::class)->settings($user))
                                         )">
                                         <i class="ti ti-pencil"></i>
                                     </button>
@@ -796,6 +797,7 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
                 <div class="mf-group"><label class="mf-label" for="add_leave_days">Pula startowa w tym roku (dni)</label><input id="add_leave_days" class="mf-input" type="number" name="leave_entitled_days" min="0" max="366" value="{{old('leave_entitled_days',26)}}"><small style="color:#718078">Wpisz liczbę dni, od której pracownik ma rozpocząć pracę w systemie.</small></div>
             </div>
 
+            @include('settings.users.attendance-fields', ['prefix' => 'add'])
             @include('settings.users.permissions', ['prefix' => 'add'])
             <button type="submit" class="btn-modal-submit">
                 <i class="ti ti-user-plus" style="margin-right:6px;"></i>Utwórz użytkownika
@@ -889,6 +891,7 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
                 <div class="mf-group"><label class="mf-label" for="edit_leave_days">Pula przyznana w tym roku (dni)</label><input id="edit_leave_days" class="mf-input" type="number" name="leave_entitled_days" min="0" max="366" value="0"><small id="edit_leave_balance" style="color:#718078"></small></div>
             </div>
 
+            @include('settings.users.attendance-fields', ['prefix' => 'edit'])
             @include('settings.users.permissions', ['prefix' => 'edit'])
             <button type="submit" class="btn-modal-submit">
                 <i class="ti ti-device-floppy" style="margin-right:6px;"></i>Zapisz zmiany
@@ -916,6 +919,19 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
 <script src="{{asset('js/user-password.js')}}?v=2" defer></script>
 <script src="{{asset('js/user-create-mail.js')}}?v=1" defer></script>
 <script>
+    function setAttendanceSettings(prefix, values = {}) {
+        const defaults = {employment_fraction:'full',attendance_mode:'manual',attendance_start_time:'08:00',attendance_effective_from:@js(today('Europe/Warsaw')->toDateString())};
+        Object.entries({...defaults,...values}).forEach(([key,value])=>{const field=document.getElementById(prefix+'_'+key);if(field)field.value=value;});
+        const fieldset=document.getElementById(prefix+'_attendance_settings');
+        fieldset.disabled=['client_admin','client_user'].includes(document.getElementById(prefix+'_role').value);
+        fieldset.hidden=fieldset.disabled;
+    }
+    document.addEventListener('DOMContentLoaded',()=>{
+        setAttendanceSettings('add', @js(old()));
+        ['add','edit'].forEach(prefix=>document.getElementById(prefix+'_role').addEventListener('change',()=>{
+            const fieldset=document.getElementById(prefix+'_attendance_settings');fieldset.disabled=['client_admin','client_user'].includes(document.getElementById(prefix+'_role').value);fieldset.hidden=fieldset.disabled;
+        }));
+    });
     function openAddModal() {
         document.getElementById('addModal').classList.add('open');
         document.body.style.overflow = 'hidden';
@@ -928,7 +944,7 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
     // Auto-open add modal if there were validation errors
     @if($errors->any() && old('editing_user_id') && in_array((int) old('editing_user_id'), $manageableUserIds, true))
     document.addEventListener('DOMContentLoaded', function() {
-        openEditModal(@js((int) old('editing_user_id')), @js(old('name')), @js(old('email')), @js(old('phone')), @js(old('role')), @js((bool) old('has_employment_contract')), {}, null, @js(old('supervisor_id')));
+        openEditModal(@js((int) old('editing_user_id')), @js(old('name')), @js(old('email')), @js(old('phone')), @js(old('role')), @js((bool) old('has_employment_contract')), {}, null, @js(old('supervisor_id')), @js(old()));
         document.getElementById('edit_leave_year').value = @js(old('leave_year', now()->year));
         document.getElementById('edit_leave_days').value = @js(old('leave_entitled_days', 0));
         const selected = new Set(@js((array) old('permissions', [])));
@@ -953,7 +969,7 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
             ? `Wykorzystano: ${editCurrentLeaveBalance.used} dni · pozostało: ${editCurrentLeaveBalance.remaining} dni`
             : 'Po zapisaniu ta pula będzie obowiązywać dla wybranego roku.';
     }
-    function openEditModal(id, name, email, phone, role, employmentContract, entitlements, currentBalance, supervisorId = null) {
+    function openEditModal(id, name, email, phone, role, employmentContract, entitlements, currentBalance, supervisorId = null, attendanceSettings = {}) {
         document.getElementById('edit_supervisor_id').value = supervisorId ?? '';
         const form = document.getElementById('editForm');
         document.getElementById('editing_user_id').value = id;
@@ -962,6 +978,7 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
         document.getElementById('edit_email').value = email;
         document.getElementById('edit_phone').value = phone;
         document.getElementById('edit_role').value  = role;
+        setAttendanceSettings('edit', attendanceSettings);
         document.getElementById('edit_password').value = '';
         document.getElementById('edit_password').type = 'password';
         document.getElementById('edit-user-send-email').value = '0';

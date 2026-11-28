@@ -30,6 +30,7 @@ for ((i=0;i<100;i++)); do
 done
 [[ "$ready" == true ]]
 grep -q 'projects:sync-schedule-delays' "$REMINDER_TEST_LOG"
+grep -q 'hr:sync-attendance --scheduled' "$REMINDER_TEST_LOG"
 ! grep -q 'schedule:work\|schedule:run\|accounts:block' "$REMINDER_TEST_LOG"
 server_pid=$(<"$REMINDER_TEST_PID")
 kill -0 "$server_pid"

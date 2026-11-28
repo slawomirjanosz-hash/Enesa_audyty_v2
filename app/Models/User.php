@@ -17,6 +17,11 @@ use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
 {
+    public function attendanceSchedules(): HasMany
+    {
+        return $this->hasMany(HrAttendanceSchedule::class);
+    }
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable, SoftDeletes {
         HasRoles::hasPermissionTo as protected inheritedHasPermissionTo;

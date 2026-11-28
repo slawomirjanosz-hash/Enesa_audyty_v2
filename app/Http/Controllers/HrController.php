@@ -11,6 +11,7 @@ use App\Models\HrVehicleColumnResponsibility;
 use App\Models\HrVehicleLocation;
 use App\Models\User;
 use App\Support\HrAccess;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -63,7 +64,7 @@ class HrController extends Controller
             return [$person->id => $valid ? $manager->name : null];
         });
 
-        $attendances = $canAttendance ? HrAttendance::with('user')->when(! $canTeam, fn ($q) => $q->where('user_id', $user->id))->when($canTeam && $request->integer('user_id'), fn ($q) => $q->where('user_id', $selectedUserId))->latest('work_date')->get() : collect();
+        $attendances = $canAttendance ? HrAttendance::with('user')->where('excluded_from_auto', false)->when(! $canTeam, fn ($q) => $q->where('user_id', $user->id))->when($canTeam && $request->integer('user_id'), fn ($q) => $q->where('user_id', $selectedUserId))->latest('work_date')->get() : collect();
         $vehicles = $canDelegations ? HrVehicle::with(['user', 'locationPeriods'])->where('is_active', true)->visibleTo($user)->orderBy('type')->orderBy('name')->get() : collect();
         $rateOwnerId = $canTeam ? $selectedUserId : $user->id;
         $hrSettings = CompanySettings::query()->first(['hr_km_rate', 'hr_diet_rate']);
@@ -92,6 +93,14 @@ class HrController extends Controller
         $entry = HrAttendance::where('user_id', $personId)->whereDate('work_date', '<', $data['work_date'])
             ->whereIn('status', ['present', 'remote'])->whereNotNull('started_at')->whereNotNull('finished_at')
             ->orderByDesc('work_date')->orderByDesc('id')->first();
+
+        $person = User::findOrFail($personId);
+        $schedule = $person->attendanceSchedules()->whereDate('effective_from', '<=', $data['work_date'])->latest('effective_from')->first();
+        if ($schedule) {
+            $start = CarbonImmutable::parse($data['work_date'].' '.$schedule->start_time, 'Europe/Warsaw');
+
+            return response()->json(['started_at' => $start->format('H:i'), 'finished_at' => $start->addMinutes($schedule->minutes())->format('H:i')])->header('Cache-Control', 'private, no-store');
+        }
 
         return response()->json(['started_at' => $entry ? substr($entry->started_at, 0, 5) : '',
             'finished_at' => $entry ? substr($entry->finished_at, 0, 5) : ''])->header('Cache-Control', 'private, no-store');

@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\AccountSecurityService;
 use App\Services\ActivityLogService;
 use App\Services\AuditorAccessService;
+use App\Services\HrAttendanceService;
 use App\Services\TaskReminderMailConfiguration;
 use App\Services\UserPermissions;
 use App\Support\RolePermissionCatalog;
@@ -76,7 +77,7 @@ class UserController extends Controller
             ->values();
 
         // Include every active account, also client accounts without a company.
-        $allUsers = User::with(['roles.permissions', 'permissions', 'companies', 'leaveEntitlements'])
+        $allUsers = User::with(['roles.permissions', 'permissions', 'companies', 'leaveEntitlements', 'attendanceSchedules'])
             ->orderBy('email')
             ->get();
 
@@ -282,6 +283,7 @@ class UserController extends Controller
             'permissions' => ['nullable', 'array'],
             'permissions.*' => ['string', Rule::in(RolePermissionCatalog::names())],
             'has_employment_contract' => ['nullable', 'boolean'],
+            ...HrAttendanceService::rules(),
             'supervisor_id' => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')->whereNull('deleted_at')->where('is_active', true)],
             'leave_year' => ['nullable', 'required_if:has_employment_contract,1', 'integer', 'between:2020,2100'],
             'leave_entitled_days' => ['nullable', 'required_if:has_employment_contract,1', 'integer', 'between:0,366'],
@@ -322,6 +324,7 @@ class UserController extends Controller
             }
 
             $user->assignRole($data['role']);
+            app(HrAttendanceService::class)->saveSettings($user, $data);
             app(UserPermissions::class)->initialize($user);
             if ($request->has('permissions_present')) {
                 app(UserPermissions::class)->apply($user, $request->user(), $data['permissions'] ?? []);
@@ -401,6 +404,7 @@ class UserController extends Controller
             'permissions' => ['nullable', 'array'],
             'permissions.*' => ['string', Rule::in(RolePermissionCatalog::names())],
             'has_employment_contract' => ['nullable', 'boolean'],
+            ...HrAttendanceService::rules(),
             'supervisor_id' => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')->whereNull('deleted_at')->where('is_active', true)],
             'leave_year' => ['nullable', 'required_if:has_employment_contract,1', 'integer', 'between:2020,2100'],
             'leave_entitled_days' => ['nullable', 'required_if:has_employment_contract,1', 'integer', 'between:0,366'],
@@ -452,6 +456,7 @@ class UserController extends Controller
             if (! $user->hasRole('superadmin')) {
                 $user->syncRoles([$data['role']]);
             }
+            app(HrAttendanceService::class)->saveSettings($user, $data);
             if ($user->hasAnyRole(['client_admin', 'client_user'])) {
                 $user->syncPermissions([]);
             } elseif ($request->has('permissions_present')) {
