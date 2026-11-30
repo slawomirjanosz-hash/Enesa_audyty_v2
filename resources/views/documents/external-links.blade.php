@@ -15,7 +15,8 @@
 @media(max-width:700px){.workspace-link-form,#pane-documents form[enctype="multipart/form-data"]>div{grid-template-columns:1fr}.workspace-link-form .btn{justify-self:end}.workspace-links-table{min-width:570px}}
 </style>
 @endonce
-<div class="aw-card card workspace-links {{$isCompanyLink ? 'card-section' : ''}}">
+<x-document-folder :title="$isCompanyLink ? 'Ważne linki firmy' : 'Dyski zewnętrzne'" :count="$owner->documentLinks->count()" count-label="Linki" :folder-key="$linkPrefix.'-'.$owner->id.'-external'">
+<div class="workspace-links">
 @if($compactHelp ?? false)
 <x-document-help>
     <x-slot:heading><i class="ti ti-link" aria-hidden="true"></i> Dyski zewnętrzne</x-slot:heading>
@@ -23,7 +24,7 @@
     @if($canManageLinks)<p>Link będzie widoczny dla osób mających dostęp do dokumentów tego projektu.</p>@endif
 </x-document-help>
 @else
-<h2><i class="ti ti-link"></i> {{$isCompanyLink ? 'Ważne linki firmy' : 'Dyski zewnętrzne'}}</h2>
+
 <p class="workspace-help">{{$isCompanyLink ? 'Dyski zewnętrzne, dokumenty Office i strony internetowe. Kliknij nazwę lub adres, aby otworzyć link w nowej karcie.' : 'Pliki pozostają na zewnętrznym dysku. Kliknij nazwę lub adres, aby otworzyć dysk w nowej karcie.'}} Nie wpisuj tu haseł ani kluczy dostępu.</p>
 @if($canManageLinks)<p class="workspace-help">{{$isCompanyLink ? 'Linki są widoczne dla użytkowników mających dostęp do karty tej firmy.' : 'Link będzie widoczny dla osób mających dostęp do dokumentów tego '.($linkPrefix === 'audits' ? 'audytu, również klienta' : 'projektu').'.'}}</p>@endif
 @endif
@@ -42,3 +43,4 @@
 @empty<tr><td colspan="4">Brak dodanych linków.</td></tr>@endforelse
 </tbody></table></div>
 </div>
+</x-document-folder>

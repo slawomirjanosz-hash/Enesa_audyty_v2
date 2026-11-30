@@ -201,7 +201,7 @@ class CompanyController extends Controller
             ->orderByDesc('created_at'), $user, 'can_view_offer_requests')
             ->get();
 
-        $documents = $access->scopeDocumentsVisibleTo(Document::with('uploader', 'offer')
+        $documents = $access->scopeDocumentsVisibleTo(Document::with('uploader', 'offer', 'project', 'projectFolder', 'audit', 'auditFolder')
             ->where('company_id', $company->id)
             ->orderByDesc('updated_at'), $user)
             ->get();

@@ -41,6 +41,11 @@ class Document extends Model
         return $this->belongsTo(Audit::class);
     }
 
+    public function auditFolder(): BelongsTo
+    {
+        return $this->belongsTo(AuditDocumentFolder::class, 'audit_document_folder_id');
+    }
+
     public function uploader(): BelongsTo
     {
         return $this->belongsTo(User::class, 'uploaded_by');

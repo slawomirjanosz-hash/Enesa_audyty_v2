@@ -1780,61 +1780,9 @@
                 <p>Brak dokumentów dla tej firmy.</p>
             </div>
         @else
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>Nazwa pliku</th>
-                        <th>Typ</th>
-                        <th>Rozmiar</th>
-                        <th>Data zapisu</th>
-                        <th>Dodał</th>
-                        <th style="text-align:right;">Akcje</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach($documents as $doc)
-                    @php
-                        $typeLabel = match($doc->type) {
-                            'offer_pdf' => 'Oferta PDF',
-                            'audit_pdf' => 'Audyt PDF',
-                            default => 'Plik',
-                        };
-                        $typeColor = match($doc->type) {
-                            'offer_pdf' => 'background:#DBEAFE;color:#1D4ED8;',
-                            'audit_pdf' => 'background:#DCFCE7;color:#166534;',
-                            default => 'background:#F3F4F6;color:#4B5563;',
-                        };
-                    @endphp
-                    <tr>
-                        <td style="font-weight:600;">
-                            @if($doc->offer_id)
-                                <a href="{{ route('offers.show', $doc->offer_id) }}" style="color:var(--green);text-decoration:none;">
-                                    {{ $doc->displayFilename() }}
-                                </a>
-                            @else
-                                {{ $doc->displayFilename() }}
-                            @endif
-                        </td>
-                        <td><span style="display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700;font-family:'Manrope',sans-serif;{{ $typeColor }}">{{ $typeLabel }}</span></td>
-                        <td style="color:#888;font-size:12px;">{{ $doc->formattedSize() }}</td>
-                        <td style="color:#7a8a80;font-size:12px;">{{ $doc->updated_at->format('d.m.Y H:i') }}</td>
-                        <td style="color:#888;font-size:12px;">{{ $doc->uploader?->name ?? 'System' }}</td>
-                        <td style="text-align:right;">
-                            <a href="{{ route('documents.download', $doc) }}" style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;background:#F0F7F3;color:var(--green);border-radius:6px;text-decoration:none;" title="Pobierz">
-                                <i class="ti ti-download" style="font-size:13px;"></i>
-                            </a>
-                            <form method="POST" action="{{ route('documents.destroy', $doc) }}" style="display:inline;" onsubmit="return confirm('Usunąć ten dokument?')">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;background:#FEF2F2;color:#DC2626;border:none;border-radius:6px;cursor:pointer;" title="Usuń">
-                                    <i class="ti ti-trash" style="font-size:13px;"></i>
-                                </button>
-                            </form>
-                        </td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
+            <x-document-tree :scope="'company-'.$company->id">
+                @include('documents.grouped-tree',['treeDocuments'=>$documents,'treeKey'=>'company-'.$company->id])
+            </x-document-tree>
         @endif
     </div>
 

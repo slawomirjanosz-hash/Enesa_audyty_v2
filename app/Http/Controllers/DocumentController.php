@@ -48,7 +48,7 @@ class DocumentController extends Controller
                     ->orWhere('offer_full_number', 'like', '%'.$search.'%'))
                 ->orWhereHas('uploader', fn ($user) => $user->where('name', 'like', '%'.$search.'%')));
         }
-        $query->with(['company', 'offer', 'uploader'])->orderByDesc('updated_at')->orderByDesc('id');
+        $query->with(['company', 'offer', 'uploader', 'project', 'projectFolder', 'audit', 'auditFolder'])->orderByDesc('updated_at')->orderByDesc('id');
         TableSort::apply($query, $request, [
             'name' => 'original_filename', 'type' => 'type', 'size' => 'size', 'date' => 'updated_at',
             'uploader' => User::select('name')->whereColumn('users.id', 'documents.uploaded_by')->limit(1),
