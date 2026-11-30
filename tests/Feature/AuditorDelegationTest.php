@@ -61,11 +61,17 @@ test('document index displays total and per-folder file sizes', function () {
         ]);
     }
 
-    $this->actingAs($admin)->get(route('documents.index'))
+    $html = $this->actingAs($admin)->get(route('documents.index'))
         ->assertOk()
         ->assertSee('Wszystkie dokumenty')
         ->assertSee('1.5 MB')
-        ->assertSee('2 dokumentów · 1.5 MB');
+        ->getContent();
+    $dom = new DOMDocument;
+    @$dom->loadHTML('<?xml encoding="utf-8" ?>'.$html);
+    $xpath = new DOMXPath($dom);
+    $summary = '//details[@data-document-folder="company-'.$company->id.'"]/summary';
+    expect($xpath->query($summary.'//span[@class="document-folder-count"]')->item(0)->textContent)->toBe('Pliki: 2')
+        ->and($xpath->query($summary.'//span[@class="document-folder-size"]')->item(0)->textContent)->toBe('1.5 MB');
 });
 
 test('auditor with company document permission can download only that company document', function () {
