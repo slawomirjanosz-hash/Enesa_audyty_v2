@@ -1,6 +1,38 @@
 (() => {
     if (window.documentTreeReady) return;
     window.documentTreeReady = true;
+    document.querySelectorAll('[data-document-create-open]').forEach(button => {
+        const dialog = document.getElementById(button.dataset.documentCreateOpen);
+        if (!dialog) return;
+        button.addEventListener('click', () => dialog.showModal());
+        dialog.querySelectorAll('[data-document-create-close]').forEach(close => close.addEventListener('click', () => dialog.close()));
+        if (dialog.hasAttribute('data-document-create-reopen')) dialog.showModal();
+    });
+    document.querySelectorAll('[data-document-upload]').forEach(form => {
+        const input = form.querySelector('[data-document-upload-input]');
+        const button = form.querySelector('[data-document-upload-pick]');
+        const status = form.querySelector('[data-document-upload-status]');
+        let uploading = false;
+        button.addEventListener('click', () => input.click());
+        input.addEventListener('change', () => {
+            if (!input.files.length || uploading) return;
+            status.classList.remove('document-upload-error');
+            if (input.files.length > 20 || [...input.files].some(file => file.size > 20 * 1024 * 1024)) {
+                status.textContent = 'Wybierz do 20 plików, maksymalnie 20 MB na plik.';
+                status.classList.add('document-upload-error');
+                input.value = '';
+                return;
+            }
+            form.requestSubmit();
+        });
+        form.addEventListener('submit', event => {
+            if (uploading || !input.files.length) { event.preventDefault(); return; }
+            uploading = true;
+            button.disabled = true;
+            form.setAttribute('aria-busy', 'true');
+            status.textContent = 'Wysyłanie plików…';
+        });
+    });
     document.querySelectorAll('[data-document-tree]').forEach(tree => {
         const key = 'document-tree:' + tree.dataset.documentTree;
         let saved = {};

@@ -7,6 +7,7 @@ use App\Models\CompanySettings;
 use App\Models\Document;
 use App\Models\Project;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Spatie\Permission\Models\Permission;
@@ -54,8 +55,37 @@ test('readers retain folder browsing but never receive sharing controls or signe
     $html = $this->actingAs($reader)->get(route('projects.show', [$this->project, 'tab' => 'documents']))->assertOk()
         ->assertSee('instrukcja.pdf')->assertDontSee(URL::signedRoute('public.project-documents.show', $share), false)->getContent();
     expect(documentTreeDom($html)->query('//details[@data-document-sharing]')->length)->toBe(0);
+    expect(documentTreeDom($html)->query('//*[@data-document-upload or @data-document-create-open]')->length)->toBe(0);
     $this->post(route('projects.document-folders.shares.store', [$this->project, $this->folder]), ['access_level' => 'upload'])->assertForbidden();
+    $this->post(route('projects.document-folders.store', $this->project), ['name' => 'Niedozwolony katalog'])->assertForbidden();
+    $this->post(route('projects.documents.store', $this->project), ['project_document_folder_id' => $this->folder->id, 'files' => [UploadedFile::fake()->create('niedozwolony.pdf', 2, 'application/pdf')]])->assertForbidden();
 });
+
+test('new directories open after creation and uploads are bound to their own workspace folder', function (string $kind) {
+    $workspace = $kind === 'projects' ? $this->project : Audit::create(['company_id' => $this->company->id, 'number' => 'AU-UPLOAD', 'title' => 'Audyt plików', 'status' => 'draft', 'manager_id' => $this->manager->id]);
+    $this->actingAs($this->manager)->post(route($kind.'.document-folders.store', $workspace), ['name' => ' Nowa dokumentacja '])
+        ->assertRedirect(route($kind.'.show', [$workspace, 'tab' => 'documents']))->assertSessionHas('document_folder');
+    $folder = $workspace->documentFolders()->where('name', 'Nowa dokumentacja')->firstOrFail();
+    $folderField = $kind === 'projects' ? 'project_document_folder_id' : 'audit_document_folder_id';
+    $html = $this->get(route($kind.'.show', [$workspace, 'tab' => 'documents']))->assertOk()->getContent();
+    $dom = documentTreeDom($html);
+    $branch = '//details[@data-document-folder="folder-'.$folder->id.'"]';
+    expect($dom->query($branch.'[@open]')->length)->toBe(1)
+        ->and($dom->query($branch.'//form[@data-document-upload]//input[@name="'.$folderField.'" and @type="hidden" and @value="'.$folder->id.'"]')->length)->toBe(1)
+        ->and($dom->query('//div[@data-document-tree]//form[@enctype="multipart/form-data"]//select')->length)->toBe(0);
+    $this->post(route($kind.'.documents.store', $workspace), [$folderField => $folder->id, 'files' => [UploadedFile::fake()->create('nowy.pdf', 2, 'application/pdf')]])->assertSessionHas('success');
+    $document = Document::where($folderField, $folder->id)->where('original_filename', 'nowy.pdf')->firstOrFail();
+    Storage::disk('local')->assertExists($document->stored_path);
+    expect($document->company_id)->toBe($this->company->id);
+    $this->post(route($kind.'.document-folders.store', $workspace), ['name' => 'Nowa dokumentacja'])->assertSessionHasErrors('name');
+    expect($workspace->documentFolders()->where('name', 'Nowa dokumentacja')->count())->toBe(1);
+    $other = $kind === 'projects'
+        ? Project::create(['company_id' => $this->company->id, 'number' => 'PR-OTHER', 'name' => 'Inny projekt', 'manager_id' => $this->manager->id, 'status' => 'active'])
+        : Audit::create(['company_id' => $this->company->id, 'number' => 'AU-OTHER', 'title' => 'Inny audyt', 'manager_id' => $this->manager->id, 'status' => 'draft']);
+    $foreignFolder = $other->documentFolders()->create(['name' => 'Obcy katalog']);
+    $this->post(route($kind.'.documents.store', $workspace), [$folderField => $foreignFolder->id, 'files' => [UploadedFile::fake()->create('obcy.pdf', 2, 'application/pdf')]])->assertNotFound();
+    expect(Document::where('original_filename', 'obcy.pdf')->exists())->toBeFalse();
+})->with(['projects', 'audits']);
 
 test('global and company document trees retain project folder hierarchy and access scopes', function () {
     $private = Project::create(['company_id' => $this->company->id, 'number' => 'PR-PRIVATE', 'name' => 'Tajny projekt', 'manager_id' => $this->manager->id, 'status' => 'active']);

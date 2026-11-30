@@ -53,9 +53,9 @@ class AuditDocumentController extends Controller
         $this->authorize('update', $audit);
         $request->merge(['name' => trim((string) $request->input('name'))]);
         $data = $request->validate(['name' => ['required', 'string', 'max:120', Rule::unique('audit_document_folders')->where('audit_id', $audit->id)]]);
-        $audit->documentFolders()->create($data + ['created_by' => $request->user()->id]);
+        $folder = $audit->documentFolders()->create($data + ['created_by' => $request->user()->id]);
 
-        return redirect()->route('audits.show', ['audit' => $audit, 'tab' => 'documents'])->with('success', 'Folder został utworzony.');
+        return redirect()->route('audits.show', ['audit' => $audit, 'tab' => 'documents'])->with('success', 'Folder został utworzony.')->with('document_folder', 'audit-folder-'.$folder->id);
     }
 
     public function destroyFolder(Audit $audit, AuditDocumentFolder $folder): RedirectResponse

@@ -544,34 +544,23 @@
 <style>
 #pane-documents{--document-action-width:152px;--document-action-height:38px}
 #pane-documents .workspace-link-form{grid-template-columns:minmax(160px,260px) minmax(0,1fr) var(--document-action-width)}
-#pane-documents form[enctype="multipart/form-data"]>div{grid-template-columns:minmax(0,1fr) minmax(180px,280px) var(--document-action-width)}
-#pane-documents .document-action-row{display:flex;flex-wrap:wrap;align-items:end;gap:10px}
-#pane-documents .document-action-row .field{margin:0;min-width:0;max-width:100%}
-#pane-documents .document-action-row .btn{margin-inline-start:auto}
-#pane-documents .workspace-link-form>.btn,#pane-documents .document-action-row>.btn,#pane-documents .document-section-action,#pane-documents form[enctype="multipart/form-data"]>div>.btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;width:var(--document-action-width);height:var(--document-action-height);font-size:12px;white-space:nowrap;justify-self:end}
+#pane-documents .workspace-link-form>.btn,#pane-documents .document-section-action{display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;width:var(--document-action-width);height:var(--document-action-height);font-size:12px;white-space:nowrap;justify-self:end}
 #pane-documents .project-documents-table td:first-child a{font-size:16px}
 #pane-documents .document-share-form input,#pane-documents .document-share-form select{width:100%;box-sizing:border-box;min-height:38px;padding:6px 9px}
 #pane-documents .document-share-links{margin:0}
-@media(max-width:700px){#pane-documents .workspace-link-form,#pane-documents form[enctype="multipart/form-data"]>div{grid-template-columns:1fr}#pane-documents .document-action-row .field{flex:1 1 100%}}
+@media(max-width:700px){#pane-documents .workspace-link-form{grid-template-columns:1fr}}
 </style>
     @include('documents.external-links',['owner'=>$project,'canManageLinks'=>$canEdit,'compactHelp'=>true])
     @include('documents.quota')
-    @if($canEdit)
-    <div class="card">
-        <x-document-help heading="Katalogi i udostępnianie"><p>Dla katalogu możesz utworzyć bezpieczny link dla osoby, która nie ma konta w systemie.</p></x-document-help>
-        <form method="POST" action="{{route('projects.document-folders.store',$project)}}" class="document-action-row">@csrf
-            <div class="field" style="min-width:260px"><label>Nazwa nowego katalogu</label><input name="name" maxlength="120" required placeholder="np. Dokumentacja od projektantów"></div>
-            <button class="btn"><i class="ti ti-folder-plus"></i> Dodaj katalog</button>
-        </form>
-    </div>
-    <div class="card"><x-document-help heading="Dodaj dokumenty projektu"><p>Jednorazowo do 20 plików. PDF, Word, Excel, obrazy lub ZIP, maks. 20 MB na plik.</p></x-document-help><form method="POST" enctype="multipart/form-data" action="{{route('projects.documents.store',$project)}}">@csrf<div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><div class="field"><label>Pliki</label><input type="file" name="files[]" multiple required></div><div class="field"><label>Katalog</label><select name="project_document_folder_id"><option value="">Dokumenty bez katalogu</option>@foreach($project->documentFolders as $folder)<option value="{{$folder->id}}">{{$folder->name}}</option>@endforeach</select></div><button class="btn">Wgraj dokumenty</button></div></form></div>
-    @endif
-
     <x-document-tree :scope="'project-'.$project->id">
+        @if($canEdit)
+        <x-slot:actions><x-document-new-folder :action="route('projects.document-folders.store',$project)" :dialog-id="'project-'.$project->id.'-new-folder'" /></x-slot:actions>
+        @endif
     @foreach($project->documentFolders as $folder)
-    <x-document-folder :title="$folder->name" :count="$folder->documents->count()" :size="\App\Models\Document::formatBytes((int)$folder->documents->sum('size'))" :folder-key="'folder-'.$folder->id">
+    <x-document-folder :title="$folder->name" :count="$folder->documents->count()" :size="\App\Models\Document::formatBytes((int)$folder->documents->sum('size'))" :folder-key="'folder-'.$folder->id" :open="session('document_folder') === 'project-folder-'.$folder->id">
         @if($canEdit)
         <div class="document-folder-tools">
+            <x-document-upload :action="route('projects.documents.store',$project)" folder-field="project_document_folder_id" :folder-id="$folder->id" :folder-name="$folder->name" />
             @include('projects.partials.document-sharing')
             <form method="POST" action="{{route('projects.document-folders.destroy',[$project,$folder])}}" onsubmit="return confirm('Usunąć pusty katalog i wyłączyć wszystkie jego linki?')">@csrf @method('DELETE')<button class="btn btn-red document-section-action" @disabled($folder->documents->isNotEmpty()) title="{{$folder->documents->isNotEmpty()?'Najpierw usuń dokumenty z katalogu':'Usuń katalog'}}">Usuń katalog</button></form>
         </div>
@@ -583,6 +572,7 @@
     @endforeach
     @php($rootDocuments = $project->documents->whereNull('project_document_folder_id'))
     <x-document-folder title="Dokumenty bez katalogu" :count="$rootDocuments->count()" :size="\App\Models\Document::formatBytes((int)$rootDocuments->sum('size'))" folder-key="root">
+        @if($canEdit)<div class="document-folder-tools"><x-document-upload :action="route('projects.documents.store',$project)" folder-field="project_document_folder_id" /></div>@endif
         @if($rootDocuments->isEmpty())<div class="document-folder-empty">Brak dokumentów poza katalogami.</div>@else
             @include('projects.partials.document-table', ['documents' => $rootDocuments, 'fallbackUploader' => 'System'])
         @endif

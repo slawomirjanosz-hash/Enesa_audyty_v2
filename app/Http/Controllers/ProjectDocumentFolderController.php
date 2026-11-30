@@ -14,12 +14,13 @@ class ProjectDocumentFolderController extends Controller
     public function store(Request $request, Project $project): RedirectResponse
     {
         $this->authorize('update', $project);
+        $request->merge(['name' => trim((string) $request->input('name'))]);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120', Rule::unique('project_document_folders')->where('project_id', $project->id)],
         ]);
-        $project->documentFolders()->create(['name' => trim($data['name']), 'created_by' => $request->user()->id]);
+        $folder = $project->documentFolders()->create(['name' => $data['name'], 'created_by' => $request->user()->id]);
 
-        return $this->back($project, 'Katalog dokumentów został utworzony.');
+        return $this->back($project, 'Katalog dokumentów został utworzony.')->with('document_folder', 'project-folder-'.$folder->id);
     }
 
     public function destroy(Project $project, ProjectDocumentFolder $folder): RedirectResponse
