@@ -15,7 +15,7 @@
 @else<p>Zakończono: {{ $series->completed_at?->format('d.m.Y H:i') }}</p>@endif
 </div>
 <div class="cyl-card"><h2>Protokół PDF</h2>
-@if($series->protocol)<p>{{ $series->protocol->number }} · Wydano {{ $series->protocol->issued_at->format('d.m.Y H:i') }}. Dokument zachowuje stan z chwili wydania.</p><a class="cyl-btn cyl-btn-primary" target="_blank" rel="noopener" href="{{ route('cylinders.series.protocol.download', $series) }}">Otwórz zapisany PDF</a>
+@if($series->protocol)<p>{{ $series->protocol->number }} · Wydano {{ $series->protocol->issued_at->format('d.m.Y H:i') }}. Dokument zachowuje stan z chwili wydania.</p><a data-pdf-preview class="cyl-btn cyl-btn-primary" target="_blank" rel="noopener" href="{{ route('cylinders.series.protocol.download', $series) }}">Otwórz zapisany PDF</a>
 @else<p>Sprawdź podgląd dokumentu. Wydanie protokołu będzie możliwe po zakończeniu serii.</p><a class="cyl-btn" href="{{ route('cylinders.series.protocol.preview', $series) }}">Podgląd protokołu</a>@endif
 </div>
 <div class="cyl-card"><div class="cyl-table"><table data-server-sort="name,mark,serial,status,date,"><thead><tr><th>Urządzenie</th><th>Nazwa lub znak wytwórcy</th><th>Numer fabryczny</th><th>Postęp</th><th>Data przeglądu</th><th data-sortable="false">Akcje</th></tr></thead><tbody>

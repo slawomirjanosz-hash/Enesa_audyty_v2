@@ -373,8 +373,8 @@
 
 {{-- Action buttons (top) --}}
 <div class="actions-row">
-    <a href="{{ route('offers.pdf', $offer) }}" target="_blank" class="btn-secondary">
-        <i class="ti ti-file-type-pdf"></i> Pobierz PDF
+    <a data-pdf-preview href="{{ route('offers.pdf', $offer) }}" target="_blank" class="btn-secondary">
+        <i class="ti ti-file-type-pdf"></i> Podgląd PDF
     </a>
     <button type="button" onclick="window.print()" class="btn-secondary">
         <i class="ti ti-printer"></i> Drukuj

@@ -79,7 +79,7 @@
         <div style="margin-top:22px;display:flex;flex-wrap:wrap;gap:10px;">
           <button type="submit" name="mode" value="submit" class="btn">Wy&#347;lij ankiet&#281;</button>
           <button type="submit" name="mode" value="draft" formnovalidate class="btn btn-ghost">Zapisz roboczo</button>
-          <button type="submit" formaction="{{ route('public.survey.pdf', $offerRequest->public_token) }}" formtarget="_blank" formnovalidate class="btn btn-ghost">Pobierz PDF</button>
+          <button type="submit" formaction="{{ route('public.survey.pdf', $offerRequest->public_token) }}" formtarget="_blank" formnovalidate data-pdf-preview class="btn btn-ghost">Pobierz PDF</button>
         </div>
       </form>
     @endif
@@ -265,5 +265,6 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 @endunless
+@include('partials.pdf-preview')
 </body>
 </html>

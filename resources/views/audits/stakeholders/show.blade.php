@@ -38,10 +38,11 @@
 <h3>Historia zmian</h3><div class="plant-scroll"><table><thead><tr><th>Data</th><th>Osoba</th><th>Działanie</th></tr></thead><tbody>@foreach($events as $event)<tr><td data-sort-value="{{$event->created_at}}">{{\Carbon\Carbon::parse($event->created_at)->format('d.m.Y H:i')}}</td><td>{{$event->user_name}}</td><td>{{$operations[$event->action]??$event->action}}</td></tr>@endforeach</tbody></table></div>
 </section>
 <section id="clause-document" class="plant-card"><h2>Dokument D-EnMS-STR-01</h2><p>Dokument powstaje z zapisanych i zatwierdzonych odpowiedzi ankiety. Pliki są dostępne w Dokumentacji tego punktu.</p>@if($ready && !$stale && $review->status==='approved')
-@foreach([false=>'Cały rejestr D-EnMS-STR-01',true=>'Wyciąg wymagań zgodności'] as $extract=>$label)<h3>{{$label}}</h3><div class="plant-inline">@foreach([true,false] as $preview)<form data-review-action method="post" action="{{route($prefix.'pdf',[$audit,$profile])}}" @if($preview) target="_blank" @endif>@csrf<input type="hidden" name="lock_version" value="{{$review->lock_version}}"><input type="hidden" name="preview" value="{{$preview?1:0}}"><input type="hidden" name="extract" value="{{$extract}}"><button>{{$preview?'Podgląd PDF':'Generuj i zapisz PDF'}}</button></form>@endforeach</div>@endforeach
+@foreach([false=>'Cały rejestr D-EnMS-STR-01',true=>'Wyciąg wymagań zgodności'] as $extract=>$label)<h3>{{$label}}</h3><div class="plant-inline">@foreach([true,false] as $preview)<form data-review-action method="post" action="{{route($prefix.'pdf',[$audit,$profile])}}" @if($preview) target="_blank" data-pdf-preview @endif>@csrf<input type="hidden" name="lock_version" value="{{$review->lock_version}}"><input type="hidden" name="preview" value="{{$preview?1:0}}"><input type="hidden" name="extract" value="{{$extract}}"><button>{{$preview?'Podgląd PDF':'Generuj i zapisz PDF'}}</button></form>@endforeach</div>@endforeach
 @endif
 @if($review->document_id||$review->compliance_document_id)<p><a href="{{route($client?'client.audits.show':'audits.show',['audit'=>$audit,'tab'=>'iso50001','section'=>'4-2'])}}#iso-documents-4-2">Dokumentacja punktu 4.2 →</a></p>@endif
 </section>
 @include('partials.field-validation') @include('partials.questionnaire-navigation')
 </main><script type="module" src="{{asset('js/table-sort.js')}}"></script><script src="{{asset('js/iso-stakeholders.js')}}" defer></script>@include('partials.form-drafts')
+@include('partials.pdf-preview')
 </body></html>

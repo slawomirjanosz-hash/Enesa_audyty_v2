@@ -17,7 +17,7 @@
             <td data-sort-value="{{$order->net_cents+$order->vat_cents}}">{{number_format(($order->net_cents+$order->vat_cents)/100,2,',',' ')}} zł</td>
             <td><div class="mini-actions">
                 <a class="btn btn-soft" title="Podgląd zlecenia" href="{{route('projects.work-orders.show',[$project,$order])}}">Podgląd</a>
-                <a class="btn btn-soft" title="Podgląd PDF" target="_blank" rel="noopener" href="{{route('projects.work-orders.document',[$project,$order])}}">PDF</a>
+                <a data-pdf-preview class="btn btn-soft" title="Podgląd PDF" target="_blank" rel="noopener" href="{{route('projects.work-orders.document',[$project,$order])}}">PDF</a>
                 @if($canManageWorkOrders)<a class="btn btn-soft" title="Kopiuj zlecenie" href="{{route('projects.work-orders.create',[$project,'source_id'=>$order->id])}}">Kopiuj</a>@endif
             </div></td>
         </tr>

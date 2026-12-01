@@ -1,6 +1,6 @@
 <div style="overflow:auto"><table class="aw-table"><thead><tr><th>Plik</th><th>Rozmiar</th><th>Dodał</th><th>Data</th><th data-sortable="false">Akcje</th></tr></thead><tbody>
 @forelse($documents as $document)
-<tr><td><a href="{{route(($clientView?'client.':'').'audits.documents.download',[$audit,$document])}}">{{$document->original_filename}}</a></td>
+<tr><td><a @if($document->isPdf()) data-pdf-preview data-pdf-title="{{ $document->original_filename }}" @endif href="{{route(($clientView?'client.':'').'audits.documents.download',[$audit,$document])}}">{{$document->original_filename}}</a></td>
 <td data-sort-value="{{$document->size}}">{{$document->formattedSize()}}</td><td>{{$document->uploader?->name??'System'}}</td><td data-sort-value="{{$document->created_at->toIso8601String()}}">{{$document->created_at->format('d.m.Y H:i')}}</td>
 <td>@if($canManage)
 <form method="POST" action="{{route('audits.documents.move',[$audit,$document])}}">@csrf @method('PATCH')

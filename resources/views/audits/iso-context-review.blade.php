@@ -71,7 +71,7 @@ section{scroll-margin-top:var(--review-nav-offset,90px)}
 </form>
 <section id="documents"><h2>5. Dokumenty i historia</h2><p>Eksport obejmuje ostatnie zapisane dane. Najpierw zapisz zmiany w formularzu. Plik zostanie również dodany do dokumentacji klienta w punkcie 4.1.</p>
 @if($review->exists)<form data-export method="post" action="{{ route($routePrefix.'export',$audit) }}">@csrf<input type="hidden" name="year" value="{{ $review->year }}"><div class="bar"><button name="format" value="pdf">Zapisz PDF</button><button name="format" value="docx">Zapisz Word</button></div></form>
-<form data-export method="post" target="_blank" action="{{ route($routePrefix.'export',$audit) }}">@csrf<input type="hidden" name="year" value="{{ $review->year }}"><input type="hidden" name="format" value="pdf"><input type="hidden" name="preview" value="1"><button>Podgląd PDF (bez zapisu)</button></form>@endif
+<form data-export method="post" target="_blank" data-pdf-preview action="{{ route($routePrefix.'export',$audit) }}">@csrf<input type="hidden" name="year" value="{{ $review->year }}"><input type="hidden" name="format" value="pdf"><input type="hidden" name="preview" value="1"><button>Podgląd PDF (bez zapisu)</button></form>@endif
 <details><summary>Do zatwierdzenia danych: {{ count($blockers) }} uwag</summary><ul>@foreach($blockers as $blocker)<li>{{ $blocker }}</li>@endforeach</ul></details>
 <h3>Historia zmian — rok {{ $review->year }}</h3><div class="scroll"><table><thead><tr><th>Rewizja</th><th>Data</th><th>Osoba</th><th>Operacja</th><th>Komentarz</th></tr></thead><tbody>@forelse($history as $event)<tr><td>{{ $event->revision }}</td><td>{{ $event->created_at }}</td><td>{{ $event->name??'—' }}</td><td>{{ $actions[$event->action]??$event->action }}</td><td>{{ $event->note }}</td></tr>@empty<tr><td colspan="5">Brak zapisanych zmian.</td></tr>@endforelse</tbody></table></div>
 </section>
@@ -109,4 +109,5 @@ section{scroll-margin-top:var(--review-nav-offset,90px)}
     });
 })();
 </script>@include('partials.form-drafts')
+@include('partials.pdf-preview')
 </body></html>

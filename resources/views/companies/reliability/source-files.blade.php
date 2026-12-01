@@ -10,7 +10,7 @@
 <tbody>@foreach($sourceFiles as $sourceFile)<tr>
 <td>{{$sourceFile->name}}</td><td data-sort-value="{{$sourceFile->created_at->timestamp}}">{{$sourceFile->created_at->format('d.m.Y H:i')}}</td>
 <td data-sort-value="{{$sourceFile->size}}">{{number_format($sourceFile->size / 1024, 1, ',', ' ')}} KB</td>
-<td><div class="rel-doc-actions"><a class="rel-action" href="{{route('companies.reliability.files.download',[$company,$sourceFile])}}">Pobierz</a>
+<td><div class="rel-doc-actions">@if($sourceFile->isPdf())<a class="rel-action" data-pdf-preview data-pdf-title="{{$sourceFile->name}}" href="{{route('companies.reliability.files.download',[$company,$sourceFile])}}">Podgląd PDF</a>@endif<a class="rel-action" href="{{route('companies.reliability.files.download',[$company,$sourceFile])}}">Pobierz</a>
 @if(strtolower(pathinfo($sourceFile->stored_path, PATHINFO_EXTENSION)) === 'xml' && app(\App\Services\CompanyReliabilityAccess::class)->allows(auth()->user(), 'create', $company))
 <form method="POST" action="{{route('companies.reliability.files.import',[$company,$sourceFile])}}" style="display:inline" onsubmit="return confirm('Uzupełnić pola z tego XML? Niezapisane zmiany formularza zostaną utracone.')">@csrf<button class="rel-action" type="submit">Uzupełnij pola z XML</button></form>
 @endif

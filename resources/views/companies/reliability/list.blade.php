@@ -10,7 +10,7 @@
             <td data-sort-value="{{$item->created_at->timestamp}}">{{$item->created_at->format('d.m.Y H:i')}}</td>
             <td>{{\App\Models\CompanyReliabilityReport::LABELS[$item->status]}}</td>
             <td>{{$item->author?->name ?? 'Usunięty użytkownik'}}</td>
-            <td><div class="rel-doc-actions"><a class="rel-action" href="{{route('companies.reliability.download', [$company, $item])}}">Pobierz PDF</a>
+            <td><div class="rel-doc-actions"><a data-pdf-preview class="rel-action" href="{{route('companies.reliability.download', [$company, $item])}}">Podgląd PDF</a>
                 @if(app(\App\Services\CompanyReliabilityAccess::class)->allows(auth()->user(), 'delete', $company))
                 <form method="POST" action="{{route('companies.reliability.destroy', [$company, $item])}}" style="display:inline" onsubmit="return confirm('Trwale usunąć raport i plik PDF? Status firmy zostanie przeliczony z pozostałych raportów.')">@csrf @method('DELETE')<button class="rel-action rel-action-danger" type="submit">Usuń</button></form>
                 @endif

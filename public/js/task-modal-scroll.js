@@ -1,4 +1,6 @@
 (() => {
+    if (window.taskModalScrollInitialized) return;
+    window.taskModalScrollInitialized = true;
     const dialogs = [...document.querySelectorAll('dialog.board-dialog, [data-task-modal]')];
     if (!dialogs.length) return;
     let position = null;

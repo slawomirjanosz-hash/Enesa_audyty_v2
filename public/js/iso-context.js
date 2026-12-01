@@ -106,21 +106,26 @@
         const url=exporting?button.formAction:form.action;
         const savingDocument=button.dataset.saveDocument;
         const previewing=exporting&&button.formTarget==='_blank';
-        const previewWindow=previewing?window.open('about:blank','_blank'):null;
+        const previewWindow=previewing&&!window.openPdfModal?window.open('about:blank','_blank'):null;
         const revision=new URLSearchParams(new FormData(form)).toString();
         button.disabled=true;status.textContent=exporting?'Generowanie dokumentu…':'Zapisywanie…';
         try {
             const res=await fetch(url,{method:'POST',body:new FormData(form),headers:{Accept:'application/json'}});
             if(!res.ok){const data=await res.json();throw new Error(Object.values(data.errors??{}).flat().join(' ')||'Nie udało się zapisać.');}
             if(exporting && !savingDocument) {
-                const blob=await res.blob(), blobUrl=URL.createObjectURL(blob);
-                if(previewWindow)previewWindow.location.href=blobUrl;
-                else {
-                    const link=document.createElement('a');
-                    link.href=blobUrl;link.download=res.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1]??'D-EnMS-KON-01.pdf';
-                    document.body.append(link);link.click();link.remove();
+                const blob=await res.blob();
+                if(previewing&&window.openPdfModal) {
+                    await window.openPdfModal(blob,'D-EnMS-KON-01',{filename:'D-EnMS-KON-01.pdf'});
+                } else {
+                    const blobUrl=URL.createObjectURL(blob);
+                    if(previewWindow)previewWindow.location.href=blobUrl;
+                    else {
+                        const link=document.createElement('a');
+                        link.href=blobUrl;link.download=res.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1]??'D-EnMS-KON-01.pdf';
+                        document.body.append(link);link.click();link.remove();
+                    }
+                    setTimeout(()=>URL.revokeObjectURL(blobUrl),60000);
                 }
-                setTimeout(()=>URL.revokeObjectURL(blobUrl),60000);
             }
             dirty=revision!==new URLSearchParams(new FormData(form)).toString();
             if(savingDocument) {

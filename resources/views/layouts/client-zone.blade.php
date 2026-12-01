@@ -486,5 +486,6 @@
 @include('partials.table-sorting')
 @include('partials.field-validation')
 @include('partials.form-drafts')
+@include('partials.pdf-preview')
 </body>
 </html>

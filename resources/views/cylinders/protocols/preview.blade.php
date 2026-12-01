@@ -11,8 +11,7 @@
 @if($series->status === 'completed')
 <form method="post" action="{{ route('cylinders.series.protocol.issue', $series) }}">@csrf<input type="hidden" name="fingerprint" value="{{ $fingerprint }}"><button class="cyl-btn cyl-btn-primary">Wydaj i zapisz protokół PDF</button></form>
 @else<p>Zakończ serię po zapisaniu wszystkich przeglądów, aby wydać protokół.</p>@endif
-<p><a class="cyl-btn" target="_blank" rel="noopener" href="{{ route('cylinders.series.protocol.draft', [$series, 'fingerprint' => $fingerprint]) }}">Otwórz podgląd PDF w osobnej karcie</a></p>
+<p><a data-pdf-preview data-pdf-auto-open class="cyl-btn" target="_blank" rel="noopener" href="{{ route('cylinders.series.protocol.draft', [$series, 'fingerprint' => $fingerprint]) }}">Podgląd PDF</a></p>
 </div>
-<iframe title="Podgląd roboczego protokołu PDF" src="{{ route('cylinders.series.protocol.draft', [$series, 'fingerprint' => $fingerprint]) }}" style="width:100%;height:75vh;border:1px solid #ddd;border-radius:8px;background:white"></iframe>
 </div>
 @endsection

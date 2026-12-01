@@ -6,7 +6,7 @@
 <div id="editor-topbar">
     <div class="etb-left"><a class="btn-secondary" href="{{route('projects.show',[$project,'tab'=>'work-orders'])}}"><i class="ti ti-arrow-left"></i> Zlecenia projektu</a><strong>{{$order->number}}</strong></div>
     <div class="etb-right" style="flex-wrap:wrap">
-        <a class="btn-secondary" target="_blank" rel="noopener" href="{{route('projects.work-orders.document',[$project,$order])}}">Podgląd PDF</a>
+        <a data-pdf-preview class="btn-secondary" target="_blank" rel="noopener" href="{{route('projects.work-orders.document',[$project,$order])}}">Podgląd PDF</a>
         <a class="btn-secondary" href="{{route('projects.work-orders.document',[$project,$order,'download'=>1])}}">Pobierz PDF</a>
         <a class="btn-secondary" href="{{route('projects.work-orders.document',[$project,$order,'format'=>'docx'])}}">Word</a>
         @if($canManage)

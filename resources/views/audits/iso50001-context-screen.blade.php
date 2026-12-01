@@ -52,4 +52,5 @@
 </main>
 <script>window.isoContextDefinition = {{ Illuminate\Support\Js::from(config('iso50001-context')) }};</script>
 <script src="{{ asset('js/iso-context.js') }}?v={{ filemtime(public_path('js/iso-context.js')) }}" defer></script>
+@include('partials.pdf-preview')
 </body></html>

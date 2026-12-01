@@ -52,7 +52,7 @@
                 </a>
                 @endcan
                 @if($offerRequest->offerFormTemplate)
-                <a href="{{ route('offer-requests.pdf', $offerRequest) }}" target="_blank" data-tooltip="Pobierz ankietę w PDF"
+                <a data-pdf-preview href="{{ route('offer-requests.pdf', $offerRequest) }}" target="_blank" data-tooltip="Podgląd ankiety PDF"
                    style="display:inline-flex;align-items:center;gap:6px;background:#fff;color:var(--green);border:1px solid #94C4B0;border-radius:7px;padding:7px 14px;font-size:12px;font-weight:700;font-family:'Manrope',sans-serif;text-decoration:none;">
                     <i class="ti ti-file-type-pdf"></i> PDF
                 </a>

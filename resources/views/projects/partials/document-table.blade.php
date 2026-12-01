@@ -11,7 +11,7 @@
         @foreach($documents as $document)
             @php($uploaderName = $document->uploader?->name ?? $fallbackUploader)
             <tr data-document-name="{{$document->original_filename}}" data-document-size="{{$document->size}}" data-document-uploader="{{$uploaderName}}" data-document-date="{{$document->created_at->timestamp}}">
-                <td><a href="{{route('projects.documents.download',[$project,$document])}}"><strong>{{$document->original_filename}}</strong></a></td>
+                <td><a @if($document->isPdf()) data-pdf-preview data-pdf-title="{{ $document->original_filename }}" @endif href="{{route('projects.documents.download',[$project,$document])}}"><strong>{{$document->original_filename}}</strong></a></td>
                 <td data-sort-value="{{$document->size}}">{{$document->formattedSize()}}</td>
                 <td>{{$uploaderName}}</td>
                 <td data-sort-value="{{$document->created_at->toIso8601String()}}">{{$document->created_at->format('d.m.Y H:i')}}</td>
