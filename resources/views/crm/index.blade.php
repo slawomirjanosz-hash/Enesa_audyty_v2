@@ -1040,7 +1040,7 @@
 
 {{-- ═══ MODAL: NOWE ZADANIE ═══ --}}
 @if($canManageOwnTasks)
-<div id="modal-task" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;">
+<div id="modal-task" data-task-modal role="dialog" aria-modal="true" aria-label="Nowe zadanie" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;">
     <div style="background:#fff;border-radius:14px;padding:28px;width:100%;max-width:500px;box-shadow:0 20px 60px rgba(0,0,0,.25);">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
             <div style="font-family:'Manrope',sans-serif;font-size:16px;font-weight:700;"><i class="ti ti-checklist" style="color:var(--green);margin-right:8px;"></i>Nowe zadanie</div>
@@ -1118,7 +1118,7 @@
 </div>
 
 {{-- ═══ MODAL: EDYCJA ZADANIA ═══ --}}
-<div id="modal-task-edit" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;">
+<div id="modal-task-edit" data-task-modal role="dialog" aria-modal="true" aria-label="Edytuj zadanie" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;">
     <div style="background:#fff;border-radius:14px;padding:28px;width:100%;max-width:500px;box-shadow:0 20px 60px rgba(0,0,0,.25);">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
             <div style="font-family:'Manrope',sans-serif;font-size:16px;font-weight:700;"><i class="ti ti-pencil" style="color:#1D4ED8;margin-right:8px;"></i>Edytuj zadanie</div>

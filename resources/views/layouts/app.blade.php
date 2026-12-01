@@ -428,6 +428,7 @@
     </style>
 
     @stack('styles')
+    <link rel="stylesheet" href="{{ asset('css/task-modal-scroll.css') }}?v={{ filemtime(public_path('css/task-modal-scroll.css')) }}">
     <link rel="icon" type="image/png" href="{{ $brandLogo }}">
     <link rel="apple-touch-icon" href="{{ $brandLogo }}">
 </head>
@@ -915,6 +916,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 
 @stack('scripts')
+<script src="{{ asset('js/task-modal-scroll.js') }}?v={{ filemtime(public_path('js/task-modal-scroll.js')) }}" defer></script>
 
 {{-- ===================== AUDITOR CHAT WIDGET ===================== --}}
 {{-- Only on company detail page --}}
