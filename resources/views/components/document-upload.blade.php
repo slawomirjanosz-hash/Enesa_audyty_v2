@@ -1,4 +1,4 @@
-@props(['action', 'folderField', 'folderId' => null, 'folderName' => 'Dokumenty bez katalogu'])
+@props(['action', 'folderField', 'folderId' => null, 'folderName' => 'Folder główny'])
 @include('documents.tree-assets')
 <form method="POST" enctype="multipart/form-data" action="{{ $action }}" class="document-upload" data-document-upload>@csrf
     <input type="hidden" name="{{ $folderField }}" value="{{ $folderId }}">

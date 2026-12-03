@@ -113,3 +113,47 @@ test('audit documents use the same accessible collapsed folder tree', function (
     $html = $this->actingAs($this->manager)->get(route('audits.show', [$audit, 'tab' => 'documents']))->assertOk()->assertSee('pomiar.pdf')->getContent();
     expect(documentTreeDom($html)->query('//details[@data-document-folder="folder-'.$folder->id.'" and not(@open)]')->length)->toBe(1);
 });
+
+test('folders can contain folders with scoped sibling names, uploads and safe deletion', function (string $kind) {
+    $workspace = $kind === 'projects' ? $this->project : Audit::create(['company_id' => $this->company->id, 'number' => 'AU-NEST', 'title' => 'Audyt katalogów', 'status' => 'draft', 'manager_id' => $this->manager->id]);
+    $parent = $workspace->documentFolders()->create(['name' => 'Archiwum']);
+    $otherParent = $workspace->documentFolders()->create(['name' => 'Ukryty sąsiad']);
+    $this->actingAs($this->manager)->post(route($kind.'.document-folders.store', $workspace), ['name' => 'Dokumenty', 'parent_id' => $parent->id])->assertSessionHas('success');
+    $child = $workspace->documentFolders()->where('parent_id', $parent->id)->firstOrFail();
+    $this->post(route($kind.'.document-folders.store', $workspace), ['name' => 'Dokumenty', 'parent_id' => $otherParent->id])->assertSessionHas('success');
+    $this->post(route($kind.'.document-folders.store', $workspace), ['name' => 'Dokumenty', 'parent_id' => $parent->id])->assertSessionHasErrors('name');
+    $this->post(route($kind.'.document-folders.store', $workspace), ['name' => 'Rok 2026', 'parent_id' => $child->id])->assertSessionHas('success');
+    $leaf = $workspace->documentFolders()->where('parent_id', $child->id)->firstOrFail();
+    $html = $this->get(route($kind.'.show', [$workspace, 'tab' => 'documents']))->assertOk()->assertSee('Folder główny')->assertDontSee('Dokumenty bez katalogu')->getContent();
+    $dom = documentTreeDom($html);
+    expect($dom->query('//details[@data-document-folder="folder-'.$parent->id.'" and @open]//details[@data-document-folder="folder-'.$child->id.'" and @open]//details[@data-document-folder="folder-'.$leaf->id.'" and @open]')->length)->toBe(1)
+        ->and($dom->query('//details[@data-document-folder="folder-'.$parent->id.'"]//form//input[@name="parent_id" and @value="'.$parent->id.'"]')->length)->toBe(1)
+        ->and($dom->query('//details[@data-document-folder="folder-'.$parent->id.'"]/div//button[@aria-label="Usuń katalog: Archiwum" and @disabled]//i[contains(@class,"ti-trash")]')->length)->toBe(1);
+    $folderField = $kind === 'projects' ? 'project_document_folder_id' : 'audit_document_folder_id';
+    $this->post(route($kind.'.documents.store', $workspace), [$folderField => $leaf->id, 'files' => [UploadedFile::fake()->create('nested.pdf', 2, 'application/pdf')]])->assertSessionHas('success');
+    expect(Document::where($folderField, $leaf->id)->where('original_filename', 'nested.pdf')->exists())->toBeTrue();
+    foreach ([route('documents.index'), route('companies.show', $this->company)] as $url) {
+        $html = $this->get($url)->assertOk()->assertSee('nested.pdf')->assertDontSee('Ukryty sąsiad')->getContent();
+        expect(documentTreeDom($html)->query('//details[summary/strong[text()="Archiwum"]]//details[summary/strong[text()="Dokumenty"]]//details[summary/strong[text()="Rok 2026"]]//a[@data-pdf-preview]')->length)->toBe(1);
+    }
+    $response = $this->delete(route($kind.'.document-folders.destroy', [$workspace, $parent]));
+    $kind === 'projects' ? $response->assertSessionHas('error') : $response->assertStatus(422);
+    expect($parent->fresh())->not->toBeNull()->and($child->fresh())->not->toBeNull();
+    $other = $kind === 'projects'
+        ? Project::create(['number' => 'PR-NEST-OTHER', 'name' => 'Inny projekt', 'manager_id' => $this->manager->id, 'status' => 'active'])
+        : Audit::create(['company_id' => $this->company->id, 'number' => 'AU-NEST-OTHER', 'title' => 'Inny audyt', 'manager_id' => $this->manager->id, 'status' => 'draft']);
+    $foreign = $other->documentFolders()->create(['name' => 'Obcy rodzic']);
+    $this->post(route($kind.'.document-folders.store', $workspace), ['name' => 'Niedozwolony', 'parent_id' => $foreign->id])->assertNotFound();
+    expect($workspace->documentFolders()->where('name', 'Niedozwolony')->exists())->toBeFalse();
+    $emptyLeaf = $workspace->documentFolders()->where('parent_id', $otherParent->id)->firstOrFail();
+    $this->delete(route($kind.'.document-folders.destroy', [$workspace, $emptyLeaf]))->assertRedirect();
+    expect($emptyLeaf->fresh())->toBeNull();
+})->with(['projects', 'audits']);
+
+test('sharing a parent does not implicitly grant access to subfolder files', function () {
+    $child = $this->project->documentFolders()->create(['name' => 'Wewnętrzne', 'parent_id' => $this->folder->id]);
+    $file = Document::create(['company_id' => $this->company->id, 'project_id' => $this->project->id, 'project_document_folder_id' => $child->id, 'original_filename' => 'private-child.pdf', 'stored_path' => 'private-child.pdf', 'size' => 100, 'type' => 'upload']);
+    $share = $this->folder->shares()->create(['access_level' => 'view', 'active' => true, 'created_by' => $this->manager->id]);
+    $this->get(URL::signedRoute('public.project-documents.show', $share))->assertOk()->assertDontSee('private-child.pdf');
+    $this->get(URL::signedRoute('public.project-documents.download', [$share, $file]))->assertNotFound();
+});

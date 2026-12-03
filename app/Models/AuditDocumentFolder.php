@@ -7,7 +7,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AuditDocumentFolder extends Model
 {
-    protected $fillable = ['audit_id', 'name', 'created_by'];
+    protected $fillable = ['audit_id', 'parent_id', 'name', 'created_by'];
+
+    public function children(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id')->orderBy('name');
+    }
 
     public function documents(): HasMany
     {

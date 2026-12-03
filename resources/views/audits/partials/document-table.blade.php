@@ -4,7 +4,7 @@
 <td data-sort-value="{{$document->size}}">{{$document->formattedSize()}}</td><td>{{$document->uploader?->name??'System'}}</td><td data-sort-value="{{$document->created_at->toIso8601String()}}">{{$document->created_at->format('d.m.Y H:i')}}</td>
 <td>@if($canManage)
 <form method="POST" action="{{route('audits.documents.move',[$audit,$document])}}">@csrf @method('PATCH')
-<select name="audit_document_folder_id" aria-label="Folder dla {{$document->original_filename}}"><option value="">Bez folderu</option>@foreach($audit->documentFolders as $destination)<option value="{{$destination->id}}" @selected($document->audit_document_folder_id===$destination->id)>{{$destination->name}}</option>@endforeach</select><button class="aw-btn soft">Przenieś</button>
+<select name="audit_document_folder_id" aria-label="Folder dla {{$document->original_filename}}"><option value="">Folder główny</option>@foreach($audit->documentFolders as $destination)<option value="{{$destination->id}}" @selected($document->audit_document_folder_id===$destination->id)>{{collect(\App\Support\DocumentTree::ancestorIds($audit->documentFolders,$destination->id))->reverse()->map(fn($id) => $audit->documentFolders->firstWhere('id',$id)->name)->implode(' / ')}}</option>@endforeach</select><button class="aw-btn soft">Przenieś</button>
 </form>
 <form method="POST" action="{{route('audits.documents.destroy',[$audit,$document])}}" onsubmit="return confirm('Usunąć plik?')">@csrf @method('DELETE')<button class="aw-btn red">Usuń</button></form>
 @endif</td></tr>

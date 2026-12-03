@@ -556,24 +556,15 @@
         @if($canEdit)
         <x-slot:actions><x-document-new-folder :action="route('projects.document-folders.store',$project)" :dialog-id="'project-'.$project->id.'-new-folder'" /></x-slot:actions>
         @endif
-    @foreach($project->documentFolders as $folder)
-    <x-document-folder :title="$folder->name" :count="$folder->documents->count()" :size="\App\Models\Document::formatBytes((int)$folder->documents->sum('size'))" :folder-key="'folder-'.$folder->id" :open="session('document_folder') === 'project-folder-'.$folder->id">
-        @if($canEdit)
-        <div class="document-folder-tools">
-            <x-document-upload :action="route('projects.documents.store',$project)" folder-field="project_document_folder_id" :folder-id="$folder->id" :folder-name="$folder->name" />
-            @include('projects.partials.document-sharing')
-            <form method="POST" action="{{route('projects.document-folders.destroy',[$project,$folder])}}" onsubmit="return confirm('Usunąć pusty katalog i wyłączyć wszystkie jego linki?')">@csrf @method('DELETE')<button class="btn btn-red document-section-action" @disabled($folder->documents->isNotEmpty()) title="{{$folder->documents->isNotEmpty()?'Najpierw usuń dokumenty z katalogu':'Usuń katalog'}}">Usuń katalog</button></form>
-        </div>
-        @endif
-        @if($folder->documents->isEmpty())<div class="document-folder-empty">Katalog jest pusty.</div>@else
-            @include('projects.partials.document-table', ['documents' => $folder->documents, 'fallbackUploader' => 'Uczestnik zewnętrzny'])
-        @endif
-    </x-document-folder>
+    @php($folderChildren = $project->documentFolders->groupBy(fn($entry) => (int)$entry->parent_id))
+    @php($openFolderIds = \App\Support\DocumentTree::ancestorIds($project->documentFolders, (int)str_replace('project-folder-', '', (string)session('document_folder'))))
+    @foreach($folderChildren->get(0,collect()) as $folder)
+        @include('documents.workspace-folder',['workspaceKind'=>'projects','workspace'=>$project,'folderCanManage'=>$canEdit])
     @endforeach
     @php($rootDocuments = $project->documents->whereNull('project_document_folder_id'))
-    <x-document-folder title="Dokumenty bez katalogu" :count="$rootDocuments->count()" :size="\App\Models\Document::formatBytes((int)$rootDocuments->sum('size'))" folder-key="root">
+    <x-document-folder title="Folder główny" :count="$rootDocuments->count()" :size="\App\Models\Document::formatBytes((int)$rootDocuments->sum('size'))" folder-key="root">
         @if($canEdit)<div class="document-folder-tools"><x-document-upload :action="route('projects.documents.store',$project)" folder-field="project_document_folder_id" /></div>@endif
-        @if($rootDocuments->isEmpty())<div class="document-folder-empty">Brak dokumentów poza katalogami.</div>@else
+        @if($rootDocuments->isEmpty())<div class="document-folder-empty">Folder główny jest pusty.</div>@else
             @include('projects.partials.document-table', ['documents' => $rootDocuments, 'fallbackUploader' => 'System'])
         @endif
     </x-document-folder>

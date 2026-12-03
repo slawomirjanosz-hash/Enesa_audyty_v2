@@ -7,6 +7,7 @@ use App\Models\AuditDocumentFolder;
 use App\Models\Document;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -51,9 +52,18 @@ class AuditDocumentController extends Controller
     public function storeFolder(Request $request, Audit $audit): RedirectResponse
     {
         $this->authorize('update', $audit);
-        $request->merge(['name' => trim((string) $request->input('name'))]);
-        $data = $request->validate(['name' => ['required', 'string', 'max:120', Rule::unique('audit_document_folders')->where('audit_id', $audit->id)]]);
-        $folder = $audit->documentFolders()->create($data + ['created_by' => $request->user()->id]);
+        $folder = DB::transaction(function () use ($request, $audit) {
+            // Serialize sibling-name validation, including root folders (NULL parent).
+            $audit->newQuery()->whereKey($audit->id)->lockForUpdate()->firstOrFail();
+            $request->merge(['name' => trim((string) $request->input('name'))]);
+            $parent = $request->validate(['parent_id' => ['nullable', 'integer']])['parent_id'] ?? null;
+            if ($parent !== null) {
+                $audit->documentFolders()->lockForUpdate()->findOrFail($parent);
+            }
+            $data = $request->validate(['name' => ['required', 'string', 'max:120', Rule::unique('audit_document_folders')->where('audit_id', $audit->id)->where('parent_id', $parent)]]);
+
+            return $audit->documentFolders()->create($data + ['parent_id' => $parent, 'created_by' => $request->user()->id]);
+        });
 
         return redirect()->route('audits.show', ['audit' => $audit, 'tab' => 'documents'])->with('success', 'Folder został utworzony.')->with('document_folder', 'audit-folder-'.$folder->id);
     }
@@ -62,8 +72,11 @@ class AuditDocumentController extends Controller
     {
         $this->authorize('update', $audit);
         abort_unless($folder->audit_id === $audit->id, 404);
-        abort_if($folder->documents()->exists(), 422, 'Najpierw przenieś lub usuń dokumenty z folderu.');
-        $folder->delete();
+        DB::transaction(function () use ($folder) {
+            $folder->newQuery()->whereKey($folder->id)->lockForUpdate()->firstOrFail();
+            abort_if($folder->documents()->exists() || $folder->children()->exists(), 422, 'Najpierw przenieś lub usuń pliki i podkatalogi.');
+            $folder->delete();
+        });
 
         return redirect()->route('audits.show', ['audit' => $audit, 'tab' => 'documents']);
     }

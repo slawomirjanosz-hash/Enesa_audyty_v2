@@ -4,9 +4,7 @@
         @include('documents.file-table',['documents'=>$group['documents'],'serverSort'=>$serverSort ?? false])
     @else
         @foreach($group['folders'] as $folder)
-        <x-document-folder :title="$folder['title']" :count="$folder['documents']->count()" :size="\App\Models\Document::formatBytes((int)$folder['documents']->sum('size'))" :folder-key="$treeKey.'-'.$group['key'].'-'.$folder['key']" :open="$openFolders ?? false">
-            @include('documents.file-table',['documents'=>$folder['documents'],'serverSort'=>$serverSort ?? false])
-        </x-document-folder>
+            @include('documents.folder-node',['node'=>$folder])
         @endforeach
     @endif
 </x-document-folder>
