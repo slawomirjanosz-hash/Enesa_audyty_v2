@@ -147,3 +147,28 @@ test('task deletion preserves project access scopes even for the admin role and 
     $this->actingAs($admin)->deleteJson(route('board.permanent-delete', ['board', $card->id]), ['revision' => 1])->assertForbidden();
     $this->assertDatabaseHas('board_tasks', ['id' => $card->id]);
 });
+
+test('participants can change only their own confirmations while creator and superadmin can change any', function (string $kind) {
+    [$superadmin, $worker, $project] = completionFixture();
+    $creator = User::factory()->create();
+    $creator->assignRole(Role::findOrCreate('employee'));
+    $creator->givePermissionTo(['crm.tasks.team.manage', 'projects.view', 'projects.schedule.view', 'projects.schedule.manage']);
+    $project->members()->attach($creator);
+    $task = $kind === 'crm'
+        ? Task::create(['title' => 'Ochrona potwierdzeń', 'assigned_to' => $creator->id, 'created_by' => $creator->id, 'status' => 'in_progress'])
+        : BoardTask::create(['project_id' => $project->id, 'title' => 'Ochrona potwierdzeń', 'assigned_to' => $creator->id, 'created_by' => $creator->id, 'status' => 'in_progress']);
+    $task->participants()->attach($worker);
+    $revision = $kind === 'crm' ? 'board_revision' : 'revision';
+    $route = route($kind === 'crm' ? 'board.crm.status' : 'board.status', $task);
+    $task->forceFill(['completion_confirmations' => [$creator->id => now()->toIso8601String(), $worker->id => now()->toIso8601String()], 'status' => 'done'])->save();
+
+    $this->actingAs($worker)->patchJson($route, ['status' => 'in_progress', 'revision' => $task->fresh()->$revision])->assertOk();
+    expect(array_keys($task->fresh()->completion_confirmations))->toBe([$creator->id]);
+    $this->patchJson($route, ['status' => 'in_progress', 'confirmation_user_id' => $creator->id, 'revision' => $task->fresh()->$revision])->assertForbidden();
+    $this->putJson(route('board.participants', [$kind === 'crm' ? 'crm' : 'board', $task->id]), ['participants' => [], 'revision' => $task->fresh()->$revision])->assertForbidden();
+    expect($task->fresh()->participants->contains('id', $worker->id))->toBeTrue();
+
+    $this->actingAs($creator)->patchJson($route, ['status' => 'done', 'confirmation_user_id' => $worker->id, 'revision' => $task->fresh()->$revision])->assertOk()->assertJsonPath('status', 'done');
+    $this->actingAs($superadmin)->patchJson($route, ['status' => 'in_progress', 'confirmation_user_id' => $creator->id, 'revision' => $task->fresh()->$revision])->assertOk()->assertJsonPath('status', 'in_progress');
+    expect(array_keys($task->fresh()->completion_confirmations))->toBe([$worker->id]);
+})->with(['crm', 'board']);

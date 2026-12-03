@@ -40,13 +40,18 @@ class BoardController extends Controller
 
     public function status(Request $request, BoardTask $card, BoardAccessService $access)
     {
-        $data = $request->validate(['status' => ['required', Rule::in(['todo', 'in_progress', 'done'])], 'revision' => ['required', 'integer', 'min:1']]);
+        $data = $request->validate(['status' => ['required', Rule::in(['todo', 'in_progress', 'done'])], 'revision' => ['required', 'integer', 'min:1'], 'confirmation_user_id' => ['sometimes', 'integer']]);
 
         return DB::transaction(function () use ($request, $card, $access, $data) {
             $card = BoardTask::lockForUpdate()->findOrFail($card->id);
             abort_unless($access->changeStatus($request->user(), $card), 403);
             abort_unless($card->revision === (int) $data['revision'], 409, 'Zadanie zmieniło się w międzyczasie. Odśwież tablicę.');
-            app(TaskCompletionService::class)->apply($card, ['status' => $data['status'], 'revision' => $card->revision + 1], $request->user());
+            if (isset($data['confirmation_user_id'])) {
+                app(TaskCompletionService::class)->confirmFor($card, $data['confirmation_user_id'], $data['status'] === 'done', $request->user());
+                $card->revision++;
+            } else {
+                app(TaskCompletionService::class)->apply($card, ['status' => $data['status'], 'revision' => $card->revision + 1], $request->user());
+            }
             $card->save();
 
             return response()->json(['status' => $card->status, 'revision' => $card->revision, 'color' => $card->color()]);

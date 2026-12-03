@@ -40,6 +40,7 @@ class BoardCollaborationController extends Controller
         return DB::transaction(function () use ($request, $kind, $id, $data) {
             $card = $kind === 'board' ? BoardTask::lockForUpdate()->findOrFail($id) : app(PersonalBoardService::class)->crm($request->user())->lockForUpdate()->findOrFail($id);
             abort_unless($kind === 'board' ? app(BoardAccessService::class)->changeStatus($request->user(), $card) : Gate::allows('update', $card), 403);
+            abort_unless(app(TaskCompletionService::class)->canManagePeople($card, $request->user()), 403);
             $revision = $kind === 'board' ? 'revision' : 'board_revision';
             abort_unless((int) $card->$revision === (int) $data['revision'], 409, 'Zadanie zmieniło się. Odśwież tablicę.');
             abort_if(array_diff($data['participants'], self::candidates($card)->pluck('id')->all()), 422, 'Wybierz aktywne osoby mające dostęp do tego modułu i zespołu.');
@@ -62,13 +63,17 @@ class BoardCollaborationController extends Controller
     {
         abort_unless(app(PersonalBoardService::class)->crm($request->user())->whereKey($task->id)->exists(), 404);
         $this->authorize('update', $task);
-        $data = $request->validate(['status' => ['required', Rule::in(['todo', 'in_progress', 'done'])], 'revision' => 'required|integer|min:1']);
+        $data = $request->validate(['status' => ['required', Rule::in(['todo', 'in_progress', 'done'])], 'revision' => 'required|integer|min:1', 'confirmation_user_id' => 'sometimes|integer']);
 
         return DB::transaction(function () use ($task, $data, $request) {
             $task = app(PersonalBoardService::class)->crm($request->user())->lockForUpdate()->findOrFail($task->id);
             $this->authorize('update', $task);
             abort_unless((int) $task->board_revision === (int) $data['revision'], 409, 'Zadanie zmieniło się. Odśwież tablicę.');
-            app(TaskCompletionService::class)->apply($task, ['status' => $data['status']], auth()->user());
+            if (isset($data['confirmation_user_id'])) {
+                app(TaskCompletionService::class)->confirmFor($task, $data['confirmation_user_id'], $data['status'] === 'done', $request->user());
+            } else {
+                app(TaskCompletionService::class)->apply($task, ['status' => $data['status']], $request->user());
+            }
             $task->save();
             $color = $task->status === 'done' ? 'green' : ($task->due_date?->lt(today()) ? 'red' : ($task->status === 'in_progress' ? 'orange' : 'gray'));
 
