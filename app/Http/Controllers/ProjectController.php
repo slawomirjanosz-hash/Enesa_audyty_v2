@@ -11,6 +11,7 @@ use App\Models\ProjectWorkOrder;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\AuditorAccessService;
+use App\Services\OfferRequirementImportService;
 use App\Services\ProjectScheduleDelayService;
 use App\Support\ListSearch;
 use App\Support\TableSort;
@@ -78,20 +79,45 @@ class ProjectController extends Controller
             'users' => $this->staffUsers(),
             'canViewFinances' => $this->canViewProjectFinances($user),
             'projectPrefill' => $projectPrefill,
+            'sourceOffer' => $sourceOffer ?? null,
+            'canImportOfferRequirements' => isset($sourceOffer) && app(OfferRequirementImportService::class)->canImport($user) && $user->can('viewPrices', $sourceOffer),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         abort_unless(app(AuditorAccessService::class)->hasFullAccess($request->user()), 403);
+        $source = $request->validate([
+            'from_offer' => ['nullable', 'integer'],
+            'copy_offer_requirements' => ['required_with:from_offer', 'nullable', Rule::in(['yes', 'no'])],
+        ]);
+        $sourceOffer = null;
+        if (! empty($source['from_offer'])) {
+            abort_unless(CompanySettings::moduleIsEnabled('offers'), 403);
+            $sourceOffer = Offer::findOrFail($source['from_offer']);
+            $this->authorize('view', $sourceOffer);
+            abort_unless($sourceOffer->status === 'wygrana' && ! $sourceOffer->is_template, 422);
+            if (($source['copy_offer_requirements'] ?? null) === 'yes') {
+                abort_unless(app(OfferRequirementImportService::class)->canImport($request->user()), 403);
+                $this->authorize('viewPrices', $sourceOffer);
+            }
+        }
         $this->prepareNewProjectNumber($request);
         $data = $this->validateProject($request);
         $members = $data['member_ids'] ?? [];
         unset($data['member_ids']);
         $data['created_by'] = $request->user()->id;
 
-        $project = Project::create($data);
-        $project->members()->sync(array_unique(array_filter([...$members, $project->manager_id])));
+        $project = DB::transaction(function () use ($data, $members) {
+            $project = Project::create($data);
+            $project->members()->sync(array_unique(array_filter([...$members, $project->manager_id])));
+
+            return $project;
+        });
+        if ($sourceOffer && ($source['copy_offer_requirements'] ?? null) === 'yes') {
+            return redirect()->route('projects.requirements.from-offer', [$project, 'offer_id' => $sourceOffer->id])
+                ->with('success', 'Projekt został utworzony. Sprawdź pozycje oferty i zatwierdź pobranie materiałów i usług.');
+        }
 
         return redirect()->route('projects.show', $project)->with('success', 'Projekt został utworzony.');
     }

@@ -380,6 +380,9 @@
         <div class="requirements-head">
             <div><h2>Materiały i usługi</h2><p>Zapotrzebowania, zamówienia i dostawy dla tego projektu.</p></div>
             <div class="requirements-head-actions">
+                @if($canEdit && app(\App\Services\OfferRequirementImportService::class)->canImport(auth()->user()))
+                <a class="btn btn-soft" href="{{route('projects.requirements.from-offer',$project)}}"><i class="ti ti-file-import"></i> Pobierz dane z oferty</a>
+                @endif
                 @if($canManageWorkOrders && ($canViewMaterialPrices && $canViewServicePrices))
                 <button type="button" class="btn btn-soft" id="requirements-work-order">Utwórz zlecenie z zaznaczonych</button>
                 @endif

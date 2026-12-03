@@ -56,6 +56,7 @@ use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectDocumentController;
 use App\Http\Controllers\ProjectDocumentFolderController;
 use App\Http\Controllers\ProjectFinanceController;
+use App\Http\Controllers\ProjectOfferRequirementController;
 use App\Http\Controllers\ProjectProtocolController;
 use App\Http\Controllers\ProjectRequirementController;
 use App\Http\Controllers\ProjectScheduleController;
@@ -559,6 +560,8 @@ Route::prefix('projects')->name('projects.')->middleware(['auth', 'staff.role', 
     Route::post('/{project}/finance-groups', [ProjectFinanceController::class, 'storeFinanceGroup'])->middleware('app.permission:projects.finances.manage')->name('finance-groups.store');
     Route::delete('/{project}/finance-groups/{group}', [ProjectFinanceController::class, 'destroyFinanceGroup'])->middleware('app.permission:projects.finances.manage')->name('finance-groups.destroy');
     Route::post('/{project}/requirements', [ProjectRequirementController::class, 'storeRequirement'])->middleware('app.permission:projects.requirements.manage')->name('requirements.store');
+    Route::get('/{project}/requirements/from-offer', [ProjectOfferRequirementController::class, 'create'])->middleware('app.permission:projects.requirements.manage')->name('requirements.from-offer');
+    Route::post('/{project}/requirements/from-offer', [ProjectOfferRequirementController::class, 'store'])->middleware('app.permission:projects.requirements.manage')->name('requirements.from-offer.store');
     Route::get('/{project}/requirements/template', [ProjectRequirementController::class, 'downloadRequirementsTemplate'])->middleware('app.permission:projects.requirements.view')->name('requirements.template');
     Route::get('/{project}/requirements/export', [ProjectRequirementController::class, 'exportRequirements'])->middleware('app.permission:projects.requirements.view')->name('requirements.export');
     Route::post('/{project}/requirements/import', [ProjectRequirementController::class, 'importRequirements'])->middleware('app.permission:projects.requirements.manage')->name('requirements.import');

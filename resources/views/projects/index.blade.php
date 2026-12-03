@@ -56,6 +56,9 @@
     <div class="modal-box">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;"><h2 style="margin:0;">Nowy projekt</h2><button type="button" onclick="document.getElementById('project-modal').classList.remove('open')" style="border:0;background:none;font-size:24px;cursor:pointer;">×</button></div>
         <form data-autosave @if(!empty($projectPrefill)) data-draft-name="project-from-offer-{{ request('from_offer') }}" @endif method="POST" action="{{ route('projects.store') }}">@csrf
+            @if($sourceOffer)
+            <input type="hidden" name="from_offer" value="{{$sourceOffer->id}}">
+            @endif
             <div class="form-grid">
                 @include('projects._new-number')
                 <div class="field"><label>Nazwa projektu *</label><input name="name" value="{{ old('name', $projectPrefill['name'] ?? '') }}" required></div>
@@ -66,6 +69,18 @@
                 <div class="field"><label>Data rozpoczęcia</label><input type="date" name="start_date"></div><div class="field"><label>Data zakończenia</label><input type="date" name="end_date"></div>
                 <div class="field half">@include('projects.partials.member-picker', ['selectedMembers'=>old('member_ids', [])])<small>Administratorzy widzą wszystkie projekty. Pozostali użytkownicy zobaczą tylko projekty, do których zostali tutaj przypisani.</small></div>
                 <div class="field half"><label>Opis</label><textarea name="description" rows="4">{{ old('description') }}</textarea></div>
+                @if($sourceOffer)
+                <fieldset class="field full" style="border:1px solid #d5d0c5;border-radius:8px;padding:12px">
+                    <legend style="font-weight:700">Czy przepisać pozycje oferty do materiałów i usług?</legend>
+                    <p style="margin:0 0 8px">Oferta: {{$sourceOffer->fullNumber()}}. Po utworzeniu projektu sprawdzisz pozycje i wybierzesz materiały lub usługi.</p>
+                    @if($canImportOfferRequirements)
+                    <label style="display:flex;align-items:center;gap:8px"><input style="width:auto" type="radio" name="copy_offer_requirements" value="yes" required @checked(old('copy_offer_requirements')==='yes')> Tak, przejdź do wyboru pozycji</label>
+                    @else
+                    <p style="margin:0 0 8px">Pobranie pozycji wymaga dostępu do cen oferty oraz cen materiałów i usług projektu.</p>
+                    @endif
+                    <label style="display:flex;align-items:center;gap:8px"><input style="width:auto" type="radio" name="copy_offer_requirements" value="no" required @checked(old('copy_offer_requirements')==='no')> Nie, utwórz pustą listę materiałów i usług</label>
+                </fieldset>
+                @endif
             </div>
             <div style="margin-top:18px;text-align:right;"><button class="btn">Utwórz projekt</button></div>
         </form>
