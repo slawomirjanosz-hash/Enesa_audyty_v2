@@ -22,12 +22,12 @@
 @endforeach
 </tbody></table></div>
 @else
-<div class="workspace-tiles">
+<div class="workspace-tiles" data-kind="{{ $kind }}">
 @foreach($items as $item)
 <a class="workspace-tile" href="{{ route($kind.'.show', $item) }}">
     <div class="workspace-tile-head"><span>{{ $item->number }} @if($isProject && $item->overdue_tasks_count > 0)<span class="workspace-overdue" title="{{ $item->overdue_tasks_count }} zadań po terminie">!</span>@endif</span><span class="badge">{{ $labels[$item->status] ?? $item->status }}</span></div>
-    <h2>{{ $isProject ? $item->name : $item->title }}</h2>
-    <div class="workspace-tile-meta"><span><i class="ti ti-building"></i> {{ $item->company?->name ?? ($isProject ? 'Projekt wewnętrzny' : '—') }}</span><span><i class="ti ti-user-star"></i> {{ $item->manager?->name ?? 'Brak kierownika' }}</span><span><i class="ti ti-users"></i> Zespół: {{ $item->members_count }}</span><span><i class="ti ti-calendar"></i> {{ $item->start_date?->format('d.m.Y') ?? '—' }} – {{ $item->end_date?->format('d.m.Y') ?? '—' }}</span></div>
+    <h2 title="{{ $isProject ? $item->name : $item->title }}">{{ $isProject ? $item->name : $item->title }}</h2>
+    <div class="workspace-tile-meta"><span title="{{ $item->company?->name ?? ($isProject ? 'Projekt wewnętrzny' : '—') }}"><i class="ti ti-building"></i> {{ $item->company?->name ?? ($isProject ? 'Projekt wewnętrzny' : '—') }}</span><span title="{{ $item->manager?->name ?? 'Brak kierownika' }}"><i class="ti ti-user-star"></i> {{ $item->manager?->name ?? 'Brak kierownika' }}</span><span><i class="ti ti-users"></i> Zespół: {{ $item->members_count }}</span><span><i class="ti ti-calendar"></i> {{ $item->start_date?->format('d.m.Y') ?? '—' }} – {{ $item->end_date?->format('d.m.Y') ?? '—' }}</span></div>
     @if($moneyVisible)<div class="workspace-amount">{{ number_format((float)$item->contract_value, 2, ',', ' ') }} zł</div>@endif
 </a>
 @endforeach
