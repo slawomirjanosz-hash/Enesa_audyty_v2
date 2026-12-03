@@ -69,11 +69,27 @@ class FinancialPlanController extends Controller
         $this->access->authorizeDepartment($request->user(), $department, true);
         $data = $this->periodData($request);
         $data += $request->validate(['name' => ['nullable', 'string', 'max:150']]);
-        $plan = DB::transaction(function () use ($department, $data) {
+        $plan = DB::transaction(function () use ($department, $data, $request) {
             FinancialDepartment::whereKey($department->id)->lockForUpdate()->firstOrFail();
 
-            return $department->plans()->whereDate('start_date', $data['start_date'])->whereDate('end_date', $data['end_date'])->first()
-                ?? $department->plans()->create($data + ['year' => (int) substr($data['start_date'], 0, 4)]);
+            $existing = $department->plans()->whereDate('start_date', $data['start_date'])->whereDate('end_date', $data['end_date'])->first();
+            if ($existing) {
+                return $existing;
+            }
+            $previous = $department->plans()->orderByDesc('created_at')->orderByDesc('id')->first();
+            $plan = $department->plans()->create($data + ['year' => (int) substr($data['start_date'], 0, 4)]);
+            // A person may have several salary/car periods. Carry the final settings once.
+            $people = $previous?->lines()->where('kind', 'person')->whereNotNull('user_id')
+                ->orderByDesc('end_date')->orderByDesc('start_date')->orderByDesc('id')->get()->unique('user_id') ?? collect();
+            foreach ($people as $person) {
+                $attributes = $person->only(['kind', 'user_id', 'name', 'salary_cost', 'car_name', 'car_cost', 'enabled', 'notes']);
+                $attributes += ['start_date' => $data['start_date'], 'end_date' => $data['end_date'], 'updated_by' => $request->user()->id];
+                $this->validateDuplicates($plan, $attributes, null);
+                $copy = $plan->lines()->create($attributes);
+                $this->record($plan, $request, 'created', ['after' => $copy->toArray(), 'copied_from_plan_id' => $previous->id, 'copied_from_line_id' => $person->id]);
+            }
+
+            return $plan;
         });
 
         return redirect()->route('financial-plans.show', $plan);

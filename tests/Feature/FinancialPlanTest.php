@@ -24,6 +24,7 @@ use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Cell\DefaultValueBinder;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
@@ -614,6 +615,47 @@ test('financial installation resumes partial MySQL style DDL without dropping ex
             expect(strlen($index['name']))->toBeLessThanOrEqual(64);
         }
     }
+});
+
+test('new plans copy final employee and car settings from only the latest plan in their department', function () {
+    $person = User::factory()->create();
+    addFinancialLine($this->plan, $this->manager, ['kind' => 'person', 'user_id' => $person->id, 'salary_cost' => 1000, 'car_cost' => 100]);
+    $previous = $this->department->plans()->create(['year' => 2028]);
+    addFinancialLine($previous, $this->manager, ['kind' => 'person', 'user_id' => $person->id, 'start_date' => '2028-01-01', 'end_date' => '2028-06-30', 'salary_cost' => 2000, 'car_cost' => 200]);
+    $source = addFinancialLine($previous, $this->manager, ['kind' => 'person', 'user_id' => $person->id, 'start_date' => '2028-07-01', 'end_date' => '2028-12-31', 'salary_cost' => '2500.50', 'car_name' => 'ABC 123', 'car_cost' => '350.25', 'actual_salary_cost' => 2400, 'actual_car_cost' => 300, 'notes' => 'Koszt firmy']);
+    $disabled = addFinancialLine($previous, $this->manager, ['kind' => 'person', 'user_id' => $this->manager->id, 'salary_cost' => 3000, 'enabled' => false]);
+    addFinancialLine($previous, $this->manager, ['kind' => 'overhead', 'cost_override' => 999]);
+    $other = FinancialDepartment::create(['name' => 'Obcy dział', 'owner_id' => $this->manager->id])->plans()->create(['year' => 2030]);
+    addFinancialLine($other, $this->manager, ['kind' => 'person', 'salary_cost' => 9999]);
+
+    $payload = ['name' => 'Nowy budżet', 'start_month' => '2029-03', 'end_month' => '2029-08'];
+    $this->actingAs($this->manager)->post(route('financial-plans.store', $this->department), $payload)->assertSessionHasNoErrors();
+    $new = $this->department->plans()->latest('id')->firstOrFail();
+    expect($new->lines)->toHaveCount(2)->and($new->revision)->toBe(2);
+    $copy = $new->lines->firstWhere('user_id', $person->id);
+    expect($copy->salary_cost)->toBe('2500.50')->and($copy->car_cost)->toBe('350.25')->and($copy->car_name)->toBe('ABC 123')
+        ->and($copy->start_date->toDateString())->toBe('2029-03-01')->and($copy->end_date->toDateString())->toBe('2029-08-31')
+        ->and($copy->actual_salary_cost)->toBeNull()->and($copy->actual_car_cost)->toBeNull()->and($copy->notes)->toBe('Koszt firmy')
+        ->and($copy->updated_by)->toBe($this->manager->id)->and($new->lines->firstWhere('user_id', $disabled->user_id)->enabled)->toBeFalse();
+    expect($new->changes()->where('action', 'created')->count())->toBe(2)
+        ->and($new->changes()->oldest('id')->first()->payload['copied_from_plan_id'])->toBe($previous->id);
+    expect(DB::table('financial_plan_lines')->where('id', $copy->id)->value('salary_cost'))->not->toBe('2500.50');
+    $copy->update(['salary_cost' => '2600']);
+    $this->post(route('financial-plans.store', $this->department), $payload)->assertRedirect(route('financial-plans.show', $new));
+    expect($new->lines()->count())->toBe(2)->and($copy->fresh()->salary_cost)->toBe('2600')->and($source->fresh()->salary_cost)->toBe('2500.50');
+});
+
+test('plan copying respects department access and rolls back conflicting cross department assignments', function () {
+    $viewer = User::factory()->create();
+    $viewer->givePermissionTo(Permission::findOrCreate('financial_plans.manage'));
+    $payload = ['start_month' => '2028-01', 'end_month' => '2028-06'];
+    $this->actingAs($viewer)->post(route('financial-plans.store', $this->department), $payload)->assertForbidden();
+    expect($this->department->plans()->count())->toBe(1);
+    addFinancialLine($this->plan, $this->manager, ['kind' => 'person', 'user_id' => $this->manager->id, 'salary_cost' => 1000]);
+    $other = FinancialDepartment::create(['name' => 'Drugi dział', 'owner_id' => $this->manager->id])->plans()->create(['year' => 2028]);
+    addFinancialLine($other, $this->manager, ['kind' => 'person', 'user_id' => $this->manager->id, 'salary_cost' => 2000, 'start_date' => '2028-01-01', 'end_date' => '2028-12-31']);
+    $this->actingAs($this->manager)->post(route('financial-plans.store', $this->department), $payload)->assertSessionHasErrors('user_id');
+    expect($this->department->plans()->count())->toBe(1)->and($this->plan->changes()->count())->toBe(0);
 });
 
 test('plans accept reusable month ranges spanning years and display only selected months', function () {
