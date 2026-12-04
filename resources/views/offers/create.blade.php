@@ -403,6 +403,7 @@
 
 @push('scripts')
 <script src="{{asset('js/offer-validity.js')}}" defer></script>
+<script src="{{asset('js/offer-formulas.js')}}"></script>
 <script src="{{asset('js/offer-section-photos.js')}}"></script>
 <script src="{{asset('js/offer-section-collapse.js')}}"></script>
 <script src="{{asset('js/offer-drafts.js')}}?v=3" defer></script>
@@ -478,12 +479,12 @@ function addRow(tbodyId, rowData) {
             </select>
         </td>
         <td class="col-ilosc">
-            <input class="cell-input ilosc-input" type="text"
+            <input class="cell-input ilosc-input" type="text" title="Wpisz kwotę lub formułę"
                    value="${d.ilosc}" placeholder="0"
                    oninput="validateDecimal(this); recalcRow(document.getElementById('row-${rid}'))" onkeydown="return allowDecimalInput(event)">
         </td>
         <td class="col-cena">
-            <input class="cell-input cena-input" type="text"
+            <input class="cell-input cena-input" type="text" title="Wpisz kwotę lub formułę"
                    value="${d.cena_jedn}" placeholder="0"
                    oninput="validateDecimal(this); recalcRow(document.getElementById('row-${rid}'))" onkeydown="return allowDecimalInput(event)">
         </td>
@@ -588,12 +589,14 @@ function syncMarkup(source) {
 }
 
 function parseValue(val) {
+    if (OfferFormula.isFormula(val)) return OfferFormula.number(val);
     if (!val) return 0;
     val = val.toString().replace(',', '.');
     return parseFloat(val) || 0;
 }
 
 function allowDecimalInput(event) {
+    if (OfferFormula.isField(event.target)) return OfferFormula.allowKey(event);
     const key = event.key;
     if (/^[0-9.,\-]$/.test(key) ||
         ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Enter'].includes(key) ||
@@ -605,6 +608,10 @@ function allowDecimalInput(event) {
 }
 
 function validateDecimal(input) {
+    if (OfferFormula.isField(input)) {
+        input.setCustomValidity('');
+        if (OfferFormula.isFormula(input.value)) return OfferFormula.validate(input);
+    }
     if (!input.value) return;
     let val = input.value.toString().replace('.', ',');
     val = val.replace(/[^0-9,\-]/g, '');

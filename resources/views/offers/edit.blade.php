@@ -722,6 +722,7 @@ body.table-column-resizing, body.table-column-resizing * { cursor:col-resize !im
 
 @push('scripts')
 <script src="{{asset('js/offer-validity.js')}}" defer></script>
+<script src="{{asset('js/offer-formulas.js')}}"></script>
 <script src="{{asset('js/offer-section-photos.js')}}"></script>
 <script src="{{asset('js/offer-section-collapse.js')}}"></script>
 <script src="{{asset('js/offer-drafts.js')}}?v=3" defer></script>
@@ -796,8 +797,8 @@ function addRow(tbodyId, rowData) {
         <td style="width:52px;"><div class="row-order-controls"><button type="button" class="btn-row-move" onclick="movePriceRow(this, -1)" title="Przesuń wyżej" aria-label="Przesuń pozycję wyżej"><i class="ti ti-chevron-up"></i></button><button type="button" class="btn-row-move" onclick="movePriceRow(this, 1)" title="Przesuń niżej" aria-label="Przesuń pozycję niżej"><i class="ti ti-chevron-down"></i></button></div></td>
         <td><input class="cell-input" type="text" placeholder="Opis pozycji..." value="${escHtml(d.opis)}"></td>
         <td style="width:90px;"><select class="cell-input unit-select" style="width:90px;" data-prev="${escHtml(d.jedn)}" onchange="handleUnitChange(this)">${buildUnitOptions(d.jedn)}</select></td>
-        <td style="width:70px;"><input class="cell-input qty-input" type="text" value="${d.ilosc}" placeholder="0" style="width:68px;" oninput="validateDecimal(this); recalcRow('${rid}')" onkeydown="return allowDecimalInput(event)"></td>
-        <td style="width:110px;"><div style="display:flex;align-items:center;gap:4px;"><input class="cell-input price-input" type="text" value="${d.cena_jedn}" placeholder="0" style="width:80px;" oninput="validateDecimal(this); recalcRow('${rid}')" onkeydown="return allowDecimalInput(event)"><span style="font-size:11px;color:#999;white-space:nowrap;">zł</span></div></td>
+        <td style="width:70px;"><input class="cell-input qty-input" type="text" title="Wpisz kwotę lub formułę" value="${d.ilosc}" placeholder="0" style="width:68px;" oninput="validateDecimal(this); recalcRow('${rid}')" onkeydown="return allowDecimalInput(event)"></td>
+        <td style="width:110px;"><div style="display:flex;align-items:center;gap:4px;"><input class="cell-input price-input" type="text" title="Wpisz kwotę lub formułę" value="${d.cena_jedn}" placeholder="0" style="width:80px;" oninput="validateDecimal(this); recalcRow('${rid}')" onkeydown="return allowDecimalInput(event)"><span style="font-size:11px;color:#999;white-space:nowrap;">zł</span></div></td>
         <td style="text-align:right;white-space:nowrap;padding-right:8px;"><span class="net-display">${makePl(d.ilosc * d.cena_jedn)}</span>&nbsp;<span style="font-size:11px;color:#999;">zł</span></td>
         <td style="text-align:right;white-space:nowrap;padding-right:10px;font-weight:600;"><span class="markup-display">${makePl(d.z_narzutem)}</span>&nbsp;<span style="font-size:11px;color:#999;white-space:nowrap;">zł</span><input type="hidden" class="markup-input" value="${d.z_narzutem}"></td>
         <td><button type="button" class="btn-del-row" onclick="removeRow(this)"><i class="ti ti-trash"></i></button></td>
@@ -1350,6 +1351,7 @@ function updateCompanyInfo(sel) {
 filterCrmOpportunities(document.getElementById('company_id_select')?.value || '');
 
 function allowDecimalInput(event) {
+    if (OfferFormula.isField(event.target)) return OfferFormula.allowKey(event);
     // Allow: 0-9, comma, dot, backspace, delete, arrows, tab
     const key = event.key;
     if (/^[0-9.,\-]$/.test(key) || 
@@ -1362,6 +1364,10 @@ function allowDecimalInput(event) {
 }
 
 function validateDecimal(input) {
+    if (OfferFormula.isField(input)) {
+        input.setCustomValidity('');
+        if (OfferFormula.isFormula(input.value)) return OfferFormula.validate(input);
+    }
     if (!input.value) return;
     // Replace dot with comma if needed (for Polish locale)
     let val = input.value.toString();
@@ -1386,6 +1392,7 @@ function validateDecimal(input) {
 
 // Helper: convert text value (with comma) to number
 function parseValue(val) {
+    if (OfferFormula.isFormula(val)) return OfferFormula.number(val);
     if (!val) return 0;
     val = val.toString().replace(',', '.');
     return parseFloat(val) || 0;
