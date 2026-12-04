@@ -3,6 +3,7 @@
 @section('page-title', 'CRM')
 
 @push('styles')
+<link rel="stylesheet" href="{{asset('css/crm-opportunity.css')}}?v={{filemtime(public_path('css/crm-opportunity.css'))}}">
 @include('partials.header-search-styles')
 <style>.table-card-header .search-box,.important-contact-tools .search-box{display:none}</style>
 <style>
@@ -996,11 +997,7 @@
             </div>
             <div style="margin-bottom:16px;">
                 <label style="display:block;font-size:11px;font-weight:700;color:#555;margin-bottom:6px;font-family:'Manrope',sans-serif;">Osoby związane z leadem</label>
-                <div style="max-height:130px;overflow:auto;border:1px solid #D0CCC0;border-radius:7px;padding:8px 10px;background:#FAFAF6;display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-                    @foreach($users as $u) @continue($u->hasRole('superadmin'))
-                        <label style="display:flex;align-items:center;gap:7px;font-size:12px;"><input type="checkbox" name="related_users[]" value="{{ $u->id }}"> {{ $u->name }}</label>
-                    @endforeach
-                </div>
+                <div class="field crm-opportunity-related">@include('projects.partials.member-picker',['users'=>$users,'selectedMembers'=>old('related_users',[]),'pickerId'=>'new-opp-related-picker','pickerLabel'=>'Osoby związane z leadem','pickerInputName'=>'related_users[]'])</div>
                 <div style="font-size:11px;color:#888;margin-top:4px;">Możesz wskazać również osoby bez pełnego dostępu operacyjnego.</div>
             </div>
             <div style="margin-bottom:16px;">
@@ -1223,12 +1220,13 @@
 </div>
 @endif
 
-<div id="modal-edit-opp" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;">
-    <div style="background:#fff;border-radius:14px;padding:28px;width:100%;max-width:520px;box-shadow:0 20px 60px rgba(0,0,0,.25);max-height:90vh;overflow-y:auto;">
+<div id="modal-edit-opp" data-task-modal role="dialog" aria-modal="true" aria-labelledby="opportunity-modal-title" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;">
+    <div class="crm-opportunity-window" style="background:#fff;border-radius:14px;padding:28px;width:100%;max-width:1080px;box-shadow:0 20px 60px rgba(0,0,0,.25);overflow-y:auto;">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
             <div id="opportunity-modal-title" style="font-family:'Manrope',sans-serif;font-size:16px;font-weight:700;"><i class="ti ti-target" style="color:var(--green);margin-right:8px;"></i>Szczegóły szansy</div>
             <button onclick="closeEditOpp()" style="background:none;border:none;cursor:pointer;font-size:20px;color:#888;">×</button>
         </div>
+        <div class="crm-opportunity-layout">
         <form id="form-edit-opp" method="POST">
             @csrf
             @method('PATCH')
@@ -1287,12 +1285,12 @@
                 </select>
             </div>
 
-            <div style="margin-bottom:12px;">
-                <label style="display:block;font-size:11px;font-weight:700;color:#555;margin-bottom:6px;font-family:'Manrope',sans-serif;">Osoby związane z leadem</label>
-                <div style="max-height:130px;overflow:auto;border:1px solid #D0CCC0;border-radius:7px;padding:8px 10px;background:#FAFAF6;display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-                    @foreach($users as $u) @continue($u->hasRole('superadmin'))
-                        <label style="display:flex;align-items:center;gap:7px;font-size:12px;"><input class="edit-related-user" type="checkbox" name="related_users[]" value="{{ $u->id }}"> {{ $u->name }}</label>
-                    @endforeach
+            <div class="crm-opportunity-related">
+                <span id="edit-opp-related-label">Osoby związane z leadem</span>
+                <div id="opportunity-related-view" class="crm-related-people"></div>
+                <div id="opportunity-related-edit" class="field" hidden>
+                    <span id="opportunity-related-preserved"></span>
+                    @include('projects.partials.member-picker',['users'=>$users,'selectedMembers'=>[],'pickerId'=>'edit-opp-related-picker','pickerLabelId'=>'edit-opp-related-label','pickerAsField'=>true,'pickerInputName'=>'related_users[]','pickerCheckboxClass'=>'edit-related-user'])
                 </div>
             </div>
 
@@ -1308,20 +1306,22 @@
                     style="width:100%;background:#FAFAF6;border:1px solid #D0CCC0;border-radius:7px;padding:8px 10px;font-size:13px;font-family:'Lato',sans-serif;outline:none;resize:none;box-sizing:border-box;"></textarea>
             </div>
 
-            @include('crm.lead-action')
-            @include('crm.opportunity-history', ['historyPrefix' => 'opportunity'])
 
             <div id="opportunity-edit-actions" style="display:none;gap:8px;justify-content:flex-end;">
                 <button type="button" onclick="closeEditOpp()" class="btn-secondary">Anuluj</button>
                 <button type="submit" class="btn-primary"><i class="ti ti-device-floppy"></i> Zapisz</button>
             </div>
         </form>
+        <aside class="crm-opportunity-timeline">
+            @include('crm.opportunity-history',['historyPrefix'=>'opportunity','historyCanAddAction'=>$canManageCrm || auth()->user()->can('crm.leads.manage')])
+            @include('crm.opportunity-action-editor')
+        </aside>
+        </div>
 
         <div id="opportunity-view-actions" style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap;">
             <a id="opportunity-company-link" href="#" class="btn-secondary"><i class="ti ti-building"></i> Przejdź do karty klienta</a>
             @if($canManageOwnTasks)<button type="button" onclick="openOpportunityTask()" class="btn-secondary"><i class="ti ti-checklist"></i> Dodaj zadanie</button>@endif
             @if($canManageCrm || auth()->user()->can('crm.leads.manage'))
-                <button type="button" onclick="enableOpportunityEdit(); const section = document.querySelector('#form-edit-opp .lead-action'); section.open = true; section.scrollIntoView({block:'center'}); section.querySelector('textarea').focus();" class="btn-secondary"><i class="ti ti-plus"></i> Dodaj działanie</button>
                 <button type="button" onclick="enableOpportunityEdit()" class="btn-primary"><i class="ti ti-pencil"></i> Edytuj szansę</button>
             @endif
         </div>
@@ -1503,7 +1503,8 @@ function fetchCompanyEditFromGus() {
 @include('partials.lead-notes-autogrow')
 @push('scripts')
 <script type="module" src="{{ asset('js/crm-company-picker.js') }}?v=2"></script>
-<script src="{{ asset('js/crm-opportunity-history.js') }}?v=1"></script>
+<script src="{{ asset('js/crm-opportunity-history.js') }}?v={{filemtime(public_path('js/crm-opportunity-history.js'))}}"></script>
+<script src="{{ asset('js/crm-opportunity-action.js') }}?v={{filemtime(public_path('js/crm-opportunity-action.js'))}}" defer></script>
 <script>
 function toggleDashboard(companyId, btn) {
     fetch(`/crm/companies/${companyId}/dashboard`, {
@@ -1713,7 +1714,9 @@ function openEditOpp(id, title, companyId, stage, value, closeDate, assignedTo, 
     document.body.style.overflow = 'hidden';
 }
 
-const opportunityActivityHistory = @js($opportunities->mapWithKeys(fn ($opportunity) => [$opportunity->id => $opportunity->activities->map(fn ($activity) => ['description' => $activity->description, 'date' => $activity->occurred_on?->format('d.m.Y'), 'person' => $activity->performedBy?->name ?? 'Usunięty użytkownik', 'recorder' => $activity->user?->name ?? 'System'])->values()]));
+const opportunityActivityHistory = @js($opportunities->mapWithKeys(fn ($opportunity) => [$opportunity->id => $opportunity->activities->map(fn ($activity) => ['id'=>$activity->id,'sort_date'=>$activity->occurred_on?->toDateString(),'description' => $activity->description, 'date' => $activity->occurred_on?->format('d.m.Y'), 'person' => $activity->performedBy?->name ?? 'Usunięty użytkownik', 'recorder' => $activity->user?->name ?? 'System'])->values()]));
+
+const opportunityRelatedPeople = @js($opportunities->mapWithKeys(fn($opportunity)=>[$opportunity->id=>$opportunity->relatedUsers->map(fn($person)=>['id'=>$person->id,'name'=>$person->name])->values()]));
 
 function renderOpportunityActivityHistory(id) {
     CrmOpportunityHistory.activities('opportunity', opportunityActivityHistory[id] || []);
@@ -1736,7 +1739,23 @@ function populateOpportunityModal(id, title, companyId, stage, value, closeDate,
     document.querySelectorAll('.edit-related-user').forEach(input => {
         input.checked = relatedUsers.map(Number).includes(Number(input.value));
     });
+    const availablePeople = [...document.querySelectorAll('.edit-related-user')].map(input => Number(input.value));
+    const preservedPeople = document.getElementById('opportunity-related-preserved');
+    preservedPeople.replaceChildren();
+    relatedUsers.map(Number).filter(id => !availablePeople.includes(id)).forEach(id => {
+        const hidden = document.createElement('input');
+        hidden.type = 'hidden'; hidden.name = 'related_users[]'; hidden.value = String(id);
+        preservedPeople.append(hidden);
+    });
 
+    const relatedView = document.getElementById('opportunity-related-view');
+    const selectedPeople = opportunityRelatedPeople[id] || [];
+    relatedView.textContent = selectedPeople.length ? selectedPeople.map(person => person.name).join(', ') : 'Brak powiązanych osób';
+    const picker = document.getElementById('edit-opp-related-picker');
+    picker.open = false;
+    picker.querySelector('[data-member-search]').value = '';
+    picker.dispatchEvent(new Event('input',{bubbles:true}));
+    document.dispatchEvent(new CustomEvent('crm:opportunity-opened'));
     document.getElementById('form-edit-opp').action = '/crm/opportunities/' + id;
     const deleteForm = document.getElementById('form-delete-opp');
     if (deleteForm) deleteForm.action = '/crm/opportunities/' + id;
@@ -1744,6 +1763,8 @@ function populateOpportunityModal(id, title, companyId, stage, value, closeDate,
 
 function setOpportunityModalMode(editing, companyUrl = null) {
     const form = document.getElementById('form-edit-opp');
+    document.getElementById('opportunity-related-view').hidden = editing;
+    document.getElementById('opportunity-related-edit').hidden = !editing;
     form.querySelectorAll('[data-company-picker-search]').forEach(section => section.hidden = !editing);
     form.querySelectorAll('.lead-action').forEach(section => section.hidden = !editing);
     form.querySelectorAll('input:not([type="hidden"]), select, textarea').forEach(field => {
@@ -1761,6 +1782,12 @@ function setOpportunityModalMode(editing, companyUrl = null) {
     companyLink.style.display = !editing && companyUrl ? 'inline-flex' : 'none';
     companyLink.href = companyUrl || '#';
 }
+
+document.addEventListener('crm:action-created', event => {
+    const {id,activity} = event.detail;
+    opportunityActivityHistory[id] = [...(opportunityActivityHistory[id] || []),activity];
+    if (String(document.getElementById('edit-opp-id').value) === String(id)) renderOpportunityActivityHistory(id);
+});
 
 function enableOpportunityEdit() {
     setOpportunityModalMode(true, null);

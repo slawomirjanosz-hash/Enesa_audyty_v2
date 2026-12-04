@@ -8,7 +8,8 @@ window.CrmOpportunityHistory = {
             empty.style.cssText = 'font-size:12px;color:#888;margin:0;';
             container.append(empty);
         }
-        activities.forEach(activity => {
+        const dateKey = activity => activity.sort_date || (activity.date || '').split('.').reverse().join('-');
+        [...activities].sort((a,b) => dateKey(b).localeCompare(dateKey(a)) || (Number(b.id || 0)-Number(a.id || 0))).forEach(activity => {
             const row = document.createElement('div');
             row.style.cssText = 'border-left:2px solid #d8e5dd;padding:4px 10px;';
             const description = document.createElement('div');
@@ -22,6 +23,8 @@ window.CrmOpportunityHistory = {
         });
     },
     tasks(prefix, tasks = []) {
+        const section = document.getElementById(prefix + '-linked-tasks-section');
+        if (section instanceof HTMLDetailsElement) section.open = false;
         const container = document.getElementById(prefix + '-linked-tasks');
         const count = document.getElementById(prefix + '-linked-tasks-count');
         container.replaceChildren();

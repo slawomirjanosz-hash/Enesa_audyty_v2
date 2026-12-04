@@ -1,7 +1,7 @@
 @php($selectedMembers = array_map('intval', (array) $selectedMembers))
 @php($selectableMembers = ($pickerIncludeSuperadmins ?? false) ? $users : $users->loadMissing('roles')->reject(fn ($person) => $person->hasRole('superadmin')))
 @foreach($users->diff($selectableMembers) as $person)
-    @if(in_array((int)$person->id, $selectedMembers, true))<input type="hidden" name="member_ids[]" value="{{$person->id}}">@endif
+    @if(in_array((int)$person->id, $selectedMembers, true))<input type="hidden" name="{{ $pickerInputName ?? 'member_ids[]' }}" value="{{$person->id}}">@endif
 @endforeach
 <details @isset($pickerId) id="{{ $pickerId }}" @endisset class="project-member-picker @if($pickerAsField ?? false) member-picker-as-field @endif" data-member-picker>
     @if($pickerAsField ?? false)
@@ -16,7 +16,7 @@
         <input type="search" data-member-search aria-label="Szukaj użytkownika" placeholder="Szukaj po imieniu lub nazwisku…" autocomplete="off">
         <div class="project-member-options">
             @foreach($selectableMembers as $user)
-            <label class="project-member-option"><input type="checkbox" name="{{ $pickerInputName ?? 'member_ids[]' }}" value="{{$user->id}}" @checked(in_array((int)$user->id, $selectedMembers, true))><span>{{$user->name}}</span></label>
+            <label class="project-member-option"><input class="{{ $pickerCheckboxClass ?? '' }}" type="checkbox" name="{{ $pickerInputName ?? 'member_ids[]' }}" value="{{$user->id}}" @checked(in_array((int)$user->id, $selectedMembers, true))><span>{{$user->name}}</span></label>
             @endforeach
         </div>
         <small data-member-empty hidden>Brak pasujących użytkowników.</small>

@@ -98,3 +98,40 @@ test('delegated auditor cannot read or add history to an unrelated lead', functi
     $this->patch(route('crm.opportunities.update', $lead), ['title' => $lead->title, 'stage' => $lead->stage, 'action_description' => 'Próba dopisania', 'action_due_date' => '2026-10-20', 'action_assigned_to' => $auditor->id])->assertForbidden();
     expect($lead->activities()->count())->toBe(1);
 });
+
+test('standalone lead activity defaults to recorder and never updates lead fields or related people', function () {
+    $admin = User::factory()->create(['is_active' => true])->assignRole(Role::findOrCreate('admin'));
+    $worker = User::factory()->create(['is_active' => true])->assignRole(Role::findOrCreate('employee'));
+    $lead = CrmOpportunity::create(['title' => 'Stały tytuł', 'stage' => 'contact', 'notes' => 'Nie zmieniać', 'assigned_to' => $admin->id]);
+    $lead->relatedUsers()->attach($worker);
+    $before = $lead->fresh()->getAttributes();
+    $response = $this->actingAs($admin)->postJson(route('crm.opportunities.activities.store', $lead), ['action_description' => 'Telefon do klienta', 'action_due_date' => '2026-12-04', 'title' => 'Próba zmiany tytułu', 'stage' => 'won', 'notes' => 'Inne notatki', 'related_users' => []])->assertCreated();
+    $response->assertJsonPath('activity.person', $admin->name)->assertJsonPath('activity.recorder', $admin->name)->assertJsonPath('activity.sort_date', '2026-12-04');
+    $activity = $lead->activities()->where('type', 'lead_action')->sole();
+    expect((int) $activity->performed_by)->toBe($admin->id)->and((int) $activity->user_id)->toBe($admin->id)
+        ->and($lead->fresh()->getAttributes())->toBe($before)->and($lead->relatedUsers()->pluck('users.id')->all())->toBe([$worker->id])->and(Task::count())->toBe(0);
+    $this->postJson(route('crm.opportunities.activities.store', $lead), ['action_description' => 'Spotkanie wykonane przez kolegę', 'action_due_date' => '2026-12-03', 'action_assigned_to' => $worker->id])->assertCreated()->assertJsonPath('activity.person', $worker->name)->assertJsonPath('activity.recorder', $admin->name);
+    $this->get(route('crm.index', ['tab' => 'pipeline']))->assertOk()->assertViewHas('opportunities', fn ($leads) => $leads->firstWhere('id', $lead->id)->activities->pluck('occurred_on')->map(fn ($date) => $date->toDateString())->all() === ['2026-12-04', '2026-12-03']);
+});
+
+test('standalone activity validates fields and respects viewer delegated and read only access', function () {
+    $admin = User::factory()->create()->assignRole(Role::findOrCreate('admin'));
+    $lead = CrmOpportunity::create(['title' => 'Chroniona szansa', 'stage' => 'contact', 'assigned_to' => $admin->id]);
+    $url = route('crm.opportunities.activities.store', $lead);
+    $this->actingAs($admin)->postJson($url, ['action_description' => 'Kontakt'])->assertUnprocessable()->assertJsonValidationErrors('action_due_date');
+    $this->postJson($url, ['action_due_date' => '2026-12-04'])->assertUnprocessable()->assertJsonValidationErrors('action_description');
+    $inactive = User::factory()->create(['is_active' => false])->assignRole(Role::findOrCreate('employee'));
+    $client = User::factory()->create()->assignRole(Role::findOrCreate('client_user'));
+    foreach ([$inactive, $client] as $actor) {
+        $this->postJson($url, ['action_description' => 'Kontakt', 'action_due_date' => '2026-12-04', 'action_assigned_to' => $actor->id])->assertUnprocessable();
+    }
+    $viewer = User::factory()->create()->assignRole(Role::findOrCreate('employee'));
+    $viewer->givePermissionTo(Permission::findOrCreate('crm.view'));
+    $this->actingAs($viewer)->postJson($url, ['action_description' => 'Kontakt', 'action_due_date' => '2026-12-04'])->assertForbidden();
+    $auditor = User::factory()->create()->assignRole(Role::findOrCreate('auditor'));
+    $auditor->givePermissionTo([Permission::findOrCreate('crm.view'), Permission::findOrCreate('crm.leads.manage')]);
+    $this->actingAs($auditor)->postJson($url, ['action_description' => 'Kontakt', 'action_due_date' => '2026-12-04'])->assertForbidden();
+    $viewer->givePermissionTo(Permission::findOrCreate('system.full_read_only'));
+    $this->actingAs($viewer)->postJson($url, ['action_description' => 'Kontakt', 'action_due_date' => '2026-12-04'])->assertForbidden();
+    expect($lead->activities()->count())->toBe(0);
+});

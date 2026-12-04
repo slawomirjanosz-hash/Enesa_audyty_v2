@@ -2328,7 +2328,7 @@ document.addEventListener('DOMContentLoaded', () => openEditModal());
 
 @include('partials.lead-notes-autogrow')
 @push('scripts')
-<script src="{{ asset('js/crm-opportunity-history.js') }}?v=1"></script>
+<script src="{{ asset('js/crm-opportunity-history.js') }}?v={{filemtime(public_path('js/crm-opportunity-history.js'))}}"></script>
 <script>document.addEventListener('DOMContentLoaded',()=>{if(new URLSearchParams(location.search).get('tab')==='audits'){document.getElementById('tab-btn-audits')?.click()}});</script>
 @if($errors->any())
 <script>

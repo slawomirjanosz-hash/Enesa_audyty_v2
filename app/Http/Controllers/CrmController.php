@@ -430,6 +430,30 @@ class CrmController extends Controller
         return redirect()->route('crm.index', ['tab' => 'pipeline'])->with('success', 'Szansa została zaktualizowana.');
     }
 
+    public function storeOpportunityActivity(Request $request, CrmOpportunity $opportunity): JsonResponse
+    {
+        $this->authorize('update', $opportunity);
+        if (app(AuditorAccessService::class)->isDelegatedAuditor($request->user()) && ! app(AuditorAccessService::class)->hasFullAccess($request->user())) {
+            abort_unless((int) $opportunity->assigned_to === $request->user()->id || (int) $opportunity->created_by === $request->user()->id || $opportunity->relatedUsers()->whereKey($request->user()->id)->exists(), 403);
+        }
+        $request->validate(['action_description' => ['required', 'string', 'max:10000']]);
+        $request->merge(['action_assigned_to' => $request->input('action_assigned_to') ?? $request->user()->id]);
+        $activity = $this->createLeadAction($opportunity, $this->validatedLeadAction($request));
+        if ($activity === null) {
+            abort(422, 'Wpisz opis działania.');
+        }
+        $activity->load(['performedBy', 'user']);
+
+        return response()->json(['activity' => [
+            'id' => $activity->id,
+            'description' => $activity->description,
+            'date' => $activity->occurred_on?->format('d.m.Y'),
+            'sort_date' => $activity->occurred_on?->format('Y-m-d'),
+            'person' => $activity->performedBy?->name ?? 'Usunięty użytkownik',
+            'recorder' => $activity->user?->name ?? 'System',
+        ]], 201);
+    }
+
     private function validatedLeadAction(Request $request): array
     {
         $data = $request->validate([
@@ -446,12 +470,13 @@ class CrmController extends Controller
         return $data;
     }
 
-    private function createLeadAction(CrmOpportunity $opportunity, array $action): void
+    private function createLeadAction(CrmOpportunity $opportunity, array $action): ?CrmActivity
     {
         if ($action === []) {
-            return;
+            return null;
         }
-        CrmActivity::create([
+
+        return CrmActivity::create([
             'type' => 'lead_action',
             'description' => $action['action_description'],
             'occurred_on' => $action['action_due_date'],

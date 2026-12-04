@@ -496,6 +496,7 @@ Route::prefix('crm')->name('crm.')->middleware(['auth', 'staff.role', 'app.modul
     Route::post('/opportunities', [CrmController::class, 'storeOpportunity'])->middleware('app.permission:crm.leads.manage')->name('opportunities.store');
     Route::patch('/opportunities/{opportunity}/stage', [CrmController::class, 'updateOpportunityStage'])->name('opportunities.stage');
     Route::patch('/opportunities/{opportunity}', [CrmController::class, 'updateOpportunity'])->name('opportunities.update');
+    Route::post('/opportunities/{opportunity}/activities', [CrmController::class, 'storeOpportunityActivity'])->middleware('app.permission:crm.leads.manage')->name('opportunities.activities.store');
     Route::post('/opportunities/{opportunity}/duplicate', [CrmController::class, 'duplicateOpportunity'])->name('opportunities.duplicate');
     Route::post('/opportunities/{opportunity}/attach-offer', [CrmController::class, 'attachOffer'])->name('opportunities.attach-offer');
     Route::delete('/opportunities/{opportunity}', [CrmController::class, 'destroyOpportunity'])->name('opportunities.destroy');
