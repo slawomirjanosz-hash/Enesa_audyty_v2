@@ -12,15 +12,16 @@ test('ISO document actions use accessible compact icons in every section and pre
     foreach (['intro', '4-1', '5-2', '6-6', '7-3', '9-1'] as $section) {
         $document->section_id = $section;
         $html = view('audit-types.partials.iso-client-document-row', ['audit' => $audit, 'document' => $document, 'clientView' => true, 'canUpload' => false, 'canDeleteClientDocument' => true])->render();
-        foreach (['Pobierz dokument', 'Kopiuj do Dokumentów', 'Usuń dokument'] as $label) {
+        foreach (['Podgląd PDF', 'Pobierz dokument', 'Kopiuj do Dokumentów', 'Usuń dokument'] as $label) {
             expect($html)->toContain('title="'.$label.'"', 'aria-label="'.$label.'"');
         }
-        expect(substr_count($html, 'iso-doc-btn iso-doc-icon'))->toBe(3);
+        expect(substr_count($html, 'iso-doc-btn iso-doc-icon'))->toBe(4);
         expect($html)->not->toContain('flex-wrap:wrap', '</i> Pobierz', '</i> Usuń', '</i> Kopiuj');
     }
     $client->syncRoles([Role::findOrCreate('client_user')]);
     $html = view('audit-types.partials.iso-client-document-row', ['audit' => $audit, 'document' => $document, 'clientView' => true, 'canUpload' => false, 'canDeleteClientDocument' => false])->render();
-    expect($html)->toContain('aria-label="Pobierz dokument"')->not->toContain('aria-label="Kopiuj do Dokumentów"', 'aria-label="Usuń dokument"');
+    expect($html)->toContain('aria-label="Podgląd PDF"', 'aria-label="Pobierz dokument"')->not->toContain('aria-label="Kopiuj do Dokumentów"', 'aria-label="Usuń dokument"');
+    expect(substr_count($html, 'iso-doc-btn iso-doc-icon'))->toBe(2);
 });
 
 test('client admin copies ISO document once without losing original and other clients cannot copy it', function () {
