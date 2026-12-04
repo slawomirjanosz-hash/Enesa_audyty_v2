@@ -996,8 +996,8 @@
                 </div>
             </div>
             <div style="margin-bottom:16px;">
-                <label style="display:block;font-size:11px;font-weight:700;color:#555;margin-bottom:6px;font-family:'Manrope',sans-serif;">Osoby związane z leadem</label>
-                <div class="field crm-opportunity-related">@include('projects.partials.member-picker',['users'=>$users,'selectedMembers'=>old('related_users',[]),'pickerId'=>'new-opp-related-picker','pickerLabel'=>'Osoby związane z leadem','pickerInputName'=>'related_users[]'])</div>
+                <label id="new-opp-related-label" style="display:block;font-size:11px;font-weight:700;color:#555;margin-bottom:6px;font-family:'Manrope',sans-serif;">Osoby związane z leadem</label>
+                <div class="field crm-opportunity-related">@include('projects.partials.member-picker',['users'=>$users,'selectedMembers'=>old('related_users',[]),'pickerId'=>'new-opp-related-picker','pickerLabelId'=>'new-opp-related-label','pickerAsField'=>true,'pickerOverlay'=>true,'pickerInputName'=>'related_users[]'])</div>
                 <div style="font-size:11px;color:#888;margin-top:4px;">Możesz wskazać również osoby bez pełnego dostępu operacyjnego.</div>
             </div>
             <div style="margin-bottom:16px;">
@@ -1290,7 +1290,7 @@
                 <div id="opportunity-related-view" class="crm-related-people"></div>
                 <div id="opportunity-related-edit" class="field" hidden>
                     <span id="opportunity-related-preserved"></span>
-                    @include('projects.partials.member-picker',['users'=>$users,'selectedMembers'=>[],'pickerId'=>'edit-opp-related-picker','pickerLabelId'=>'edit-opp-related-label','pickerAsField'=>true,'pickerInputName'=>'related_users[]','pickerCheckboxClass'=>'edit-related-user'])
+                    @include('projects.partials.member-picker',['users'=>$users,'selectedMembers'=>[],'pickerId'=>'edit-opp-related-picker','pickerOverlay'=>true,'pickerLabelId'=>'edit-opp-related-label','pickerAsField'=>true,'pickerInputName'=>'related_users[]','pickerCheckboxClass'=>'edit-related-user'])
                 </div>
             </div>
 
@@ -1318,26 +1318,25 @@
         </aside>
         </div>
 
-        <div id="opportunity-view-actions" style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap;">
-            <a id="opportunity-company-link" href="#" class="btn-secondary"><i class="ti ti-building"></i> Przejdź do karty klienta</a>
-            @if($canManageOwnTasks)<button type="button" onclick="openOpportunityTask()" class="btn-secondary"><i class="ti ti-checklist"></i> Dodaj zadanie</button>@endif
+        <div class="crm-opportunity-footer">
+            <div id="opportunity-delete-actions" style="display:none;align-items:center;gap:8px;">
             @if($canManageCrm || auth()->user()->can('crm.leads.manage'))
-                <button type="button" onclick="enableOpportunityEdit()" class="btn-primary"><i class="ti ti-pencil"></i> Edytuj szansę</button>
+                <button id="opportunity-enable-edit" type="button" onclick="enableOpportunityEdit()" class="btn-primary"><i class="ti ti-pencil"></i> Edytuj szansę</button>
             @endif
-        </div>
-
-        <div id="opportunity-delete-actions" style="display:none;margin-top:16px;">
             @can('delete', new \App\Models\CrmOpportunity)
             <form method="POST" id="form-delete-opp" style="margin:0;">
                 @csrf
                 @method('DELETE')
-                <button type="submit" onclick="return confirm('Usunąć tę szansę z CRM? Powiązane oferty i zadania pozostaną zachowane.')"
-                    style="display:inline-flex;align-items:center;gap:6px;background:#FEE2E2;color:#B91C1C;border:none;border-radius:7px;padding:8px 14px;font-family:'Manrope',sans-serif;font-size:13px;font-weight:700;cursor:pointer;">
-                    <i class="ti ti-trash"></i> Usuń szansę
-                </button>
+                <button type="submit" class="btn-icon btn-icon-delete" title="Usuń szansę" aria-label="Usuń szansę" onclick="return confirm('Usunąć tę szansę z CRM? Powiązane oferty i zadania pozostaną zachowane.')"><i class="ti ti-trash" aria-hidden="true"></i></button>
             </form>
             @endcan
+            </div>
+            <div id="opportunity-view-actions" style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+                <a id="opportunity-company-link" href="#" class="btn-secondary"><i class="ti ti-building"></i> Przejdź do karty klienta</a>
+                @if($canManageOwnTasks)<button type="button" onclick="openOpportunityTask()" class="btn-secondary"><i class="ti ti-checklist"></i> Dodaj zadanie</button>@endif
+            </div>
         </div>
+
     </div>
 </div>
 
@@ -1504,6 +1503,7 @@ function fetchCompanyEditFromGus() {
 @push('scripts')
 <script type="module" src="{{ asset('js/crm-company-picker.js') }}?v=2"></script>
 <script src="{{ asset('js/crm-opportunity-history.js') }}?v={{filemtime(public_path('js/crm-opportunity-history.js'))}}"></script>
+<script src="{{ asset('js/member-picker-overlay.js') }}?v={{filemtime(public_path('js/member-picker-overlay.js'))}}" defer></script>
 <script src="{{ asset('js/crm-opportunity-action.js') }}?v={{filemtime(public_path('js/crm-opportunity-action.js'))}}" defer></script>
 <script>
 function toggleDashboard(companyId, btn) {
@@ -1775,7 +1775,10 @@ function setOpportunityModalMode(editing, companyUrl = null) {
         ? '<i class="ti ti-pencil" style="color:var(--green);margin-right:8px;"></i>Edytuj szansę'
         : '<i class="ti ti-target" style="color:var(--green);margin-right:8px;"></i>Szczegóły szansy';
     document.getElementById('opportunity-edit-actions').style.display = editing ? 'flex' : 'none';
-    document.getElementById('opportunity-delete-actions').style.display = document.getElementById('form-delete-opp') ? 'block' : 'none';
+    const leadActions = document.getElementById('opportunity-delete-actions');
+    leadActions.style.display = leadActions.children.length ? 'flex' : 'none';
+    const editButton = document.getElementById('opportunity-enable-edit');
+    if (editButton) editButton.hidden = editing;
     document.getElementById('opportunity-view-actions').style.display = editing ? 'none' : 'flex';
 
     const companyLink = document.getElementById('opportunity-company-link');
