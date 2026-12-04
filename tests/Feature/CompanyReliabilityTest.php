@@ -263,8 +263,13 @@ test('dashboard and company documents hide confidential tabs from unprivileged e
     $reader = User::factory()->create();
     $reader->assignRole('auditor_senior');
     $this->actingAs($reader)->get(route('dashboard'))->assertOk()->assertDontSee('Raport wiarygodności firmy');
-    $this->get(route('companies.show', $this->company))->assertOk()->assertDontSee('Poufne dokumenty');
-    $this->actingAs($this->admin)->get(route('companies.show', $this->company))->assertOk()->assertSee('Poufne dokumenty');
+    $this->get(route('companies.show', $this->company))->assertOk()->assertDontSee('data-document-folder="company-'.$this->company->id.'-reliability-reports"', false);
+    $this->actingAs($this->admin)->get(route('companies.show', $this->company))->assertOk()
+        ->assertSee('data-document-folder="company-'.$this->company->id.'-reliability-reports"', false)
+        ->assertSee('data-document-folder="company-'.$this->company->id.'-reliability-sources"', false)
+        ->assertSee('data-document-folder="company-'.$this->company->id.'-root"', false)
+        ->assertDontSee('Poufne dokumenty')
+        ->assertDontSee('Wyłącznie dla upoważnionych pracowników');
     Http::assertNothingSent();
 });
 

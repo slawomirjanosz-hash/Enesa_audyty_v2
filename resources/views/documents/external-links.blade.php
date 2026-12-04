@@ -17,7 +17,7 @@
 <div class="workspace-links">
 @if($compactHelp ?? false)
 <x-document-help>
-    <x-slot:heading><i class="ti ti-link" aria-hidden="true"></i> Dyski zewnętrzne</x-slot:heading>
+    <x-slot:heading><i class="ti ti-link" aria-hidden="true"></i> {{$isCompanyLink ? 'Ważne linki firmy' : 'Dyski zewnętrzne'}}</x-slot:heading>
     <p>Pliki pozostają na zewnętrznym dysku. Kliknij nazwę lub adres, aby otworzyć dysk w nowej karcie. Nie wpisuj tu haseł ani kluczy dostępu.</p>
     @if($canManageLinks)<p>Link będzie widoczny dla osób mających dostęp do dokumentów tego projektu.</p>@endif
 </x-document-help>

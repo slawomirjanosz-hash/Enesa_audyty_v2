@@ -1,7 +1,6 @@
 @once<link rel="stylesheet" href="{{asset('css/company-reliability.css')}}?v=20261103">@endonce
-<section class="rel-card rel-documents">
-    <h3 style="margin:0 0 12px">Poufne dokumenty — raporty wiarygodności</h3>
-    <p>Wyłącznie dla upoważnionych pracowników. Raporty nie są udostępniane w strefie klienta.</p>
+<x-document-folder title="Raporty wiarygodności" :count="$reports->count()" :folder-key="'company-'.$company->id.'-reliability-reports'">
+<div class="rel-documents">
     @if($reports->isEmpty())<p>Brak raportów.</p>@else
     <div class="rel-table-scroll"><table style="width:100%;border-collapse:collapse" class="reliability-table">
         <thead><tr><th>Dokument</th><th>Data</th><th>Ocena w raporcie</th><th>Autor</th><th data-sortable="false">Akcje</th></tr></thead>
@@ -17,5 +16,6 @@
             </div></td>
         </tr>@endforeach</tbody>
     </table></div>@endif
-</section>
+</div>
+</x-document-folder>
 @include('companies.reliability.source-files')

@@ -1760,30 +1760,24 @@
     </div>
 
     <div id="tab-documents" class="tab-panel">
-        @include('documents.external-links', ['owner' => $company, 'canManageLinks' => auth()->user()->can('update', $company)])
+        <x-document-tree :scope="'company-'.$company->id">
+        @include('documents.external-links', ['owner' => $company, 'canManageLinks' => auth()->user()->can('update', $company), 'compactHelp' => true])
         @if(app(\App\Services\CompanyReliabilityAccess::class)->allows(auth()->user(), 'view', $company))
             @include('companies.reliability.list', ['reports'=>$company->reliabilityReports()->with('author')->latest('id')->get()])
         @endif
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-            <div style="font-family:'Manrope',sans-serif;font-size:13px;color:#7a8a80;">
-                Dokumenty firmy — oferty PDF, audyty i pliki wgrane ręcznie.
+        @php($rootDocuments = $documents->filter(fn($document) => ! $document->project_id && ! $document->audit_id && ! $document->offer_id))
+        <x-document-folder title="Folder główny" :count="$rootDocuments->count()" :size="\App\Models\Document::formatBytes((int)$rootDocuments->sum('size'))" :folder-key="'company-'.$company->id.'-root'">
+            @if(app(\App\Services\AuditorAccessService::class)->hasFullAccess(auth()->user()))
+            <div class="document-folder-tools">
+                <button type="button" class="document-tree-button document-upload-button" onclick="document.getElementById('modal-upload-doc').style.display='flex'" title="Wgraj plik do folderu głównego" aria-label="Wgraj plik do folderu głównego"><i class="ti ti-upload" aria-hidden="true"></i></button>
             </div>
-            <button type="button" onclick="document.getElementById('modal-upload-doc').style.display='flex'"
-                    style="display:inline-flex;align-items:center;gap:6px;background:var(--green);color:#F5F0E8;border:none;border-radius:8px;padding:9px 16px;font-family:'Manrope',sans-serif;font-size:13px;font-weight:700;cursor:pointer;">
-                <i class="ti ti-upload"></i> Wgraj plik
-            </button>
-        </div>
-
-        @if($documents->isEmpty())
-            <div class="empty-tab">
-                <i class="ti ti-paperclip"></i>
-                <p>Brak dokumentów dla tej firmy.</p>
-            </div>
-        @else
-            <x-document-tree :scope="'company-'.$company->id">
-                @include('documents.grouped-tree',['treeDocuments'=>$documents,'treeKey'=>'company-'.$company->id])
-            </x-document-tree>
-        @endif
+            @endif
+            @if($rootDocuments->isEmpty())<div class="document-folder-empty">Folder główny jest pusty.</div>@else
+                @include('documents.file-table', ['documents' => $rootDocuments])
+            @endif
+        </x-document-folder>
+        @include('documents.grouped-tree',['treeDocuments'=>$documents->diff($rootDocuments),'treeKey'=>'company-'.$company->id])
+        </x-document-tree>
     </div>
 
     </div>
