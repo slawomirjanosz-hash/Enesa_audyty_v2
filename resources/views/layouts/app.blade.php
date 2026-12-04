@@ -2,6 +2,8 @@
     $brandName = $appBrand?->name ?: 'ENESA';
     $brandColor = $appBrand?->primaryColor() ?: '#1A4D3A';
     $brandLogo = $appBrand?->logoUrl() ?: asset('Logo2.png');
+    $brandCompany = \App\Models\Company::owner()->active()->first();
+    $brandCompanyAccessible = $brandCompany && auth()->user()?->can('view', $brandCompany);
 @endphp
 <!DOCTYPE html>
 <html lang="pl">
@@ -437,7 +439,7 @@
 {{-- =============== SIDEBAR =============== --}}
 <aside id="sidebar">
     <div class="sidebar-logo">
-        <a href="{{ route('home') }}" style="display:flex;align-items:center;gap:12px;text-decoration:none;">
+        <a href="{{ $brandCompanyAccessible ? route('companies.show', $brandCompany) : route('home') }}" @if($brandCompanyAccessible) title="Moja firma" aria-label="Moja firma: {{ $brandName }}" @endif style="display:flex;align-items:center;gap:12px;text-decoration:none;">
             <img src="{{ $brandLogo }}" alt="{{ $brandName }} logo">
             <span class="sidebar-logo-text">{{ $brandName }}</span>
         </a>
