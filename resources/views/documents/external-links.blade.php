@@ -29,7 +29,7 @@
 @if($canManageLinks)
 <form class="workspace-link-form" method="POST" action="{{route($linkPrefix.'.document-links.store',$owner)}}">@csrf
 <label>{{$isCompanyLink ? 'Nazwa linku' : 'Nazwa dysku / folderu'}}<input name="name" maxlength="160" placeholder="{{$isCompanyLink ? 'np. Cennik – Excel, dysk firmy, strona WWW' : 'np. Dokumentacja klienta – OneDrive'}}" required></label>
-<label>Adres HTTPS<input type="url" name="url" maxlength="2048" placeholder="https://…" required></label>
+<label>Adres strony lub pliku<input type="text" inputmode="url" name="url" maxlength="2048" placeholder="np. example.com — https:// dodamy automatycznie" required></label>
 <button class="aw-btn btn {{$isCompanyLink ? 'btn-action btn-primary-action' : ''}}">Dodaj link</button>
 </form>
 @endif
