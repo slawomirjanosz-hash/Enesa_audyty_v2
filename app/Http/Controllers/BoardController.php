@@ -89,6 +89,7 @@ class BoardController extends Controller
             'due_date' => ['nullable', 'date_format:Y-m-d'],
             'participants' => ['sometimes', 'array', 'max:100'],
             'participants.*' => ['integer', 'distinct'],
+            'google_calendar_sync' => ['sometimes', 'boolean'],
             'revision' => [$editing ? 'required' : 'nullable', 'integer', 'min:1'],
         ]);
     }

@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\AuditorAccessService;
 use App\Services\CrmActivityLogger;
 use App\Services\CrmTaskCreator;
+use App\Services\GoogleCalendarTaskService;
 use App\Services\OfferCrmStageSynchronizer;
 use App\Services\PersonalBoardService;
 use App\Services\TaskCompletionService;
@@ -306,10 +307,13 @@ class CrmController extends Controller
             'due_date' => ['nullable', 'date'],
             'scheduled_time' => ['nullable', 'date_format:H:i'],
             'company_context_id' => ['nullable', 'integer', 'exists:companies,id'],
+            'google_calendar_sync' => ['sometimes', 'boolean'],
         ]);
 
         $companyContextId = $data['company_context_id'] ?? null;
         unset($data['company_context_id']);
+        $googleSync = (bool) ($data['google_calendar_sync'] ?? false);
+        unset($data['google_calendar_sync']);
 
         if (! empty($data['crm_opportunity_id'])) {
             $leadBelongsToCompany = CrmOpportunity::query()
@@ -324,11 +328,12 @@ class CrmController extends Controller
             }
         }
 
-        DB::transaction(function () use ($task, $data, $request) {
+        DB::transaction(function () use ($task, $data, $request, $googleSync) {
             $locked = app(PersonalBoardService::class)->crm($request->user())->lockForUpdate()->findOrFail($task->id);
             $this->authorize('update', $locked);
             app(TaskCompletionService::class)->apply($locked, $data, $request->user());
             $locked->save();
+            app(GoogleCalendarTaskService::class)->assign($locked, $request->user(), $googleSync);
             $task->setRawAttributes($locked->getAttributes(), true);
         });
 

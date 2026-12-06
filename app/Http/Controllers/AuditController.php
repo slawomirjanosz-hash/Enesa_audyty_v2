@@ -16,6 +16,7 @@ use App\Models\IsoTrainingVideo;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\AuditorAccessService;
+use App\Services\GoogleCalendarTaskService;
 use App\Services\ProjectGanttImportService;
 use App\Support\ListSearch;
 use App\Support\TableSort;
@@ -211,12 +212,18 @@ class AuditController extends Controller
     public function storeTask(Request $request, Audit $audit): RedirectResponse|JsonResponse
     {
         $this->ensureAccess($request, $audit);
+        $request->validate(['google_calendar_sync' => ['sometimes', 'boolean']]);
         $data = $request->validate(['title' => ['required', 'string', 'max:255'], 'description' => ['nullable', 'string'], 'assigned_to' => ['nullable', 'exists:users,id'], 'depends_on_task_id' => ['nullable', 'integer', 'exists:tasks,id'], 'start_date' => ['required', 'date'], 'due_date' => ['required', 'date', 'after_or_equal:start_date'], 'status' => ['required', 'in:todo,in_progress,done'], 'priority' => ['required', 'in:low,medium,high'], 'progress' => ['required', 'integer', 'between:0,100'], 'is_milestone' => ['sometimes', 'boolean']]);
         if ($data['is_milestone'] ?? false) {
             $data['due_date'] = $data['start_date'];
         }
         $this->validateAuditTaskRelations($audit, $data['assigned_to'] ?? null, $data['depends_on_task_id'] ?? null);
-        $task = $audit->tasks()->create($data + ['company_id' => $audit->company_id, 'created_by' => $request->user()->id, 'project_position' => ((int) $audit->tasks()->max('project_position')) + 1]);
+        $task = DB::transaction(function () use ($audit, $data, $request) {
+            $task = $audit->tasks()->create($data + ['company_id' => $audit->company_id, 'created_by' => $request->user()->id, 'project_position' => ((int) $audit->tasks()->max('project_position')) + 1]);
+            app(GoogleCalendarTaskService::class)->assign($task, $request->user(), $request->boolean('google_calendar_sync'));
+
+            return $task;
+        });
         if ($request->expectsJson()) {
             return response()->json($this->taskTimelinePayload($audit, $task->load('assignedUser')), 201);
         }
@@ -240,6 +247,7 @@ class AuditController extends Controller
     public function updateTask(Request $request, Audit $audit, Task $task): RedirectResponse|JsonResponse
     {
         $this->ensureAccess($request, $audit);
+        $request->validate(['google_calendar_sync' => ['sometimes', 'boolean']]);
         abort_unless($task->audit_id === $audit->id, 404);
         $data = $request->validate(['title' => ['sometimes', 'required', 'string', 'max:255'], 'description' => ['sometimes', 'nullable', 'string'], 'assigned_to' => ['sometimes', 'nullable', 'exists:users,id'], 'depends_on_task_id' => ['sometimes', 'nullable', 'integer', 'exists:tasks,id'], 'start_date' => ['sometimes', 'date'], 'due_date' => ['sometimes', 'date', 'after_or_equal:start_date'], 'status' => ['sometimes', 'in:todo,in_progress,done'], 'priority' => ['sometimes', 'in:low,medium,high'], 'progress' => ['required', 'integer', 'between:0,100'], 'is_milestone' => ['sometimes', 'boolean']]);
         $this->validateAuditTaskRelations($audit, $data['assigned_to'] ?? $task->assigned_to, $data['depends_on_task_id'] ?? $task->depends_on_task_id, $task);
@@ -247,7 +255,10 @@ class AuditController extends Controller
         if (($data['is_milestone'] ?? $task->is_milestone) && isset($data['start_date'])) {
             $data['due_date'] = $data['start_date'];
         }
-        $task->update($data);
+        DB::transaction(function () use ($task, $data, $request) {
+            $task->update($data);
+            app(GoogleCalendarTaskService::class)->assign($task, $request->user(), $request->boolean('google_calendar_sync'));
+        });
         if ($request->expectsJson()) {
             return response()->json($this->taskTimelinePayload($audit, $task->load('assignedUser')));
         }

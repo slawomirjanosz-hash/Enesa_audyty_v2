@@ -21,6 +21,7 @@
             <label>Priorytet<select name="priority">@foreach(['low'=>'Niski','medium'=>'Średni','high'=>'Wysoki'] as $value=>$label)<option value="{{ $value }}" @selected(old('priority','medium') === $value)>{{ $label }}</option>@endforeach</select></label>
             <label>Status<select name="status">@foreach(['todo'=>'Do zrobienia','in_progress'=>'W trakcie','done'=>'Zrobione'] as $value=>$label)<option value="{{ $value }}" @selected(old('status','todo') === $value)>{{ $label }}</option>@endforeach</select></label>
         </div>
+        @include('partials.google-calendar-assignment')
         <footer><button type="button" onclick="this.closest('dialog').close()">Anuluj</button><button type="submit" class="board-primary">Dodaj zadanie</button></footer>
     </form>
 </dialog>

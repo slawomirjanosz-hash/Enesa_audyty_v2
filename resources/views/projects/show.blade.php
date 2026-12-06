@@ -580,6 +580,7 @@
     <div class="project-modal-box">
         <div class="modal-head"><h2 id="gantt-modal-title">Dodaj etap</h2><button type="button" class="modal-close" onclick="closeGanttTaskModal()">×</button></div>
         <form id="gantt-task-form">
+            @include('partials.google-calendar-assignment', ['googleAssigneeSelector' => '#gantt-task-assignee'])
             <input type="hidden" id="gantt-task-id">
             <div class="grid2">
                 <div class="field full"><label>Nazwa zadania *</label><input id="gantt-task-title" required></div>
@@ -1206,6 +1207,7 @@ document.getElementById('gantt-task-form')?.addEventListener('submit', async eve
         status: progress >= 100 ? 'done' : (progress > 0 ? 'in_progress' : 'todo'),
         priority: document.getElementById('gantt-task-priority').value,
         assigned_to: document.getElementById('gantt-task-assignee').value || null,
+        google_calendar_sync: !!document.querySelector('#gantt-task-form [name="google_calendar_sync"]:checked:not(:disabled)'),
         schedule_cost: document.getElementById('gantt-task-cost').value || null,
         participant_ids: Array.from(document.querySelectorAll('#gantt-participants input[type=checkbox]:checked'), input => Number(input.value)),
         depends_on_task_id: dependency ? Number(dependency.replace('task-', '')) : null,

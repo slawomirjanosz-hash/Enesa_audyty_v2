@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\GoogleCalendarConnection;
+use App\Models\Task;
 use App\Services\GoogleCalendarService;
+use App\Services\GoogleCalendarTaskService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -87,6 +89,11 @@ class GoogleCalendarController extends Controller
         $data = $request->validate(['source_type' => ['required', 'in:task,meeting'], 'source_id' => ['required', 'integer', 'min:1'], 'enabled' => ['required', 'boolean']]);
         $connection = GoogleCalendarConnection::where('user_id', $request->user()->id)->firstOrFail();
         $entry = $google->source($data['source_type'], $data['source_id']);
+        if ($entry) {
+            $entry = app(GoogleCalendarTaskService::class)->canonical($entry);
+            $data['source_type'] = $entry instanceof Task ? 'task' : 'meeting';
+            $data['source_id'] = $entry->id;
+        }
         if ($data['enabled']) {
             abort_unless($entry && $google->eligible($request->user(), $entry), 403);
             $connection->items()->updateOrCreate(['source_type' => $data['source_type'], 'source_id' => $data['source_id']], ['enabled' => true]);
@@ -94,7 +101,12 @@ class GoogleCalendarController extends Controller
             $connection->items()->where('source_type', $data['source_type'])->where('source_id', $data['source_id'])->update(['enabled' => false]);
         }
 
-        return back()->with('success', $data['enabled'] ? 'Wpis wybrany. Pojawi się w Google w ciągu kilku minut.' : 'Synchronizacja wpisu wyłączona. Jego kopia zostanie usunięta z Google w ciągu kilku minut.');
+        $message = $data['enabled'] ? 'Wpis wybrany. Pojawi się w Google w ciągu kilku minut.' : 'Synchronizacja wpisu wyłączona. Jego kopia zostanie usunięta z Google w ciągu kilku minut.';
+        if ($request->expectsJson()) {
+            return response()->json(['enabled' => (bool) $data['enabled'], 'message' => $message]);
+        }
+
+        return back()->with('success', $message);
     }
 
     public function sync(Request $request, GoogleCalendarService $google)

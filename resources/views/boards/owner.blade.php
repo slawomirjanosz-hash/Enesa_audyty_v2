@@ -45,6 +45,7 @@
         </div>
         @include('partials.task-participant-picker', ['taskParticipantOptions' => \App\Http\Controllers\BoardCollaborationController::candidates(new \App\Models\BoardTask([$boardType === 'project' ? 'project_id' : 'audit_id' => $boardOwner->id]))])
         <p class="board-muted">Termin jest pobierany z etapu. Możesz go zmienić — przesunięcie etapu zachowa ustaloną różnicę dni.</p>
+        @include('partials.google-calendar-assignment')
         <footer><button type="button" data-board-close>Anuluj</button><button type="submit" class="board-primary">Zapisz zadanie</button></footer>
     </form>
 </dialog>

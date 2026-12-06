@@ -599,6 +599,7 @@
                             <button type="submit" class="btn-icon btn-icon-archive" title="Archiwizuj zadanie" aria-label="Archiwizuj zadanie"><i class="ti ti-archive" aria-hidden="true"></i></button>
                         </form>
                         @endif
+                        @include('partials.google-calendar-task', ['googleTask' => $task])
                         @include('partials.task-delete-button', ['deletionTask' => $task])
                         @endif
                     </div>
@@ -667,6 +668,7 @@
                             <button type="submit" class="btn-icon btn-icon-archive" title="Archiwizuj zadanie" aria-label="Archiwizuj zadanie"><i class="ti ti-archive" aria-hidden="true"></i></button>
                         </form>
                         @endif
+                        @include('partials.google-calendar-task', ['googleTask' => $task])
                         @include('partials.task-delete-button', ['deletionTask' => $task])
                     </div>
                 </td>
@@ -1106,6 +1108,7 @@
                 <label style="display:block;font-size:11px;font-weight:700;color:#555;margin-bottom:4px;font-family:'Manrope',sans-serif;">Opis</label>
                 <textarea name="description" rows="2" style="width:100%;background:#FAFAF6;border:1px solid #D0CCC0;border-radius:7px;padding:8px 10px;font-size:13px;font-family:'Lato',sans-serif;outline:none;resize:none;box-sizing:border-box;"></textarea>
             </div>
+            @include('partials.google-calendar-assignment')
             <div style="display:flex;gap:10px;justify-content:flex-end;">
                 <button type="button" onclick="document.getElementById('modal-task').style.display='none'" class="btn-secondary">Anuluj</button>
                 <button type="submit" class="btn-primary"><i class="ti ti-plus"></i> Dodaj zadanie</button>
@@ -1179,6 +1182,7 @@
                 </div>
             </div>
             <p id="edit-task-completion-note" hidden style="margin:0 0 12px;font-size:11px;line-height:1.5;color:#7a8a80;"></p>
+            @include('partials.google-calendar-assignment')
             <label style="display:block;margin-bottom:12px;">Godzina (opcjonalnie)<input type="time" name="scheduled_time" id="edit-task-time" style="display:block;width:100%;padding:8px;border:1px solid #D0CCC0;border-radius:7px;"></label>
             <details id="edit-task-description-section" style="margin-bottom:16px;">
                 <summary style="cursor:pointer;font-size:11px;font-weight:700;color:#555;margin-bottom:6px;">Opis (opcjonalnie)</summary>

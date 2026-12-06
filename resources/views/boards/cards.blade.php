@@ -40,6 +40,7 @@
         @elseif($calendarEntry)<span class="board-owner">Kalendarz · {{$card->calendar_kind === 'meeting' ? 'Spotkanie' : 'Zadanie własne'}}</span>
         @elseif($personalBoard ?? false)<a class="board-owner" href="{{route($card->project_id?'projects.show':'audits.show',[$owner,'tab'=>'tasks'])}}">{{$owner->number}} · {{$card->project_id?$owner->name:$owner->title}}</a>@endif
         <h4>{{$card->title}}</h4>
+        @if(!$archivedBoard)@include('partials.google-calendar-task', ['googleTask' => $crmTask ?? $card])@endif
         @if($card->description)<p class="board-description">{{$card->description}}</p>@endif
         @unless($crmTask || $calendarEntry)<div class="board-muted">Etap: {{$card->stage?->title ?? 'Bez etapu'}}</div>@endunless
         <div class="board-card-meta"><div>@include('partials.task-confirmations', ['completionTask' => $crmTask ?? $card])</div><time datetime="{{$card->due_date?->format('Y-m-d')}}">{{$card->due_date?->format('d.m.Y') ?? 'Bez terminu'}} @if($card->scheduled_time) · {{substr($card->scheduled_time,0,5)}}@endif</time></div>

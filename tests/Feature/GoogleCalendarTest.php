@@ -1,13 +1,17 @@
 <?php
 
+use App\Models\Audit;
 use App\Models\BoardTask;
+use App\Models\Company;
 use App\Models\CompanySettings;
 use App\Models\GoogleCalendarConnection;
+use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\GoogleCalendarService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -177,3 +181,87 @@ test('calendar access and configuration are required and readonly users cannot c
     $this->get(route('calendar.google.index'))->assertForbidden();
     Http::assertNothingSent();
 });
+
+test('a task creator can opt in only the connected assignees calendar while leaving their own untouched', function () {
+    Mail::fake();
+    $creator = $this->user;
+    $creator->givePermissionTo(Permission::findOrCreate('crm.tasks.team.manage'));
+    $recipient = User::factory()->create(['is_active' => true]);
+    $recipient->assignRole('google_calendar_employee');
+    $recipientConnection = googleTestConnection($recipient);
+    $creatorConnection = googleTestConnection($creator);
+    $data = ['title' => 'Zadanie od przełożonego', 'assigned_to' => $recipient->id, 'status' => 'todo', 'priority' => 'medium', 'due_date' => '2026-12-20', 'google_calendar_sync' => 1];
+    $this->actingAs($creator)->post(route('crm.tasks.store'), $data)->assertSessionHasNoErrors()->assertRedirect();
+    $task = Task::where('title', $data['title'])->sole();
+    expect($recipientConnection->items()->sole()->source_id)->toBe($task->id)->and($creatorConnection->items()->count())->toBe(0);
+    $this->put(route('crm.tasks.update', $task), array_replace($data, ['title' => 'Zmienione zadanie', 'google_calendar_sync' => 0]))->assertSessionHasNoErrors()->assertRedirect();
+    expect($recipientConnection->items()->sole()->enabled)->toBeTrue();
+    Http::assertNothingSent();
+});
+
+test('an assignee can synchronize a received task without edit rights or its creators opt in', function () {
+    $this->user->syncRoles(Role::findOrCreate('google_calendar_reader'));
+    $this->user->givePermissionTo([Permission::findOrCreate('calendar.view'), Permission::findOrCreate('crm.view')]);
+    $creator = User::factory()->create();
+    $connection = googleTestConnection($this->user);
+    $task = Task::create(['title' => 'Otrzymane zadanie', 'created_by' => $creator->id, 'assigned_to' => $this->user->id, 'due_date' => '2026-12-20', 'status' => 'todo']);
+    expect($this->user->can('update', $task))->toBeFalse();
+    $this->actingAs($this->user)->get(route('board.mine'))->assertOk()->assertSee('data-google-calendar-toggle', false)->assertSee('Otrzymane zadanie');
+    $this->postJson(route('calendar.google.select'), ['source_type' => 'task', 'source_id' => $task->id, 'enabled' => true])->assertOk()->assertJsonPath('enabled', true);
+    expect($connection->items()->sole()->enabled)->toBeTrue();
+    $other = Task::create(['title' => 'Cudze zadanie', 'assigned_to' => $creator->id, 'due_date' => '2026-12-20']);
+    $this->postJson(route('calendar.google.select'), ['source_type' => 'task', 'source_id' => $other->id, 'enabled' => true])->assertForbidden();
+    $this->postJson(route('calendar.google.select'), ['source_type' => 'task', 'source_id' => $task->id, 'enabled' => false])->assertOk()->assertJsonPath('enabled', false);
+});
+
+test('invalid auto synchronization does not partially create a task', function (bool $hasConnection) {
+    Mail::fake();
+    if ($hasConnection) {
+        googleTestConnection($this->user);
+    }
+    $data = ['title' => 'Zadanie wymagające poprawy', 'assigned_to' => $this->user->id, 'status' => 'todo', 'priority' => 'medium', 'google_calendar_sync' => 1];
+    if (! $hasConnection) {
+        $data['due_date'] = '2026-12-20';
+    }
+    $this->actingAs($this->user)->post(route('crm.tasks.store'), $data)->assertSessionHasErrorsIn('taskCreate', 'google_calendar_sync');
+    expect(Task::where('title', $data['title'])->count())->toBe(0);
+    Http::assertNothingSent();
+})->with([true, false]);
+
+test('new calendar meetings can be automatically selected without exporting unrelated entries', function () {
+    $connection = googleTestConnection($this->user);
+    $data = ['title' => 'Spotkanie automatyczne', 'calendar_kind' => 'meeting', 'due_date' => '2026-12-20', 'scheduled_time' => '12:00', 'google_calendar_sync' => 1];
+    $this->actingAs($this->user)->post(route('calendar.store'), $data)->assertSessionHasNoErrors()->assertRedirect();
+    expect($connection->items()->sole()->source_id)->toBe(BoardTask::where('title', $data['title'])->sole()->id);
+    $this->post(route('calendar.store'), array_replace($data, ['title' => 'Bez synchronizacji', 'google_calendar_sync' => 0]))->assertSessionHasNoErrors()->assertRedirect();
+    expect($connection->items()->count())->toBe(1);
+});
+
+test('project and audit tasks support connected assignee opt in and own board synchronization', function (string $kind) {
+    $actor = User::factory()->create();
+    $actor->assignRole(Role::findOrCreate('superadmin'));
+    $this->user->givePermissionTo(Permission::findOrCreate('system.full_access'));
+    $company = Company::create(['name' => 'Firma']);
+    $owner = $kind === 'project'
+        ? Project::create(['name' => 'Projekt', 'number' => 'GOOGLE-1', 'company_id' => $company->id, 'manager_id' => $actor->id])
+        : Audit::create(['title' => 'Audyt', 'number' => 'GOOGLE-2', 'company_id' => $company->id, 'manager_id' => $actor->id]);
+    $owner->members()->attach($this->user);
+    $connection = googleTestConnection($this->user);
+    $data = ['title' => 'Etap Google', 'assigned_to' => $this->user->id, 'start_date' => '2026-12-10', 'due_date' => '2026-12-20', 'status' => 'todo', 'priority' => 'medium', 'progress' => 0, 'google_calendar_sync' => true];
+    $prefix = $kind === 'project' ? 'projects' : 'audits';
+    $this->actingAs($actor)->postJson(route($prefix.'.tasks.store', $owner), $data)->assertCreated();
+    $task = $owner->tasks()->where('title', $data['title'])->sole();
+    expect($connection->items()->sole()->source_id)->toBe($task->id);
+    $stageCard = BoardTask::where('source_stage_id', $task->id)->first();
+    if ($stageCard) {
+        $this->actingAs($this->user)->postJson(route('calendar.google.select'), ['source_type' => 'meeting', 'source_id' => $stageCard->id, 'enabled' => true])->assertOk();
+        expect($connection->items()->count())->toBe(1);
+    }
+    $boardData = ['title' => 'Zadanie Google', 'assigned_to' => $this->user->id, 'due_date' => '2026-12-20', 'status' => 'todo', 'google_calendar_sync' => true];
+    $this->actingAs($actor)->postJson(route('board.store', [$kind, $owner->id]), $boardData)->assertCreated();
+    $card = BoardTask::where('title', 'Zadanie Google')->sole();
+    expect($connection->items()->where('source_type', 'meeting')->sole()->source_id)->toBe($card->id);
+    $this->actingAs($this->user)->postJson(route('calendar.google.select'), ['source_type' => 'meeting', 'source_id' => $card->id, 'enabled' => true])->assertOk();
+    $this->get(route('board.mine'))->assertOk()->assertSee('data-google-calendar-toggle', false);
+    Http::assertNothingSent();
+})->with(['project', 'audit']);

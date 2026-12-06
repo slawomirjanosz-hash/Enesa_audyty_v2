@@ -1358,12 +1358,13 @@
                                 $taskOverdue = $task->due_date && $task->due_date->isPast() && $task->status !== 'done';
                             @endphp
                             <tr>
-                                <td>
+                                <td data-sort-value="{{ $task->title }}">
                                     @if($canManageCrm)
                                         <button type="button" onclick="openCompanyTaskEditModal({{ $task->id }}, @js($task->title), @js($task->description), {{ $task->crm_opportunity_id ?? 'null' }}, {{ $task->assigned_to ?? 'null' }}, @js($task->due_date?->format('Y-m-d')), @js($task->priority), @js($task->status))" style="padding:0;border:0;background:none;font:inherit;font-weight:700;color:#1e1e1e;cursor:pointer;text-align:left;">{{ $task->title }}</button>
                                     @else
                                         <div style="font-weight:700;color:#1e1e1e;">{{ $task->title }}</div>
                                     @endif
+                                    @include('partials.google-calendar-task', ['googleTask' => $task])
                                     @if($task->description)<div style="font-size:11px;color:#888;margin-top:2px;">{{ \Illuminate\Support\Str::limit($task->description, 100) }}</div>@endif
                                 </td>
                                 <td style="font-size:12px;color:#555;">{{ $task->crmOpportunity?->title ?? '—' }}</td>
@@ -1971,6 +1972,7 @@
                 <label for="company-task-description">Opis</label>
                 @include('partials.task-participant-picker')
                 <textarea id="company-task-description" name="description" rows="3" placeholder="Dodatkowe informacje o zadaniu">{{ old('description') }}</textarea>
+                @include('partials.google-calendar-assignment')
             </div>
             <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px;">
                 <button type="button" class="btn-action btn-secondary-action" style="border:1px solid #D0CCC0;cursor:pointer;" onclick="closeCompanyTaskModal()">Anuluj</button>

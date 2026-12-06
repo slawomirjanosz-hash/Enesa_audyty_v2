@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Exports\ProjectGanttExport;
 use App\Models\Project;
 use App\Models\Task;
+use App\Services\GoogleCalendarTaskService;
 use App\Services\ProjectGanttImportService;
 use App\Services\ProjectScheduleDelayService;
 use Illuminate\Http\JsonResponse;
@@ -22,6 +23,7 @@ class ProjectScheduleController extends Controller
     public function storeTask(Request $request, Project $project): RedirectResponse|JsonResponse
     {
         $this->authorize('view', $project);
+        $request->validate(['google_calendar_sync' => ['sometimes', 'boolean']]);
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
@@ -50,6 +52,7 @@ class ProjectScheduleController extends Controller
                 'created_by' => $request->user()->id,
             ]);
             $task->participants()->sync($participants ?? []);
+            app(GoogleCalendarTaskService::class)->assign($task, $request->user(), $request->boolean('google_calendar_sync'));
 
             return $task;
         });
@@ -66,6 +69,7 @@ class ProjectScheduleController extends Controller
     public function updateTask(Request $request, Project $project, Task $task): RedirectResponse|JsonResponse
     {
         $this->authorize('view', $project);
+        $request->validate(['google_calendar_sync' => ['sometimes', 'boolean']]);
         abort_unless($task->project_id === $project->id, 404);
         $data = $request->validate([
             'title' => ['sometimes', 'required', 'string', 'max:255'],
@@ -100,11 +104,12 @@ class ProjectScheduleController extends Controller
             $data['progress'] = 100;
         }
         $participants = $this->extractParticipants($project, $data);
-        DB::transaction(function () use ($task, $data, $participants) {
+        DB::transaction(function () use ($task, $data, $participants, $request) {
             $task->update($data);
             if ($participants !== null) {
                 $task->participants()->sync($participants);
             }
+            app(GoogleCalendarTaskService::class)->assign($task, $request->user(), $request->boolean('google_calendar_sync'));
         });
 
         if ($request->expectsJson()) {

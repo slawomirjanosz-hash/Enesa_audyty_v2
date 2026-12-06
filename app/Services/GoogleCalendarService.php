@@ -45,7 +45,12 @@ class GoogleCalendarService
             return false;
         }
         if ($entry instanceof BoardTask) {
-            return $entry->isCalendarEntry() && $entry->assigned_to === $user->id;
+            if ($entry->isCalendarEntry()) {
+                return $entry->assigned_to === $user->id;
+            }
+            $owner = $entry->project ?? $entry->audit;
+
+            return $owner && $entry->assignedToUser($user->id) && app(BoardAccessService::class)->view($user, $owner);
         }
         $card = $entry->scheduleCard;
         if ($entry->schedule_card_created && (! $card || $card->trashed())) {
@@ -59,9 +64,12 @@ class GoogleCalendarService
         if ($entry->project_id) {
             return $entry->project && app(BoardAccessService::class)->view($user, $entry->project);
         }
+        if ($entry->audit_id) {
+            return $entry->audit && app(BoardAccessService::class)->view($user, $entry->audit);
+        }
 
         return ! $entry->audit_id && CompanySettings::moduleIsEnabled('crm')
-            && (app(AuditorAccessService::class)->hasFullViewAccess($user) || $user->canAny(['crm.tasks.own.manage', 'crm.tasks.team.manage']));
+            && (app(AuditorAccessService::class)->hasFullViewAccess($user) || $user->canAny(['crm.view', 'crm.tasks.own.manage', 'crm.tasks.team.manage']));
     }
 
     public function entries(User $user, string $month): Collection
@@ -72,7 +80,7 @@ class GoogleCalendarService
             ->where(fn ($q) => $q->where('assigned_to', $user->id)->orWhereHas('participants', fn ($p) => $p->whereKey($user->id))
                 ->orWhereHas('scheduleCard.participants', fn ($p) => $p->whereKey($user->id)))
             ->get();
-        $meetings = BoardTask::calendarEntries()->where('assigned_to', $user->id)
+        $meetings = app(BoardAccessService::class)->mine($user)->whereNull('source_stage_id')
             ->whereBetween('due_date', [$start->toDateString(), $start->endOfMonth()->toDateString()])->get();
 
         return $tasks->toBase()->concat($meetings)->filter(fn ($entry) => $this->eligible($user, $entry))

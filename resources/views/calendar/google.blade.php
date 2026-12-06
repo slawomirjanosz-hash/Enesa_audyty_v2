@@ -41,7 +41,7 @@
                 @php($type = $entry instanceof \App\Models\BoardTask ? 'meeting' : 'task')
                 @php($item = $selected->get($type.':'.$entry->id))
                 <li>
-                    <div><strong>{{$entry->title}}</strong><small>{{$entry->due_date->format('d.m.Y')}} {{substr((string)$entry->scheduled_time,0,5)}} · {{$type === 'meeting' ? 'Spotkanie' : 'Zadanie'}} @if($item?->enabled) · Synchronizacja włączona @elseif($item) · Oczekuje na usunięcie z Google @endif</small></div>
+                    <div><strong>{{$entry->title}}</strong><small>{{$entry->due_date->format('d.m.Y')}} {{substr((string)$entry->scheduled_time,0,5)}} · {{$entry->calendar_kind === 'meeting' ? 'Spotkanie' : 'Zadanie'}} @if($item?->enabled) · Synchronizacja włączona @elseif($item) · Oczekuje na usunięcie z Google @endif</small></div>
                     @if($connection && $google->configured() && $google->canConnect(auth()->user()))
                         <form method="POST" action="{{route('calendar.google.select')}}">@csrf<input type="hidden" name="source_type" value="{{$type}}"><input type="hidden" name="source_id" value="{{$entry->id}}"><input type="hidden" name="enabled" value="{{$item?->enabled ? 0 : 1}}"><button class="calendar-btn" aria-label="{{$item?->enabled ? 'Wyłącz' : 'Włącz'}} synchronizację: {{$entry->title}}">{{$item?->enabled ? 'Wyłącz synchronizację' : 'Synchronizuj z Google'}}</button></form>
                     @endif

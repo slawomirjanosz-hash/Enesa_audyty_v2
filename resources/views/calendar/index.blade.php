@@ -152,6 +152,7 @@
                                 <span class="calendar-event-title">{{ substr($entry->scheduled_time ?? '', 0, 5) }} · {{ $entry->title }}</span>
                                 <span class="calendar-event-meta">{{ $entry->calendar_kind === 'meeting' ? 'Spotkanie' : 'Zadanie własne' }} · {{ $entry->assignee?->name }}</span>
                             </a>
+                            @include('partials.google-calendar-task', ['googleTask' => $entry])
                         @endforeach
                         @foreach($dayTasks as $task)
                             @php
@@ -163,6 +164,7 @@
                                 <span class="calendar-event-title">{{ $task->scheduled_time ? substr($task->scheduled_time, 0, 5).' · ' : '' }}{{ $task->is_milestone ? '◆ ' : '' }}{{ $task->title }}</span>
                                 <span class="calendar-event-meta">{{ $taskPeople ?: 'Nieprzypisane' }} · {{ $context }}</span>
                             </a>
+                            @include('partials.google-calendar-task', ['googleTask' => $task])
                         @endforeach
                         @foreach($dayHrEvents as $event)
                             <a href="{{ $event['url'] }}" class="calendar-event {{ $event['class'] }}" title="{{ $event['title'] }} · {{ $event['meta'] }}">
@@ -191,6 +193,7 @@
     <form method="POST" action="{{ route('calendar.store') }}">
         @csrf
         <header><h2 id="calendar-editor-title">Dodaj zadanie lub spotkanie</h2><button type="button" data-calendar-close aria-label="Zamknij">×</button></header>
+        @include('partials.google-calendar-assignment')
         @if($errors->any())<p role="alert">{{ $errors->first() }}</p>@endif
         <label>Rodzaj<select name="calendar_kind">@if($canCreateCrmTasks)<option value="task" @selected(old('calendar_kind') === 'task')>Zadanie CRM</option>@endif<option value="meeting" @selected(old('calendar_kind') === 'meeting')>Spotkanie</option></select></label>
         <label>Nazwa *<input name="title" required maxlength="255" value="{{ old('title') }}"></label>
