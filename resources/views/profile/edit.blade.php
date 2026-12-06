@@ -12,6 +12,9 @@
 @section('content')
 <div class="profile-page">
     <h1>Mój profil</h1>
+    @if(!auth()->user()->hasAnyRole(['client_admin','client_user']) && \App\Models\CompanySettings::moduleIsEnabled('calendar') && (auth()->user()->hasRole('superadmin') || auth()->user()->can('calendar.view')))
+    <section class="profile-card"><h2>Kalendarz Google</h2><p class="profile-help">Połącz własne konto i wybierz zadania oraz spotkania widoczne na telefonie.</p><a href="{{route('calendar.google.index')}}">Ustaw połączenie z Google Calendar</a></section>
+    @endif
     <p class="profile-help">Twoje dane, podpis do dokumentów i hasło. Zmiana roli, uprawnień, adresu logowania, przypisania do firmy oraz blokowanie lub usuwanie konta należą do uprawnionego administratora.</p>
     @if(session('status') === 'profile-updated')<div class="profile-success" role="status">Zapisano profil i podpis.</div>@endif
     @if(session('status') === 'password-updated')<div class="profile-success" role="status">Hasło zostało zmienione. Pozostałe sesje zostały unieważnione.</div>@endif

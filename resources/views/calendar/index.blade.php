@@ -5,6 +5,7 @@
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/board.css') }}">
+<link rel="stylesheet" href="{{ asset('css/calendar-controls.css') }}">
 <style>
     #calendar-editor { margin:auto; }
     .calendar-day[data-calendar-date] { cursor:pointer; }
@@ -15,8 +16,6 @@
     .calendar-header h1 { margin:0;color:var(--green);font:700 24px 'Lato',sans-serif;display:flex;align-items:center;gap:10px; }
     .calendar-header p { margin:6px 0 0;color:#728078;font-size:13px; }
     .calendar-actions { display:flex;align-items:center;gap:8px;flex-wrap:wrap; }
-    .calendar-btn { min-height:38px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border:1px solid #D8D3C8;border-radius:8px;background:#fff;color:#30463a;text-decoration:none;font-size:12px;font-weight:700;cursor:pointer; }
-    .calendar-btn:hover,.calendar-btn.active { background:var(--green);border-color:var(--green);color:#fff; }
     .calendar-filter { min-height:38px;padding:8px 34px 8px 11px;border:1px solid #D8D3C8;border-radius:8px;background:#fff;color:#30463a;font:600 12px 'Manrope',sans-serif; }
     .calendar-stats { display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:12px;margin-bottom:16px; }
     .calendar-stat { background:#fff;border:1px solid #E4E0D7;border-radius:10px;padding:12px 14px; }
@@ -78,6 +77,7 @@
         <p>Kliknij dzień, aby dodać {{ $canCreateCrmTasks ? 'zadanie CRM lub spotkanie' : 'spotkanie' }}. Wpis pojawi się także na Mojej tablicy.</p>
     </div>
     <div class="calendar-actions">
+        <a class="calendar-btn" href="{{route('calendar.google.index')}}"><i class="ti ti-brand-google"></i> Google Calendar</a>
         @if($canViewAttendance)<a class="calendar-btn" href="{{route('hr.attendance.show')}}"><i class="ti ti-calendar-check"></i> Moja lista obecności</a>@endif
         @if($canCreateCrmTasks)<button type="button" class="calendar-btn" data-calendar-new="task" data-date="{{ today()->format('Y-m-d') }}"><i class="ti ti-plus"></i> Dodaj zadanie</button>@endif
         <button type="button" class="calendar-btn" data-calendar-new="meeting" data-date="{{ today()->format('Y-m-d') }}"><i class="ti ti-calendar-plus"></i> Dodaj spotkanie</button>

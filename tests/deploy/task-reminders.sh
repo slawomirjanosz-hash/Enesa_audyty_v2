@@ -3,6 +3,7 @@
 set -Eeuo pipefail
 bash -n deploy/start.sh
 bash -n deploy/task-reminder-worker.sh
+bash -n deploy/google-calendar-worker.sh
 task_tmp=$(mktemp -d)
 export REMINDER_TEST_LOG="$task_tmp/commands.log"
 export REMINDER_TEST_PID="$task_tmp/server.pid"
@@ -31,6 +32,7 @@ done
 [[ "$ready" == true ]]
 grep -q 'projects:sync-schedule-delays' "$REMINDER_TEST_LOG"
 grep -q 'hr:sync-attendance --scheduled' "$REMINDER_TEST_LOG"
+grep -q 'calendar:sync-google' "$REMINDER_TEST_LOG"
 ! grep -q 'schedule:work\|schedule:run\|accounts:block' "$REMINDER_TEST_LOG"
 server_pid=$(<"$REMINDER_TEST_PID")
 kill -0 "$server_pid"

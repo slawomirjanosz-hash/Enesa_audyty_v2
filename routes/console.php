@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('tasks:send-overdue-reminders')->weekdays()->at('08:00')->timezone('Europe/Warsaw')->withoutOverlapping();
 Schedule::command('projects:sync-schedule-delays')->everyMinute()->withoutOverlapping();
+Schedule::command('calendar:sync-google')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('hr:send-leave-reminders')->dailyAt('08:00')->timezone('Europe/Warsaw')->withoutOverlapping();
 Schedule::command('hr:send-vehicle-reminders')->dailyAt('08:00')->timezone('Europe/Warsaw')->withoutOverlapping();
 

@@ -13,9 +13,10 @@ export PHP_INI_SCAN_DIR="${PHP_INI_SCAN_DIR:-}:/app/deploy/php"
 
 web_pid=''
 reminder_pid=''
+calendar_pid=''
 stop() {
     trap - TERM INT EXIT
-    for pid in "$web_pid" "$reminder_pid"; do
+    for pid in "$web_pid" "$reminder_pid" "$calendar_pid"; do
         if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; fi
     done
     wait || true
@@ -27,9 +28,12 @@ web_pid=$!
 # Start only reminders, not unrelated account/security schedules.
 bash deploy/task-reminder-worker.sh &
 reminder_pid=$!
+# Calendar API calls run separately so provider outages cannot delay HR reminders.
+bash deploy/google-calendar-worker.sh &
+calendar_pid=$!
 
 set +e
-wait -n "$web_pid" "$reminder_pid"
+wait -n "$web_pid" "$reminder_pid" "$calendar_pid"
 status=$?
 stop
 # If either child unexpectedly exits, restart the entire container.

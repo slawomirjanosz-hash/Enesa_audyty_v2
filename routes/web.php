@@ -32,6 +32,7 @@ use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentLinkController;
 use App\Http\Controllers\EnergyPassportController;
 use App\Http\Controllers\FormDraftController;
+use App\Http\Controllers\GoogleCalendarController;
 use App\Http\Controllers\HrAttendanceController;
 use App\Http\Controllers\HrController;
 use App\Http\Controllers\HrLeaveController;
@@ -206,6 +207,15 @@ Route::get('/calendar', [CalendarController::class, 'index'])
 Route::post('/calendar/entries', [CalendarController::class, 'store'])
     ->middleware(['auth', 'staff.role', 'app.module:calendar', 'app.permission:calendar.view'])
     ->name('calendar.store');
+
+Route::middleware(['auth', 'staff.role', 'app.module:calendar', 'app.permission:calendar.view'])->prefix('calendar/google')->name('calendar.google.')->group(function () {
+    Route::get('/', [GoogleCalendarController::class, 'index'])->name('index');
+    Route::post('/connect', [GoogleCalendarController::class, 'connect'])->middleware('throttle:10,1')->name('connect');
+    Route::get('/callback', [GoogleCalendarController::class, 'callback'])->middleware('throttle:10,1')->name('callback');
+    Route::post('/items', [GoogleCalendarController::class, 'select'])->name('select');
+    Route::post('/sync', [GoogleCalendarController::class, 'sync'])->middleware('throttle:3,1')->name('sync');
+    Route::delete('/', [GoogleCalendarController::class, 'disconnect'])->name('disconnect');
+});
 Route::get('/lista-zmian', [ActivityLogController::class, 'index'])
     ->middleware(['auth', 'staff.role', 'app.permission:activity_log.view'])
     ->name('activity-log.index');
