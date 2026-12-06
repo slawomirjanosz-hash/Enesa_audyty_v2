@@ -61,15 +61,12 @@ class GoogleCalendarTaskService
             $state = ['connected' => (bool) $connection, 'items' => $connection?->items()->get()->keyBy(fn ($item) => $item->source_type.':'.$item->source_id)];
             request()->attributes->set('google_calendar_task_controls', $state);
         }
-        if (! $state['connected']) {
-            return null;
-        }
         $entry = $this->canonical($entry);
         if (! $this->google->eligible($user, $entry)) {
             return null;
         }
 
-        return ['type' => $entry instanceof Task ? 'task' : 'meeting', 'id' => $entry->id, 'enabled' => (bool) $state['items']?->get($this->key($entry))?->enabled];
+        return ['type' => $entry instanceof Task ? 'task' : 'meeting', 'id' => $entry->id, 'available' => $state['connected'], 'enabled' => (bool) $state['items']?->get($this->key($entry))?->enabled];
     }
 
     public function connectedUserIds(): array
