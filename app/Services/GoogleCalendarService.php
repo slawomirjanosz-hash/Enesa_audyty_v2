@@ -213,8 +213,10 @@ class GoogleCalendarService
         $date = $entry->due_date->format('Y-m-d');
         $time = $entry->scheduled_time;
         $status = $entry instanceof Task && $entry->scheduleCard ? $entry->scheduleCard->status : $entry->status;
+        $url = route('board.open', ['kind' => $entry instanceof Task ? 'task' : 'meeting', 'id' => $entry->id]);
         $payload = ['summary' => ($status === 'done' ? '✓ ' : '').$entry->title,
-            'description' => 'Termin z aplikacji. Szczegóły i zmiany: '.route('calendar.index', ['month' => $entry->due_date->format('Y-m')]),
+            'description' => 'Otwórz zadanie w aplikacji: '.$url,
+            'source' => ['title' => 'Otwórz zadanie w aplikacji', 'url' => $url],
             'reminders' => ['useDefault' => true]];
         if ($time) {
             $start = CarbonImmutable::parse($date.' '.substr($time, 0, 5), 'Europe/Warsaw');

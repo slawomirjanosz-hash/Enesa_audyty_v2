@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Audit;
 use App\Models\BoardTask;
 use App\Models\Project;
+use App\Models\Task;
+use App\Services\AuditorAccessService;
 use App\Services\BoardAccessService;
 use App\Services\BoardTaskService;
 use App\Services\PersonalBoardService;
@@ -18,6 +20,33 @@ class BoardController extends Controller
     public function index(Request $request, BoardAccessService $access)
     {
         return view('boards.mine', app(PersonalBoardService::class)->data($request));
+    }
+
+    public function open(Request $request, string $kind, int $id, BoardAccessService $access)
+    {
+        $user = $request->user();
+        if ($kind === 'task') {
+            $entry = Task::findOrFail($id);
+            $owner = $entry->project ?? $entry->audit;
+            if ($owner) {
+                abort_unless($access->view($user, $owner), 403);
+            } else {
+                $query = app(PersonalBoardService::class)->crm($user);
+                if (! app(AuditorAccessService::class)->hasFullViewAccess($user) && ! $user->canAny(['board.team.view', 'crm.tasks.team.manage'])) {
+                    $query->where(fn ($q) => $q->where('assigned_to', $user->id)->orWhereHas('participants', fn ($p) => $p->whereKey($user->id)));
+                }
+                $query->whereKey($entry->id)->firstOrFail();
+            }
+            $detail = $owner && $entry->scheduleCard && ! $entry->scheduleCard->trashed() ? $entry->scheduleCard : $entry;
+        } else {
+            $entry = $access->visible($user)->findOrFail($id);
+            $owner = $entry->project ?? $entry->audit;
+            $detail = $entry;
+        }
+        $responsible = $detail instanceof BoardTask ? $detail->assignee : $detail->assignedUser;
+        $people = collect([$responsible])->filter()->merge($detail->participants)->unique('id');
+
+        return response()->view('boards.task', compact('entry', 'detail', 'owner', 'people'))->header('Cache-Control', 'private, no-store');
     }
 
     public function store(Request $request, string $type, int $id, BoardAccessService $access, BoardTaskService $service)

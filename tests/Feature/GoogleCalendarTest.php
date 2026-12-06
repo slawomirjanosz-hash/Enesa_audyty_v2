@@ -129,6 +129,8 @@ test('google event payload respects all-day dates and Warsaw daylight saving tim
     $task = Task::create(['title' => 'Zadanie', 'due_date' => '2026-03-29', 'assigned_to' => $this->user->id]);
     $payload = $this->google->payload($task);
     expect($payload['start'])->toBe(['date' => '2026-03-29'])->and($payload['end'])->toBe(['date' => '2026-03-30']);
+    $link = route('board.open', ['kind' => 'task', 'id' => $task->id]);
+    expect($payload['source']['url'])->toBe($link)->and($payload['description'])->toContain($link);
     $task->update(['scheduled_time' => '10:00']);
     expect($this->google->payload($task)['start']['dateTime'])->toBe('2026-03-29T10:00:00+02:00');
 });
@@ -264,4 +266,43 @@ test('project and audit tasks support connected assignee opt in and own board sy
     $this->actingAs($this->user)->postJson(route('calendar.google.select'), ['source_type' => 'meeting', 'source_id' => $card->id, 'enabled' => true])->assertOk();
     $this->get(route('board.mine'))->assertOk()->assertSee('data-google-calendar-toggle', false);
     Http::assertNothingSent();
+})->with(['project', 'audit']);
+
+test('a google task link returns through login to the exact task and denies unrelated users', function () {
+    $task = Task::create(['title' => 'Dokładnie to zadanie z Google', 'description' => 'Szczegóły zadania', 'assigned_to' => $this->user->id, 'due_date' => '2026-12-20', 'status' => 'todo']);
+    $url = route('board.open', ['kind' => 'task', 'id' => $task->id]);
+    $this->get($url)->assertRedirect(route('login'))->assertSessionHas('url.intended', $url);
+    $this->post(route('login'), ['email' => $this->user->email, 'password' => 'password'])->assertSessionHasNoErrors()->assertRedirect($url);
+    $this->get($url)->assertOk()->assertSee($task->title)->assertSee('Szczegóły zadania');
+    $other = User::factory()->create(['is_active' => true]);
+    $other->assignRole('google_calendar_employee');
+    $this->actingAs($other)->get($url)->assertNotFound();
+    $this->actingAs($this->user);
+    $task->delete();
+    $this->get($url)->assertNotFound();
+});
+
+test('meeting links open only visible entries and payloads contain the exact meeting URL', function () {
+    $entry = googleTestMeeting($this->user);
+    $url = route('board.open', ['kind' => 'meeting', 'id' => $entry->id]);
+    expect($this->google->payload($entry)['source']['url'])->toBe($url);
+    $this->actingAs($this->user)->get($url)->assertOk()->assertSee($entry->title);
+    $other = User::factory()->create(['is_active' => true]);
+    $other->assignRole('google_calendar_employee');
+    $this->actingAs($other)->get($url)->assertNotFound();
+});
+
+test('project and audit links preserve owner access checks', function (string $kind) {
+    $company = Company::create(['name' => 'Firma linków']);
+    $this->user->givePermissionTo(Permission::findOrCreate($kind === 'project' ? 'projects.view' : 'audits.view'));
+    if ($kind === 'project') {
+        $this->user->givePermissionTo(Permission::findOrCreate('projects.schedule.view'));
+    }
+    $owner = $kind === 'project'
+        ? Project::create(['name' => 'Projekt linków', 'number' => 'LINK-1', 'company_id' => $company->id, 'manager_id' => $this->user->id])
+        : Audit::create(['title' => 'Audyt linków', 'number' => 'LINK-2', 'company_id' => $company->id, 'manager_id' => $this->user->id]);
+    $task = $owner->tasks()->create(['title' => 'Etap z linkiem', 'assigned_to' => $this->user->id, 'due_date' => '2026-12-20']);
+    $this->actingAs($this->user)->get(route('board.open', ['kind' => 'task', 'id' => $task->id]))->assertOk()->assertSee('Etap z linkiem');
+    $this->user->revokePermissionTo($kind === 'project' ? 'projects.view' : 'audits.view');
+    $this->get(route('board.open', ['kind' => 'task', 'id' => $task->id]))->assertForbidden();
 })->with(['project', 'audit']);

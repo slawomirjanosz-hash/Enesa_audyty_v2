@@ -606,6 +606,7 @@ require __DIR__.'/auth.php';
 
 Route::middleware(['auth', 'staff.role'])->group(function () {
     Route::get('/my-board', [BoardController::class, 'index'])->name('board.mine');
+    Route::get('/my-board/open/{kind}/{id}', [BoardController::class, 'open'])->whereIn('kind', ['task', 'meeting'])->whereNumber('id')->name('board.open');
     Route::delete('/my-board/{kind}/{id}', [TaskDeletionController::class, 'destroy'])->name('board.permanent-delete');
     Route::patch('/my-board/{kind}/{id}/archive', [TaskArchiveController::class, 'update'])->name('board.archive');
     Route::put('/my-board/{kind}/{id}/participants', [BoardCollaborationController::class, 'participants'])->name('board.participants');

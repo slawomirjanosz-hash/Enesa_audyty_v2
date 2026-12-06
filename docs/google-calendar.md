@@ -1,6 +1,6 @@
 # Google Calendar — konfiguracja wdrożenia
 
-Integracja wysyła wyłącznie ręcznie wybrane własne zadania i spotkania do osobnego kalendarza Google. Nie pobiera prywatnych kalendarzy, list uczestników, notatek ani dokumentów. Wysyła tytuł, termin, oznaczenie wykonania i odsyłacz do kalendarza aplikacji. Wpis z godziną ma umowną długość jednej godziny; bez godziny jest całodniowy. Zmiany w Google nie zmieniają programu.
+Integracja wysyła wyłącznie ręcznie wybrane własne zadania i spotkania do osobnego kalendarza Google. Nie pobiera prywatnych kalendarzy, list uczestników, notatek ani dokumentów. Wysyła tytuł, termin, oznaczenie wykonania i bezpośredni odsyłacz do konkretnego zadania w aplikacji. Wydarzenie zawiera link w opisie i w polu źródła Google. Link wymaga zalogowania; po logowaniu użytkownik wraca do zadania, a aplikacja ponownie sprawdza jego dostęp. Wpis z godziną ma umowną długość jednej godziny; bez godziny jest całodniowy. Zmiany w Google nie zmieniają programu.
 
 ## Google Cloud i Railway
 
@@ -28,4 +28,3 @@ Tokeny każdego użytkownika są zaszyfrowane Laravel APP_KEY i ukryte przy seri
 ## Odbiór na prawdziwym koncie
 
 Po ustawieniu OAuth: połącz testowego pracownika, wybierz jedno spotkanie, pozostaw drugie niewybrane, kliknij Synchronizuj teraz. Sprawdź osobny kalendarz na koncie i telefonie, zmianę terminu, wyłączenie synchronizacji i odłączenie. Automatyczne testy używają wyłącznie symulowanych odpowiedzi API; nie zastępują odbioru z rzeczywistymi danymi OAuth.
-
