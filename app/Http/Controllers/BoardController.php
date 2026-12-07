@@ -6,6 +6,7 @@ use App\Models\Audit;
 use App\Models\BoardTask;
 use App\Models\Project;
 use App\Models\Task;
+use App\Services\AssignedTaskReport;
 use App\Services\AuditorAccessService;
 use App\Services\BoardAccessService;
 use App\Services\BoardTaskService;
@@ -19,7 +20,7 @@ class BoardController extends Controller
 {
     public function index(Request $request, BoardAccessService $access)
     {
-        return view('boards.mine', app(PersonalBoardService::class)->data($request));
+        return view('boards.mine', app(PersonalBoardService::class)->data($request) + ['assignedTaskReport' => app(AssignedTaskReport::class)->forUser($request->user())]);
     }
 
     public function open(Request $request, string $kind, int $id, BoardAccessService $access)

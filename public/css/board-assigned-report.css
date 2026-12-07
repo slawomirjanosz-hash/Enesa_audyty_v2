@@ -1,0 +1,15 @@
+.assigned-task-report{margin:0 0 16px;border:1px solid #d5dfd9;border-radius:8px;background:#f8faf9;color:#334a40;font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;overflow:hidden}
+.assigned-task-report summary{padding:9px 12px;cursor:pointer;list-style-position:inside}
+.assigned-task-report summary:hover{background:#edf3ef}
+.assigned-task-report summary:focus-visible,.assigned-task-report-list:focus-visible{outline:2px solid var(--green,#1a4d3a);outline-offset:-2px}
+.assigned-task-report-heading{font-weight:700}
+.assigned-task-report-preview{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
+.assigned-task-report[open] .assigned-task-report-preview{display:none}
+.assigned-task-report-list{margin:0;padding:0;list-style:none;max-height:340px;overflow:auto;border-top:1px solid #d5dfd9}
+.assigned-task-report-list li{box-sizing:border-box;height:34px;padding:7px 12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;border-bottom:1px solid #e6ece8}
+.assigned-task-report-list li>span,.assigned-task-report-list li>strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
+.assigned-task-report .report-done{color:#166534}
+.assigned-task-report .report-late{color:#92400e}
+.assigned-task-report .report-overdue{color:#b91c1c}
+.assigned-task-report .report-neutral{color:#64748b}
+@media(max-width:600px){.assigned-task-report{font-size:11px}.assigned-task-report-list li{gap:6px;padding-inline:8px}}

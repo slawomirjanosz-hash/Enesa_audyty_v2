@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\TracksTaskCompletion;
 use App\Services\BoardTaskService;
 use App\Services\ProjectScheduleDelayService;
 use App\Services\ScheduleTaskAssignment;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\Schema;
 class Task extends Model
 {
     use SoftDeletes;
+    use TracksTaskCompletion;
 
     public function save(array $options = [])
     {
@@ -76,7 +78,7 @@ class Task extends Model
     ];
 
     protected $casts = [
-        'completion_confirmations' => 'array',
+        'completed_at' => 'datetime', 'completion_confirmations' => 'array',
         'due_date' => 'date',
         'start_date' => 'date',
         'progress' => 'integer',
