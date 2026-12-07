@@ -1,5 +1,5 @@
 @once
-@push('styles')<link rel="stylesheet" href="{{ asset('css/board-assigned-report.css') }}">@endpush
+@push('styles')<link rel="stylesheet" href="{{ asset('css/board-assigned-report.css') }}?v={{ filemtime(public_path('css/board-assigned-report.css')) }}">@endpush
 @endonce
 <details class="assigned-task-report">
     <summary>
