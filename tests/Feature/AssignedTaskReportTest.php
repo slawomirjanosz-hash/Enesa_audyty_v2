@@ -39,6 +39,7 @@ test('assigned task report shows only completed and overdue work commissioned to
     $entries = app(AssignedTaskReport::class)->forUser($author)->keyBy('title');
     expect($entries->keys()->sort()->values()->all())->toBe(['Bez znanej daty', 'Przeterminowane', 'Spóźnione', 'W terminie']);
     expect($entries['W terminie']['tone'])->toBe('done');
+    expect($entries['W terminie']['people'])->toBe($worker->name);
     expect($entries['Spóźnione']['message'])->toBe('wykonane z opóźnieniem o 4 dni');
     expect($entries['Przeterminowane']['tone'])->toBe('overdue');
     expect($entries['Bez znanej daty']['message'])->toBe('wykonane — brak daty wykonania');
@@ -56,6 +57,7 @@ test('report includes accessible project work caps at fifty and respects disable
     $project = Project::create(['name' => 'Zlecenia', 'number' => 'REPORT', 'manager_id' => $author->id, 'status' => 'active']);
     BoardTask::create(['project_id' => $project->id, 'created_by' => $author->id, 'assigned_to' => $worker->id, 'title' => 'Projektowe wykonane', 'status' => 'done']);
     expect(app(AssignedTaskReport::class)->forUser($author)->pluck('title')->all())->toBe(['Projektowe wykonane']);
+    expect(app(AssignedTaskReport::class)->forUser($author)->first()['source_name'])->toBe('Zlecenia');
     for ($i = 0; $i < 60; $i++) {
         Task::create(['created_by' => $author->id, 'assigned_to' => $worker->id, 'title' => 'Raport '.$i, 'status' => 'done']);
     }
@@ -63,4 +65,5 @@ test('report includes accessible project work caps at fifty and respects disable
     CompanySettings::query()->delete();
     CompanySettings::create(['name' => 'Firma', 'enabled_modules' => ['projects']]);
     expect(app(AssignedTaskReport::class)->forUser($author)->pluck('title')->all())->toBe(['Projektowe wykonane']);
+    expect(app(AssignedTaskReport::class)->forUser($author)->first()['source_name'])->toBe('Zlecenia');
 });

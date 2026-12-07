@@ -90,7 +90,7 @@ test('mixed board paginates filtered CRM records before hydration without duplic
 test('personal board offers task creation and the shared CRM endpoint returns to the board', function () {
     [$admin, $project] = boardFixture();
     $worker = boardWorker($project);
-    $this->actingAs($worker)->get(route('board.mine'))->assertOk()->assertSee('id="board-create-task"', false);
+    $this->actingAs($worker)->get(route('board.mine'))->assertOk()->assertSee('id="modal-task"', false);
     $this->post(route('crm.tasks.store'), [
         'title' => 'Zadanie utworzone z tablicy',
         'status' => 'todo',

@@ -540,6 +540,7 @@
 
 {{-- ═══ TAB: ZADANIA ═══ --}}
 @if($currentTab === 'tasks')
+@include('crm.task-bulk-toolbar')
 
 {{-- Moje zadania --}}
 <div class="task-table-wrap mine">
@@ -551,19 +552,19 @@
         </div>
         <div class="search-box">
             <i class="ti ti-search"></i>
-            <input type="text" placeholder="Szukaj..." oninput="filterTable('my-tasks-tbody', this.value, [0,1,2])">
+            <input type="text" placeholder="Szukaj..." oninput="filterTable('my-tasks-tbody', this.value, [1,2,3])">
         </div>
     </div>
     <table class="crm-table" style="background:#fff;">
         <thead>
-            <tr>
-                <th onclick="sortTable('my-tasks-tbody',0)">Zadanie <span class="sort-icon">⇅</span></th>
-                <th onclick="sortTable('my-tasks-tbody',1)">Firma <span class="sort-icon">⇅</span></th>
-                <th onclick="sortTable('my-tasks-tbody',2)">Przypisany <span class="sort-icon">⇅</span></th>
-                <th onclick="sortTable('my-tasks-tbody',3)">Termin <span class="sort-icon">⇅</span></th>
-                <th onclick="sortTable('my-tasks-tbody',4)">Priorytet <span class="sort-icon">⇅</span></th>
-                <th onclick="sortTable('my-tasks-tbody',5)">Status <span class="sort-icon">⇅</span></th>
-                <th style="text-align:center;">Akcje</th>
+            <tr><th class="task-selection" data-sortable="false"><input type="checkbox" data-task-select-all="my-tasks-tbody" aria-label="Zaznacz wszystkie widoczne zadania"></th>
+                <th>Zadanie</th>
+                <th>Firma</th>
+                <th>Przypisany</th>
+                <th>Termin</th>
+                <th>Priorytet</th>
+                <th>Status</th>
+                <th style="text-align:center;" data-sortable="false">Akcje</th>
             </tr>
         </thead>
         <tbody id="my-tasks-tbody">
@@ -571,7 +572,7 @@
             @php
                 $overdue = $task->due_date && $task->due_date->isBefore(today()) && $task->status === 'todo';
             @endphp
-            <tr data-search-extra="{{ $task->description }}">
+            <tr data-search-extra="{{ $task->description }}">@include('crm.task-selection')
                 <td style="font-weight:600;">{{ $task->title }}</td>
                 <td style="color:#888;font-size:12px;">{{ $task->company?->name ?? '—' }}</td>
                 <td>
@@ -606,7 +607,7 @@
                 </td>
             </tr>
             @empty
-            <tr><td colspan="7" style="padding:24px;text-align:center;color:#aaa;">Brak zadań</td></tr>
+            <tr><td colspan="8" style="padding:24px;text-align:center;color:#aaa;">Brak zadań</td></tr>
             @endforelse
         </tbody>
     </table>
@@ -622,25 +623,25 @@
         </div>
         <div class="search-box">
             <i class="ti ti-search"></i>
-            <input type="text" placeholder="Szukaj..." oninput="filterTable('team-tasks-tbody', this.value, [0,1,2])">
+            <input type="text" placeholder="Szukaj..." oninput="filterTable('team-tasks-tbody', this.value, [1,2,3])">
         </div>
     </div>
     <table class="crm-table" style="background:#fff;">
         <thead>
-            <tr>
-                <th onclick="sortTable('team-tasks-tbody',0)">Zadanie <span class="sort-icon">⇅</span></th>
-                <th onclick="sortTable('team-tasks-tbody',1)">Firma <span class="sort-icon">⇅</span></th>
-                <th onclick="sortTable('team-tasks-tbody',2)">Przypisany <span class="sort-icon">⇅</span></th>
-                <th onclick="sortTable('team-tasks-tbody',3)">Termin <span class="sort-icon">⇅</span></th>
-                <th onclick="sortTable('team-tasks-tbody',4)">Priorytet <span class="sort-icon">⇅</span></th>
-                <th onclick="sortTable('team-tasks-tbody',5)">Status <span class="sort-icon">⇅</span></th>
-                <th style="text-align:center;">Akcje</th>
+            <tr><th class="task-selection" data-sortable="false"><input type="checkbox" data-task-select-all="team-tasks-tbody" aria-label="Zaznacz wszystkie widoczne zadania"></th>
+                <th>Zadanie</th>
+                <th>Firma</th>
+                <th>Przypisany</th>
+                <th>Termin</th>
+                <th>Priorytet</th>
+                <th>Status</th>
+                <th style="text-align:center;" data-sortable="false">Akcje</th>
             </tr>
         </thead>
         <tbody id="team-tasks-tbody">
             @forelse($otherTasks as $task)
             @php $overdue = $task->due_date && $task->due_date->isBefore(today()) && $task->status === 'todo'; @endphp
-            <tr data-search-extra="{{ $task->description }}">
+            <tr data-search-extra="{{ $task->description }}">@include('crm.task-selection')
                 <td style="font-weight:600;">{{ $task->title }}</td>
                 <td style="color:#888;font-size:12px;">{{ $task->company?->name ?? '—' }}</td>
                 <td>
@@ -674,7 +675,7 @@
                 </td>
             </tr>
             @empty
-            <tr><td colspan="7" style="padding:24px;text-align:center;color:#aaa;">Brak zadań innych użytkowników</td></tr>
+            <tr><td colspan="8" style="padding:24px;text-align:center;color:#aaa;">Brak zadań innych użytkowników</td></tr>
             @endforelse
         </tbody>
     </table>
@@ -1039,83 +1040,7 @@
 
 {{-- ═══ MODAL: NOWE ZADANIE ═══ --}}
 @if($canManageOwnTasks)
-<div id="modal-task" data-task-modal role="dialog" aria-modal="true" aria-label="Nowe zadanie" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;">
-    <div style="background:#fff;border-radius:14px;padding:28px;width:100%;max-width:500px;box-shadow:0 20px 60px rgba(0,0,0,.25);">
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
-            <div style="font-family:'Manrope',sans-serif;font-size:16px;font-weight:700;"><i class="ti ti-checklist" style="color:var(--green);margin-right:8px;"></i>Nowe zadanie</div>
-            <button onclick="document.getElementById('modal-task').style.display='none'" style="background:none;border:none;cursor:pointer;font-size:20px;color:#888;">×</button>
-        </div>
-        <form method="POST" action="{{ route('crm.tasks.store') }}">
-            @csrf
-            <div style="margin-bottom:12px;">
-                <label style="display:block;font-size:11px;font-weight:700;color:#555;margin-bottom:4px;font-family:'Manrope',sans-serif;">Tytuł *</label>
-                <input type="text" name="title" required style="width:100%;background:#FAFAF6;border:1px solid #D0CCC0;border-radius:7px;padding:8px 10px;font-size:13px;font-family:'Lato',sans-serif;outline:none;box-sizing:border-box;">
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
-                <div>
-                    <label style="display:block;font-size:11px;font-weight:700;color:#555;margin-bottom:4px;font-family:'Manrope',sans-serif;">Przypisany</label>
-                    <select name="assigned_to" style="width:100%;background:#FAFAF6;border:1px solid #D0CCC0;border-radius:7px;padding:8px 10px;font-size:13px;font-family:'Lato',sans-serif;outline:none;">
-                        <option value="">— brak —</option>
-                        @foreach($users as $u) @continue($u->hasRole('superadmin'))
-                        <option value="{{ $u->id }}" {{ $u->id === auth()->id() ? 'selected' : '' }}>{{ $u->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label style="display:block;font-size:11px;font-weight:700;color:#555;margin-bottom:4px;font-family:'Manrope',sans-serif;">Firma</label>
-                    <select name="company_id" id="task-company" onchange="filterTaskOpportunities('task-company', 'task-opportunity')" style="width:100%;background:#FAFAF6;border:1px solid #D0CCC0;border-radius:7px;padding:8px 10px;font-size:13px;font-family:'Lato',sans-serif;outline:none;">
-                        <option value="">— brak —</option>
-                        @foreach($companies as $c)
-                        <option value="{{ $c->id }}">{{ $c->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-            </div>
-            <div style="margin-bottom:12px;">
-                <label style="display:block;font-size:11px;font-weight:700;color:#555;margin-bottom:4px;font-family:'Manrope',sans-serif;">Szansa CRM</label>
-                <select name="crm_opportunity_id" id="task-opportunity" onchange="selectTaskOpportunityCompany('task-opportunity', 'task-company')" style="width:100%;background:#FAFAF6;border:1px solid #D0CCC0;border-radius:7px;padding:8px 10px;font-size:13px;font-family:'Lato',sans-serif;outline:none;">
-                    <option value="">— bez powiązania —</option>
-                    @foreach($taskOpportunities as $opportunity)
-                        <option value="{{ $opportunity->id }}" data-company-id="{{ $opportunity->company_id }}">{{ $opportunity->title }}{{ $opportunity->company ? ' — '.$opportunity->company->name : '' }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px;">
-                <div>
-                    <label style="display:block;font-size:11px;font-weight:700;color:#555;margin-bottom:4px;font-family:'Manrope',sans-serif;">Termin</label>
-                    <input type="date" name="due_date" style="width:100%;background:#FAFAF6;border:1px solid #D0CCC0;border-radius:7px;padding:8px 10px;font-size:13px;font-family:'Lato',sans-serif;outline:none;box-sizing:border-box;">
-                </div>
-                <div>
-                    <label style="display:block;font-size:11px;font-weight:700;color:#555;margin-bottom:4px;font-family:'Manrope',sans-serif;">Priorytet</label>
-                    <select name="priority" style="width:100%;background:#FAFAF6;border:1px solid #D0CCC0;border-radius:7px;padding:8px 10px;font-size:13px;font-family:'Lato',sans-serif;outline:none;">
-                        <option value="medium">Średni</option>
-                        <option value="high">Wysoki</option>
-                        <option value="low">Niski</option>
-                    </select>
-                </div>
-                <div>
-                    <label style="display:block;font-size:11px;font-weight:700;color:#555;margin-bottom:4px;font-family:'Manrope',sans-serif;">Status</label>
-                    <select name="status" style="width:100%;background:#FAFAF6;border:1px solid #D0CCC0;border-radius:7px;padding:8px 10px;font-size:13px;font-family:'Lato',sans-serif;outline:none;">
-                        <option value="todo">Do zrobienia</option>
-                        <option value="in_progress">W toku</option>
-                        <option value="done">Zrobione</option>
-                    </select>
-                </div>
-            </div>
-            <label style="display:block;margin-bottom:12px;">Godzina (opcjonalnie)<input type="time" name="scheduled_time" style="display:block;width:100%;padding:8px;border:1px solid #D0CCC0;border-radius:7px;"></label>
-            @include('partials.task-participant-picker')
-            <div style="margin-bottom:16px;">
-                <label style="display:block;font-size:11px;font-weight:700;color:#555;margin-bottom:4px;font-family:'Manrope',sans-serif;">Opis</label>
-                <textarea name="description" rows="2" style="width:100%;background:#FAFAF6;border:1px solid #D0CCC0;border-radius:7px;padding:8px 10px;font-size:13px;font-family:'Lato',sans-serif;outline:none;resize:none;box-sizing:border-box;"></textarea>
-            </div>
-            @include('partials.google-calendar-assignment')
-            <div style="display:flex;gap:10px;justify-content:flex-end;">
-                <button type="button" onclick="document.getElementById('modal-task').style.display='none'" class="btn-secondary">Anuluj</button>
-                <button type="submit" class="btn-primary"><i class="ti ti-plus"></i> Dodaj zadanie</button>
-            </div>
-        </form>
-    </div>
-</div>
+@include('crm.task-create-modal')
 
 {{-- ═══ MODAL: EDYCJA ZADANIA ═══ --}}
 <div id="modal-task-edit" data-task-modal role="dialog" aria-modal="true" aria-label="Edytuj zadanie" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;">
@@ -1622,7 +1547,7 @@ function openOpportunityTask() {
     const modal = document.getElementById('modal-task');
     modal.querySelector('form').reset();
     document.getElementById('task-company').value = companyId;
-    filterTaskOpportunities('task-company', 'task-opportunity');
+    document.getElementById('task-company').dispatchEvent(new Event('change'));
     document.getElementById('task-opportunity').value = opportunityId;
     modal.style.display = 'flex';
 }

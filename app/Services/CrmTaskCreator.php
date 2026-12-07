@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Http\Controllers\BoardCollaborationController;
 use App\Mail\TaskAssigned;
+use App\Models\Company;
 use App\Models\CrmOpportunity;
 use App\Models\Task;
 use App\Models\User;
@@ -14,6 +15,24 @@ use Illuminate\Validation\ValidationException;
 
 class CrmTaskCreator
 {
+    public function formData(User $user): array
+    {
+        $access = app(AuditorAccessService::class);
+        $canAssignTeam = $access->hasFullAccess($user) || $user->can('crm.tasks.team.manage');
+        $opportunities = CrmOpportunity::with('company')->orderByDesc('created_at');
+        if ($access->isDelegatedAuditor($user)) {
+            $opportunities->where(fn ($query) => $query->where('assigned_to', $user->id)->orWhere('created_by', $user->id)->orWhereHas('relatedUsers', fn ($people) => $people->whereKey($user->id)));
+        } else {
+            $access->scopeByCompanyAccess($opportunities, $user, 'can_view_dashboard');
+        }
+
+        return [
+            'users' => $canAssignTeam ? User::where('is_active', true)->whereHas('roles')->whereDoesntHave('roles', fn ($roles) => $roles->whereIn('name', ['client_admin', 'client_user', 'superadmin']))->orderBy('name')->get() : collect([$user]),
+            'companies' => $access->scopeByCompanyAccess(Company::clients()->where('status', '!=', 'archived')->orderBy('name'), $user, 'can_view_dashboard', 'id')->get(),
+            'taskOpportunities' => $opportunities->get(),
+        ];
+    }
+
     public function create(Request $request, string $errorBag = 'taskCreate'): Task
     {
         $canManageTeam = app(AuditorAccessService::class)->hasFullAccess($request->user())

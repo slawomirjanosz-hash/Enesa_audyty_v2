@@ -19,7 +19,8 @@ class AssignedTaskReport
         ];
         $rows = collect();
         foreach ($queries as $query) {
-            $tasks = $query->withTrashed()->with(['participants', 'project', 'audit'])
+            $responsible = $query->getModel() instanceof BoardTask ? 'assignee' : 'assignedUser';
+            $tasks = $query->withTrashed()->with(['project', 'audit', 'participants' => fn ($people) => $people->withTrashed(), $responsible => fn ($people) => $people->withTrashed()])
                 ->where('created_by', $user->id)
                 ->where(fn (Builder $assigned) => $assigned->where('assigned_to', '!=', $user->id)
                     ->orWhereHas('participants', fn ($people) => $people->where('users.id', '!=', $user->id)))
@@ -69,6 +70,8 @@ class AssignedTaskReport
         return [
             'id' => $task->id,
             'title' => $task->title,
+            'people' => collect([$task instanceof BoardTask ? $task->assignee : $task->assignedUser])->filter()->merge($task->participants)->unique('id')->pluck('name')->join(', '),
+            'source_name' => $task->project?->name ?? $task->audit?->title ?? '',
             'source' => $task->project ? 'Projekt '.$task->project->number : ($task->audit ? 'Audyt '.$task->audit->number : 'CRM'),
             'message' => $message,
             'tone' => $tone,
