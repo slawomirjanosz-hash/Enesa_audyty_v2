@@ -12,7 +12,7 @@ beforeEach(function () {
     $this->admin = User::factory()->create();
     $this->admin->assignRole(Role::findOrCreate('superadmin'));
     $this->company = Company::create(['name' => 'Gantt QA', 'status' => 'active']);
-    $this->audit = Audit::create(['company_id' => $this->company->id, 'number' => 'AUD/GANTT', 'title' => 'Audyt Gantt', 'manager_id' => $this->admin->id, 'status' => 'in_progress', 'public_gantt_token' => str_repeat('A',48)]);
+    $this->audit = Audit::create(['company_id' => $this->company->id, 'number' => 'AUD/GANTT', 'title' => 'Audyt Gantt', 'manager_id' => $this->admin->id, 'status' => 'in_progress', 'public_gantt_token' => str_repeat('A', 48)]);
     $this->audit->members()->attach($this->admin);
     $this->actingAs($this->admin);
 });
@@ -46,8 +46,8 @@ test('audit delay propagation freezes completion preserves source dates and publ
     $this->travelTo(now()->addDays(5));
     app(ProjectScheduleDelayService::class)->syncAudit($this->audit->id);
     expect($next->fresh()->due_date->toDateString())->toBe('2026-05-22');
-    $this->get(route('audits.public-gantt', str_repeat('A',48)))->assertOk()->assertSee('/js/gantt-pan.js')->assertSee('/js/project-gantt-delays.js')->assertDontSee('schedule_cost');
-    expect($this->audit->fresh()->public_gantt_token)->toBe(str_repeat('A',48));
+    $this->get(route('audits.public-gantt', str_repeat('A', 48)))->assertOk()->assertSee('/js/gantt-pan.js')->assertSee('/js/project-gantt-delays.js')->assertDontSee('schedule_cost');
+    expect($this->audit->fresh()->public_gantt_token)->toBe(str_repeat('A', 48));
 });
 
 test('project audit and client render shared panning while clients receive no stage prices', function () {

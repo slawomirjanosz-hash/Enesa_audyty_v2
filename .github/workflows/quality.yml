@@ -42,36 +42,8 @@ jobs:
       - name: Build frontend
         run: npm run build
 
-      - name: Test table sorting
-        run: npm run test:tables
-
-      - name: Test questionnaire navigation
-        run: npm run test:questionnaires
-
-      - name: Test questionnaire example filling
-        run: node --test tests/js/questionnaire-example.test.mjs
-
-      - name: Test delegation copying
-        run: node --test tests/js/hr-trip-copy.test.mjs
-
-      - name: Test account creation mail choice
-        run: node --test tests/js/user-create-mail.test.mjs
-      - name: Test expense photo extraction review
-        run: node --test tests/js/expense-scan.test.mjs
-      - name: Test individual user permission editor
-        run: node --test tests/js/user-permissions.test.mjs
-
-      - name: Test financial amount formatting
-        run: node --test tests/js/financial-amount.test.mjs tests/js/financial-health.test.mjs
-
-      - name: Test autosave form submission
-        run: node --test tests/js/form-draft-submit.test.mjs
-
-      - name: Test offer formulas
-        run: node --test tests/js/offer-formulas.test.mjs
-
-      - name: Test project Gantt dependency dates
-        run: node --test tests/js/project-gantt-dependency.test.mjs tests/js/project-gantt-scroll.test.mjs tests/js/project-gantt-colors.test.mjs
+      - name: Test all JavaScript regressions
+        run: npm run test:js
 
       - name: Check PHP code style
         run: composer format:test

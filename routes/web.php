@@ -23,6 +23,7 @@ use App\Http\Controllers\Client\UserController as ClientUserController;
 use App\Http\Controllers\ClientZoneController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\CrmController;
+use App\Http\Controllers\CrmTaskBulkController;
 use App\Http\Controllers\CylinderController;
 use App\Http\Controllers\CylinderImportController;
 use App\Http\Controllers\CylinderInspectionSeriesController;
@@ -511,7 +512,7 @@ Route::prefix('crm')->name('crm.')->middleware(['auth', 'staff.role', 'app.modul
     Route::post('/opportunities/{opportunity}/attach-offer', [CrmController::class, 'attachOffer'])->name('opportunities.attach-offer');
     Route::delete('/opportunities/{opportunity}', [CrmController::class, 'destroyOpportunity'])->name('opportunities.destroy');
     Route::post('/tasks', [CrmController::class, 'storeTask'])->name('tasks.store');
-    Route::post('/tasks/bulk-actions', \App\Http\Controllers\CrmTaskBulkController::class)->name('tasks.bulk-actions');
+    Route::post('/tasks/bulk-actions', CrmTaskBulkController::class)->name('tasks.bulk-actions');
     Route::put('/tasks/{task}', [CrmController::class, 'updateTask'])->name('tasks.update');
     Route::delete('/tasks/{task}', [CrmController::class, 'destroyTask'])->name('tasks.destroy');
     Route::patch('/tasks/{taskId}/restore', [CrmController::class, 'restoreTask'])->name('tasks.restore');

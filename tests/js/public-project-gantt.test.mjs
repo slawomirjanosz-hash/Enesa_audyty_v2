@@ -8,7 +8,7 @@ const render = view.slice(view.indexOf("function render(mode="), view.indexOf('\
 const colors = view.match(/const ProjectGanttColors=.*?;/)[0];
 
 test('missing chart library displays a useful message instead of an empty chart', () => {
-    const container = {};
+    const container = {querySelectorAll: () => []};
     vm.runInNewContext(`${colors}\n${render}\nrender();`, {
         window: {}, document: {getElementById: () => container},
     });
@@ -17,8 +17,9 @@ test('missing chart library displays a useful message instead of an empty chart'
 
 test('missing optional color script does not prevent drawing or switching chart views', () => {
     const draws = [];
-    const container = {};
-    vm.runInNewContext(`${colors}\n${render}\nrender();render('Month');render('Day');`, {
+    const container = {querySelectorAll: () => []};
+    const delays = readFileSync('public/js/project-gantt-delays.js', 'utf8');
+    vm.runInNewContext(`${delays}\nconst ProjectGanttDelays=window.ProjectGanttDelays;\n${colors}\n${render}\nrender();render('Month');render('Day');`, {
         window: {}, document: {getElementById: () => container},
         items: [{id: 'task-1', name: 'Task', start: '2026-10-06', end: '2026-10-07', progress: 20}],
         projectStartDate: '2026-09-24', projectEndDate: '2027-01-18',
