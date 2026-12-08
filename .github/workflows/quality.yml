@@ -39,6 +39,11 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      - name: Audit dependencies
+        run: |
+          composer audit --locked
+          npm audit --audit-level=low
+
       - name: Build frontend
         run: npm run build
 
@@ -59,8 +64,3 @@ jobs:
 
       - name: Test real PowerPoint conversion
         run: php artisan test --filter="real server converter"
-
-      - name: Audit dependencies
-        run: |
-          composer audit --locked
-          npm audit --audit-level=low

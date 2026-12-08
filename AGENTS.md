@@ -14,7 +14,7 @@ Every interactive data table must support ascending and descending sorting on al
 
 After requested application changes, run relevant tests, commit and push the scoped changes to GitHub, and verify the resulting Railway deployments. The user requests this by default unless they explicitly ask not to deploy. Pause and explain any material risk, failed checks, conflicting remote changes, or deployment blocker before proceeding. Never include unrelated local files or secrets. Distinguish a successful push from a verified deployment.
 
-Before each push, run the full PHP formatting check (`composer format:test`, not only changed files), static analysis (`composer analyse`), all JavaScript regression tests (`npm run test:js`) and relevant PHP tests. After pushing, verify that the GitHub Actions Quality workflow succeeds as well as Railway deployments. A successful Railway deployment alone does not mean the quality checks passed; report any remaining failure explicitly.
+Before each push, run the full PHP formatting check (`composer format:test`, not only changed files), static analysis (`composer analyse`), all JavaScript regression tests (`npm run test:js`), dependency audits (`composer audit --locked` and `npm audit --audit-level=low`) and relevant PHP tests. After pushing, verify that the GitHub Actions Quality workflow succeeds as well as Railway deployments. A successful Railway deployment alone does not mean the quality checks passed; report any remaining failure explicitly.
 
 # ISO source HTML convention
 
