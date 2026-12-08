@@ -41,7 +41,7 @@
         <div class="board-form-grid">
         <label>Osoba odpowiedzialna<select name="assigned_to"><option value="">Nieprzypisane</option>@foreach(collect([$boardOwner->manager])->filter()->merge($boardOwner->members)->unique('id')->filter(fn($u) => $u->is_active && !$u->hasAnyRole(['client_admin','client_user','superadmin'])) as $person)<option value="{{$person->id}}">{{$person->name}}</option>@endforeach</select></label>
         <label>Termin<input type="date" name="due_date"></label>
-        <label>Status<select name="status"><option value="todo">Do zrobienia</option><option value="in_progress">W trakcie</option><option value="done">Zrobione</option></select></label>
+        <label>Status<select name="status"><option value="todo">To Do</option><option value="in_progress">W trakcie</option><option value="done">Zrobione</option></select></label>
         </div>
         @include('partials.task-participant-picker', ['taskParticipantOptions' => \App\Http\Controllers\BoardCollaborationController::candidates(new \App\Models\BoardTask([$boardType === 'project' ? 'project_id' : 'audit_id' => $boardOwner->id]))])
         <p class="board-muted">Termin jest pobierany z etapu. Możesz go zmienić — przesunięcie etapu zachowa ustaloną różnicę dni.</p>

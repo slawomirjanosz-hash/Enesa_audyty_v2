@@ -61,7 +61,7 @@ class ProjectGanttExport implements FromArray, ShouldAutoSize, WithHeadings, Wit
 
     public function array(): array
     {
-        $statusLabels = ['todo' => 'Do zrobienia', 'in_progress' => 'W trakcie', 'done' => 'Wykonane'];
+        $statusLabels = ['todo' => 'To Do', 'in_progress' => 'W trakcie', 'done' => 'Wykonane'];
         $priorityLabels = ['low' => 'Niski', 'medium' => 'Średni', 'high' => 'Wysoki'];
 
         return $this->tasks->values()->map(function (Task $task, int $index) use ($statusLabels, $priorityLabels) {

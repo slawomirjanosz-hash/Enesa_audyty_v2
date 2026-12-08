@@ -647,7 +647,7 @@
             'title' => $task->title,
             'assigned' => $task->assignedUser?->name,
             'due_date' => $task->due_date?->format('d.m.Y'),
-            'status' => ['todo' => 'Do zrobienia', 'in_progress' => 'W trakcie', 'done' => 'Zrobione'][$task->status] ?? $task->status,
+            'status' => ['todo' => 'To Do', 'in_progress' => 'W trakcie', 'done' => 'Zrobione'][$task->status] ?? $task->status,
         ])->values(),
         'related_user_ids' => $opportunity->relatedUsers->pluck('id')->values(),
         'related_user_names' => $opportunity->relatedUsers->pluck('name')->values(),
@@ -1347,7 +1347,7 @@
                 <div style="font-size:12px;color:#999;padding:12px 0;">Brak zadań CRM powiązanych z tym klientem.</div>
             @else
                 @php
-                    $crmTaskStatuses = ['todo' => ['Do zrobienia', 'background:#F3F4F6;color:#4B5563;'], 'in_progress' => ['W trakcie', 'background:#DBEAFE;color:#1D4ED8;'], 'done' => ['Wykonane', 'background:#D1FAE5;color:#065F46;']];
+                    $crmTaskStatuses = ['todo' => ['To Do', 'background:#F3F4F6;color:#4B5563;'], 'in_progress' => ['W trakcie', 'background:#DBEAFE;color:#1D4ED8;'], 'done' => ['Wykonane', 'background:#D1FAE5;color:#065F46;']];
                     $crmTaskPriorities = ['low' => 'Niski', 'medium' => 'Średni', 'high' => 'Wysoki'];
                 @endphp
                 <table class="data-table">
@@ -1355,7 +1355,7 @@
                     <tbody>
                         @foreach($crmTasks as $task)
                             @php
-                                $taskOverdue = $task->due_date && $task->due_date->isPast() && $task->status !== 'done';
+                                $taskOverdue = $task->due_date && $task->due_date->isBefore(today()) && $task->status !== 'done';
                             @endphp
                             <tr>
                                 <td data-sort-value="{{ $task->title }}">
@@ -1374,7 +1374,7 @@
                                     @if($taskOverdue)<span title="Po terminie"> ⚠</span>@endif
                                 </td>
                                 <td style="font-size:12px;">{{ $crmTaskPriorities[$task->priority] ?? $task->priority }}</td>
-                                <td><span style="display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700;{{ $crmTaskStatuses[$task->status][1] ?? 'background:#F3F4F6;color:#4B5563;' }}">{{ $crmTaskStatuses[$task->status][0] ?? $task->status }}</span></td>
+                                <td><span style="display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700;{{ $taskOverdue ? 'background:#FEE2E2;color:#B91C1C;' : ($crmTaskStatuses[$task->status][1] ?? 'background:#F3F4F6;color:#4B5563;') }}">{{ $crmTaskStatuses[$task->status][0] ?? $task->status }}</span></td>
                                 <td>
                                     @if($task->offer)
                                         <a href="{{ route('offers.show', $task->offer) }}" style="font-size:11px;font-weight:700;color:#92400E;text-decoration:none;">{{ $task->offer->fullNumber() }}</a>
@@ -1962,7 +1962,7 @@
                 <div class="modal-field">
                     <label for="company-task-status">Status</label>
                     <select id="company-task-status" name="status">
-                        <option value="todo" {{ old('status', 'todo') === 'todo' ? 'selected' : '' }}>Do zrobienia</option>
+                        <option value="todo" {{ old('status', 'todo') === 'todo' ? 'selected' : '' }}>To Do</option>
                         <option value="in_progress" {{ old('status') === 'in_progress' ? 'selected' : '' }}>W trakcie</option>
                         <option value="done" {{ old('status') === 'done' ? 'selected' : '' }}>Wykonane</option>
                     </select>

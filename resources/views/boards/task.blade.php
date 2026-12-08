@@ -13,7 +13,7 @@
         @if($owner)<p class="board-muted">{{$owner->number}} · {{$owner->name ?? $owner->title}}</p>@endif
         <div class="board-card-meta">
             <span><strong>Termin:</strong> {{$entry->due_date?->format('d.m.Y') ?? 'Nie podano'}} {{substr((string)$entry->scheduled_time,0,5)}}</span>
-            <span><strong>Status:</strong> {{['todo'=>'Do zrobienia','in_progress'=>'W trakcie','done'=>'Zrobione'][$detail->status] ?? $detail->status}}</span>
+            <span><strong>Status:</strong> {{['todo'=>'To Do','in_progress'=>'W trakcie','done'=>'Zrobione'][$detail->status] ?? $detail->status}}</span>
         </div>
         @if($entry->description)<p class="board-description">{{$entry->description}}</p>@endif
         <div class="task-detail-people">

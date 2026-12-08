@@ -57,7 +57,7 @@
                 <div>
                     <label style="display:block;font-size:11px;font-weight:700;color:#555;margin-bottom:4px;font-family:'Manrope',sans-serif;">Status</label>
                     <select name="status" style="width:100%;background:#FAFAF6;border:1px solid #D0CCC0;border-radius:7px;padding:8px 10px;font-size:13px;font-family:'Lato',sans-serif;outline:none;">
-                        <option value="todo" @selected(old('status','todo') === 'todo')>Do zrobienia</option>
+                        <option value="todo" @selected(old('status','todo') === 'todo')>To Do</option>
                         <option value="in_progress" @selected(old('status','todo') === 'in_progress')>W toku</option>
                         <option value="done" @selected(old('status','todo') === 'done')>Zrobione</option>
                     </select>

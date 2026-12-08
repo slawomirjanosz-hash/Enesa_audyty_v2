@@ -184,7 +184,7 @@ test('staff with crm view permission sees shared CRM data created by another use
         ->assertSee('Wspólny klient CRM');
 });
 
-test('superadmin sees tasks assigned to other users in the team task table', function () {
+test('superadmin sees tasks assigned to other users in the team task table', function (string $status, int $days, string $badge, string $label) {
     $superadmin = User::factory()->create();
     $superadmin->assignRole(Role::findOrCreate('superadmin'));
     $admin = User::factory()->create();
@@ -194,19 +194,32 @@ test('superadmin sees tasks assigned to other users in the team task table', fun
         'title' => 'Zadanie admina widoczne dla superadmina',
         'assigned_to' => $admin->id,
         'created_by' => $superadmin->id,
-        'status' => 'todo',
+        'status' => $status,
         'priority' => 'medium',
-        'due_date' => now()->subDay(),
+        'due_date' => today()->subDays($days),
     ]);
 
+    Task::create([
+        'title' => 'Moje zadanie',
+        'assigned_to' => $superadmin->id,
+        'created_by' => $superadmin->id,
+        'status' => $status,
+        'priority' => 'medium',
+        'due_date' => today()->subDays($days),
+    ]);
     $this->actingAs($superadmin)->get(route('crm.index', ['tab' => 'tasks']))
         ->assertOk()
         ->assertSee('Zadania zespołu')
         ->assertSee('Zadanie admina widoczne dla superadmina')
-        ->assertSee('<span class="badge badge-red">Do zrobienia</span>', false)
+        ->assertSee('<span class="badge '.$badge.'">'.$label.'</span>', false)
         ->assertDontSee('Wszystkie szanse')
         ->assertDontSee('Brak szans w tym etapie');
-});
+})->with([
+    ['todo', 1, 'badge-red', 'To Do'],
+    ['in_progress', 1, 'badge-red', 'W toku'],
+    ['in_progress', 0, 'badge-blue', 'W toku'],
+    ['done', 1, 'badge-green', 'Zrobione'],
+]);
 
 test('crm does not show or manage tasks belonging to projects', function () {
     $admin = User::factory()->create();

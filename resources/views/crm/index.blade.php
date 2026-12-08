@@ -126,7 +126,7 @@
         'low'    => ['label'=>'Niski',   'class'=>'badge-gray'],
     ];
     $statusMeta = [
-        'todo'        => ['label'=>'Do zrobienia', 'class'=>'badge-gray'],
+        'todo'        => ['label'=>'To Do', 'class'=>'badge-gray'],
         'in_progress' => ['label'=>'W toku',       'class'=>'badge-blue'],
         'done'        => ['label'=>'Zrobione',     'class'=>'badge-green'],
     ];
@@ -570,7 +570,7 @@
         <tbody id="my-tasks-tbody">
             @forelse($myTasks as $task)
             @php
-                $overdue = $task->due_date && $task->due_date->isBefore(today()) && $task->status === 'todo';
+                $overdue = $task->due_date && $task->due_date->isBefore(today()) && $task->status !== 'done';
             @endphp
             <tr data-search-extra="{{ $task->description }}">@include('crm.task-selection')
                 <td style="font-weight:600;">{{ $task->title }}</td>
@@ -640,7 +640,7 @@
         </thead>
         <tbody id="team-tasks-tbody">
             @forelse($otherTasks as $task)
-            @php $overdue = $task->due_date && $task->due_date->isBefore(today()) && $task->status === 'todo'; @endphp
+            @php $overdue = $task->due_date && $task->due_date->isBefore(today()) && $task->status !== 'done'; @endphp
             <tr data-search-extra="{{ $task->description }}">@include('crm.task-selection')
                 <td style="font-weight:600;">{{ $task->title }}</td>
                 <td style="color:#888;font-size:12px;">{{ $task->company?->name ?? '—' }}</td>
@@ -1100,7 +1100,7 @@
                 <div>
                     <label style="display:block;font-size:11px;font-weight:700;color:#555;margin-bottom:4px;font-family:'Manrope',sans-serif;">Status</label>
                     <select name="status" id="edit-task-status" style="width:100%;background:#FAFAF6;border:1px solid #D0CCC0;border-radius:7px;padding:8px 10px;font-size:13px;font-family:'Lato',sans-serif;outline:none;">
-                        <option value="todo">Do zrobienia</option>
+                        <option value="todo">To Do</option>
                         <option value="in_progress">W toku</option>
                         <option value="done">Zrobione</option>
                     </select>

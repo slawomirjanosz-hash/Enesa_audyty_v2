@@ -40,6 +40,7 @@
     .calendar-events { display:flex;flex-direction:column;gap:5px;max-height:112px;overflow-y:auto;scrollbar-width:thin; }
     .calendar-event { display:block;padding:6px 7px;border-radius:6px;border-left:3px solid #64748B;background:#F5F7F6;color:#25342c;text-decoration:none;line-height:1.25; }
     .calendar-event:hover { filter:brightness(.97); }
+    .calendar-event.overdue { border-left-color:#B91C1C!important;background:#FEF2F2!important;color:#B91C1C; }
     .calendar-event.priority-high { border-left-color:#DC2626;background:#FEF2F2; }
     .calendar-event.priority-medium { border-left-color:#D97706;background:#FFF8E8; }
     .calendar-event.priority-low { border-left-color:#2563EB;background:#EFF6FF; }
@@ -68,7 +69,7 @@
     $nextMonth = $month->addMonth()->format('Y-m');
     $calendarFilterQuery = ['show_projects' => (int)$showProjects, 'project_scope' => $projectScope, 'project_ids' => $selectedProjectIds, 'show_leaves' => (int)$showLeaves, 'show_sick_leave' => (int)$showSickLeave];
     $queryBase = $calendarFilterQuery + ['scope' => $scope] + ($selectedUserIds ? ['user_ids' => $selectedUserIds] : []) + ($showUnassigned ? ['unassigned' => 1] : []);
-    $statusLabels = ['todo' => 'Do zrobienia', 'in_progress' => 'W trakcie', 'done' => 'Wykonane'];
+    $statusLabels = ['todo' => 'To Do', 'in_progress' => 'W trakcie', 'done' => 'Wykonane'];
 @endphp
 
 <div class="calendar-header">
@@ -148,7 +149,7 @@
                                 $canOpenEntry = $entry->assigned_to === auth()->id() || auth()->user()->can('board.team.view');
                                 $entryQuery = ['q' => $entry->title] + ($entry->assigned_to !== auth()->id() ? ['users' => [$entry->assigned_to]] : []);
                             @endphp
-                            <a @if($canOpenEntry) href="{{ route('board.mine', $entryQuery) }}#board-task-{{ $entry->id }}" @endif class="calendar-event {{ $entry->calendar_kind === 'meeting' ? 'meeting' : 'priority-low' }} {{ $entry->status === 'done' ? 'done' : '' }}" title="{{ $entry->title }} · {{ $entry->assignee?->name }} · {{ $statusLabels[$entry->status] }}">
+                            <a @if($canOpenEntry) href="{{ route('board.mine', $entryQuery) }}#board-task-{{ $entry->id }}" @endif class="calendar-event {{ $entry->calendar_kind === 'meeting' ? 'meeting' : 'priority-low' }} {{ $entry->status === 'done' ? 'done' : ($entry->due_date?->isBefore(today()) ? 'overdue' : '') }}" title="{{ $entry->title }} · {{ $entry->assignee?->name }} · {{ $statusLabels[$entry->status] }}">
                                 <span class="calendar-event-title">{{ substr($entry->scheduled_time ?? '', 0, 5) }} · {{ $entry->title }}</span>
                                 <span class="calendar-event-meta">{{ $entry->calendar_kind === 'meeting' ? 'Spotkanie' : 'Zadanie własne' }} · {{ $entry->assignee?->name }}</span>
                             </a>
@@ -160,7 +161,7 @@
                                 $context = $task->project?->name ?? $task->company?->name ?? 'Bez firmy';
                                 $taskPeople = collect([$task->assignedUser])->merge($task->participants)->filter()->unique('id')->pluck('name')->implode(', ');
                             @endphp
-                            <a href="{{ $taskUrl }}" class="calendar-event priority-{{ $task->priority }} {{ $task->status === 'done' ? 'done' : '' }}" title="{{ $task->title }} · {{ $taskPeople ?: 'Nieprzypisane' }} · {{ $statusLabels[$task->status] ?? $task->status }}">
+                            <a href="{{ $taskUrl }}" class="calendar-event priority-{{ $task->priority }} {{ $task->status === 'done' ? 'done' : ($task->due_date?->isBefore(today()) ? 'overdue' : '') }}" title="{{ $task->title }} · {{ $taskPeople ?: 'Nieprzypisane' }} · {{ $statusLabels[$task->status] ?? $task->status }}">
                                 <span class="calendar-event-title">{{ $task->scheduled_time ? substr($task->scheduled_time, 0, 5).' · ' : '' }}{{ $task->is_milestone ? '◆ ' : '' }}{{ $task->title }}</span>
                                 <span class="calendar-event-meta">{{ $taskPeople ?: 'Nieprzypisane' }} · {{ $context }}</span>
                             </a>
@@ -210,7 +211,7 @@
             <label>Szansa CRM<select name="crm_opportunity_id"><option value="">— bez powiązania —</option>@foreach($taskOpportunities as $opportunity)<option value="{{ $opportunity->id }}" data-company-id="{{ $opportunity->company_id }}" @selected((string)old('crm_opportunity_id')===(string)$opportunity->id)>{{ $opportunity->title }}</option>@endforeach</select></label>
             <div class="board-form-grid">
                 <label>Priorytet<select name="priority">@foreach(['low'=>'Niski','medium'=>'Średni','high'=>'Wysoki'] as $value=>$label)<option value="{{ $value }}" @selected(old('priority','medium')===$value)>{{ $label }}</option>@endforeach</select></label>
-                <label>Status<select name="status">@foreach(['todo'=>'Do zrobienia','in_progress'=>'W trakcie','done'=>'Zrobione'] as $value=>$label)<option value="{{ $value }}" @selected(old('status','todo')===$value)>{{ $label }}</option>@endforeach</select></label>
+                <label>Status<select name="status">@foreach(['todo'=>'To Do','in_progress'=>'W trakcie','done'=>'Zrobione'] as $value=>$label)<option value="{{ $value }}" @selected(old('status','todo')===$value)>{{ $label }}</option>@endforeach</select></label>
             </div>
         </div>
         @endif

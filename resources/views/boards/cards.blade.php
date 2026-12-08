@@ -13,7 +13,7 @@
     <header class="board-toolbar"><div><h2>{{$archivedBoard ? 'Zarchiwizowane zadania' : 'Zadania'}}</h2><p class="board-muted">Szary: do zrobienia · Pomarańczowy: w trakcie · Zielony: gotowe · Czerwony: po terminie</p></div>@if(($boardManage ?? false) && !$archivedBoard)<button type="button" class="board-primary" data-board-new>+ Dodaj zadanie</button>@endif</header>
     <p data-board-message role="alert" hidden></p>
     <div class="board-columns">
-    @foreach(['todo'=>'Do zrobienia','in_progress'=>'W trakcie','done'=>'Zrobione'] as $status=>$label)
+    @foreach(['todo'=>'To Do','in_progress'=>'W trakcie','done'=>'Zrobione'] as $status=>$label)
     <section class="board-column" data-column="{{$status}}" aria-label="{{$label}}"><h3>{{$label}} <span data-count>{{$cards->where('status',$status)->count()+$leaveTaskRows->where('status',$status)->count()}}</span></h3><div data-card-list>
     @foreach($leaveTaskRows->where('status',$status) as $approvalTask)
         @include('boards.leave-approval-tasks')
@@ -47,7 +47,7 @@
         <small class="board-overdue" @if($card->color()!=='red') hidden @endif>Po terminie</small>
         <div class="board-card-actions">
         @if($canStatus && count(app(\App\Services\TaskCompletionService::class)->people($crmTask ?? $card)) > 1)<small class="board-muted">Wybierz „Zrobione”, aby potwierdzić własne wykonanie.</small>@endif
-        @if($canStatus)<label class="board-status-label">Status<select data-card-status aria-label="Status: {{$card->title}}">@foreach(['todo'=>'Do zrobienia','in_progress'=>'W trakcie','done'=>'Zrobione'] as $value=>$text)<option value="{{$value}}" @selected($card->status===$value)>{{$text}}</option>@endforeach</select></label>@else<span class="board-muted">{{$label}}</span>@endif
+        @if($canStatus)<label class="board-status-label">Status<select data-card-status aria-label="Status: {{$card->title}}">@foreach(['todo'=>'To Do','in_progress'=>'W trakcie','done'=>'Zrobione'] as $value=>$text)<option value="{{$value}}" @selected($card->status===$value)>{{$text}}</option>@endforeach</select></label>@else<span class="board-muted">{{$label}}</span>@endif
         @if($canEditCard && !$card->source_stage_id)<button type="button" data-board-edit data-values="{{json_encode($card->only(['id','revision','title','description','stage_task_id','assigned_to','status'])+['due_date'=>$card->due_date?->format('Y-m-d')])}}" data-update-url="{{route('board.update',$card)}}">Edytuj</button>@endif
         </div>
         @if($archivedBoard)<p class="board-muted">Zarchiwizowano: {{$card->deleted_at?->format('d.m.Y H:i')}}</p>@endif

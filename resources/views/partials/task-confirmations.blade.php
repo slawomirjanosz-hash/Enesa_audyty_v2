@@ -18,7 +18,7 @@
 @forelse($confirmationPeople as $person)
     @php
         $personDone = isset($confirmations[$person->id]) || ($confirmationPeople->count() === 1 && $completionTask->status === 'done');
-        $personStatus = $personDone ? 'Zrobione' : ($completionTask->status === 'todo' ? 'Do zrobienia' : 'W trakcie');
+        $personStatus = $personDone ? 'Zrobione' : ($completionTask->status === 'todo' ? 'To Do' : 'W trakcie');
     @endphp
     <span style="display:flex;align-items:baseline;gap:7px;" data-task-person="{{ $person->id }}" data-completion="{{ $personDone ? 'done' : 'pending' }}">
         @if($confirmationPeople->count() > 1)

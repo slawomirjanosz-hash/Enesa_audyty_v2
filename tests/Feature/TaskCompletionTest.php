@@ -56,7 +56,7 @@ test('a sole executor has a green completion indicator without individual confir
     expect($html)->toContain('data-task-person="'.$admin->id.'" data-completion="done"', '#15803d', '— Zrobione');
     $task->status = 'todo';
     $html = view('partials.task-confirmations', ['completionTask' => $task])->render();
-    expect($html)->toContain('data-completion="pending"', '#d97706', '— Do zrobienia')->not->toContain('— Zrobione');
+    expect($html)->toContain('data-completion="pending"', '#d97706', '— To Do')->not->toContain('— Zrobione');
 });
 
 test('each executor confirms independently before completion and archiving across all modules', function (string $kind) {
