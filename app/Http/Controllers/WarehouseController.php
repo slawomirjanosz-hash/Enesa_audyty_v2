@@ -25,7 +25,7 @@ class WarehouseController extends Controller
 {
     private function itemsQuery(Request $request): Builder
     {
-        $data = $request->validate(['q' => ['nullable', 'string', 'max:200'], 'category' => ['nullable', 'string', 'max:100']]);
+        $data = $request->validate(['q' => ['nullable', 'string', 'max:200'], 'category' => ['nullable', 'string', 'max:120']]);
         $query = WarehouseItem::query()->where('is_active', ! $request->boolean('archived'));
         if ($term = trim($data['q'] ?? '')) {
             $query->where(fn ($q) => $q->where('sku', 'like', "%$term%")->orWhere('name', 'like', "%$term%")->orWhere('location', 'like', "%$term%"));
@@ -82,9 +82,9 @@ class WarehouseController extends Controller
 
         return $request->validate([
             'sku' => ['required', 'string', 'max:80', Rule::unique('warehouse_items')->ignore($item?->id)],
-            'name' => ['required', 'string', 'max:200'], 'category' => ['nullable', 'string', 'max:100'],
-            'location' => ['nullable', 'string', 'max:100'], 'unit' => ['required', 'string', Rule::in(['szt.', 'kpl.', 'm', 'm²', 'm³', 'kg', 'l', 'opak.'])],
-            'description' => ['nullable', 'string', 'max:5000'], 'minimum_stock' => ['required', 'numeric', 'min:0', 'max:1000000', 'decimal:0,3'],
+            'name' => ['required', 'string', 'max:255'], 'category' => ['nullable', 'string', 'max:120'],
+            'location' => ['nullable', 'string', 'max:100'], 'unit' => ['required', 'string', 'max:30'],
+            'description' => ['nullable', 'string'], 'minimum_stock' => ['required', 'numeric', 'min:0', 'max:1000000', 'decimal:0,3'],
         ]);
     }
 
