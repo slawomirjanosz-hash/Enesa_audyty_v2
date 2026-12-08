@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Audit;
 use App\Models\Project;
 use App\Models\Task;
 use Illuminate\Support\Facades\DB;
@@ -12,16 +13,26 @@ class ProjectScheduleDelayService
 
     public function syncProject(int $projectId): void
     {
+        $this->syncOwner(Project::class, $projectId, 'project_id');
+    }
+
+    public function syncAudit(int $auditId): void
+    {
+        $this->syncOwner(Audit::class, $auditId, 'audit_id');
+    }
+
+    private function syncOwner(string $model, int $projectId, string $column): void
+    {
         if (self::$running) {
             return;
         }
         self::$running = true;
         try {
-            DB::transaction(function () use ($projectId) {
-                if (! Project::whereKey($projectId)->lockForUpdate()->first()) {
+            DB::transaction(function () use ($model, $projectId, $column) {
+                if (! $model::whereKey($projectId)->lockForUpdate()->first()) {
                     return;
                 }
-                $tasks = Task::where('project_id', $projectId)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+                $tasks = Task::where($column, $projectId)->whereNull($column === 'audit_id' ? 'project_id' : 'audit_id')->orderBy('id')->lockForUpdate()->get()->keyBy('id');
                 $visited = [];
                 $visiting = [];
                 $sync = function (Task $task) use (&$sync, &$visited, &$visiting, $tasks): bool {
@@ -65,6 +76,11 @@ class ProjectScheduleDelayService
 
     public function syncAll(): void
     {
+        Audit::whereHas('tasks', fn ($q) => $q->whereNotNull('depends_on_task_id'))->select('id')->chunkById(100, function ($audits) {
+            foreach ($audits as $audit) {
+                $this->syncAudit($audit->id);
+            }
+        });
         Project::whereHas('tasks', fn ($q) => $q->whereNotNull('depends_on_task_id'))->select('id')->chunkById(100, function ($projects) {
             foreach ($projects as $project) {
                 $this->syncProject($project->id);

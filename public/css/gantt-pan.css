@@ -1,0 +1,1 @@
+.gantt-pan-surface{overflow:auto!important;max-height:70vh;cursor:grab;overscroll-behavior:contain}.gantt-pan-surface .gantt-container{overflow:visible!important}.gantt-pan-surface .bar-wrapper{cursor:pointer}.gantt-pan-surface.gantt-panning,.gantt-pan-surface.gantt-panning *{cursor:grabbing!important;user-select:none!important}

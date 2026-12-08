@@ -23,6 +23,8 @@ class ProjectGanttExport implements FromArray, ShouldAutoSize, WithHeadings, Wit
     {
         if ($project instanceof Project) {
             app(ProjectScheduleDelayService::class)->syncProject($project->id);
+        } else {
+            app(ProjectScheduleDelayService::class)->syncAudit($project->id);
         }
         $this->tasks = $project->tasks()
             ->with(['assignedUser', 'dependency'])

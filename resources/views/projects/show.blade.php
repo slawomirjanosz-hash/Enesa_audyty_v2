@@ -93,7 +93,7 @@
     .requirement-summary-kpi{cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s}.requirement-summary-kpi:hover,.requirement-summary-kpi:focus{outline:0;border-color:var(--green);box-shadow:0 4px 14px rgba(26,77,58,.14);transform:translateY(-1px)}.requirement-summary-kpi.active{background:#edf5ef;border-color:var(--green);box-shadow:0 0 0 2px rgba(26,77,58,.12)}.requirement-filter-state{display:flex;align-items:center;gap:8px;margin:-3px 0 10px;padding:8px 10px;border-radius:8px;background:#edf5ef;color:#285740;font-size:11px;font-weight:700}.requirement-filter-state button{margin-left:auto;border:0;background:none;color:#285740;font:inherit;text-decoration:underline;cursor:pointer}
 .frappe-gantt-wrap .bar-wrapper.progress-0-10 .bar{fill:#8b5cf6}.frappe-gantt-wrap .bar-wrapper.progress-0-10 .bar-progress{fill:#6d28d9}.frappe-gantt-wrap .bar-wrapper.progress-11-25 .bar{fill:#facc15}.frappe-gantt-wrap .bar-wrapper.progress-11-25 .bar-progress{fill:#eab308}.frappe-gantt-wrap .bar-wrapper.progress-26-50 .bar{fill:#fb923c}.frappe-gantt-wrap .bar-wrapper.progress-26-50 .bar-progress{fill:#ea580c}.frappe-gantt-wrap .bar-wrapper.progress-51-75 .bar{fill:#1d4ed8}.frappe-gantt-wrap .bar-wrapper.progress-51-75 .bar-progress{fill:#1e3a8a}.frappe-gantt-wrap .bar-wrapper.progress-76-99 .bar{fill:#60a5fa}.frappe-gantt-wrap .bar-wrapper.progress-76-99 .bar-progress{fill:#3b82f6}.frappe-gantt-wrap .bar-wrapper.progress-100 .bar{fill:#22c55e}.frappe-gantt-wrap .bar-wrapper.progress-100 .bar-progress{fill:#15803d}
 .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2>.field{min-width:0}.grid2>.field input,.grid2>.field select,.grid2>.field textarea{box-sizing:border-box;max-width:100%;width:100%}#gantt-task-modal .project-modal-box{width:min(820px,calc(100vw - 32px));overflow-x:hidden;overflow-y:auto}@media(max-width:850px){.grid2{grid-template-columns:1fr}}
-.gantt-progress-legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px;padding:8px 10px;border-radius:8px;background:#f7f8f5;color:#59675f;font-size:10px;font-weight:700}.gantt-progress-legend strong{color:#34433a}.gantt-progress-legend i{display:inline-block;width:12px;height:8px;border-radius:3px;margin-right:4px}
+
 .document-sort-button{display:inline-flex;align-items:center;gap:4px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-transform:inherit;text-align:left;cursor:pointer}.document-sort-button:after{content:'↕';font-size:12px;color:#a0a7a2}.document-sort-button[data-direction="asc"]:after{content:'↑';color:var(--green)}.document-sort-button[data-direction="desc"]:after{content:'↓';color:var(--green)}
 </style>
 
@@ -196,8 +196,8 @@
             <button type="button" class="tool-btn" id="gantt-today"><i class="ti ti-calendar-event"></i> Dzisiaj</button>
             <span class="legend" style="margin:0 0 0 auto"><span><i class="dot" style="background:#7C3AED"></i>Zadania</span><span><i class="dot" style="background:#f59e0b;transform:rotate(45deg);border-radius:1px"></i>Kamienie milowe</span><span>Linie: dziś i koniec projektu {{ $project->end_date?->format('d.m.Y') ?? '—' }}</span></span>
         </div>
-        <div class="gantt-progress-legend"><strong>Kolor według postępu:</strong><span><i style="background:#8b5cf6"></i>0–10%</span><span><i style="background:#facc15"></i>11–25%</span><span><i style="background:#fb923c"></i>26–50%</span><span><i style="background:#1d4ed8"></i>51–75%</span><span><i style="background:#60a5fa"></i>76–99%</span><span><i style="background:#22c55e"></i>100%</span><span><i style="background:#ef4444"></i>Przekroczenie terminu</span></div>
-        @if($canManageSchedule)<div class="gantt-help"><strong>Obsługa:</strong> przeciągnij pasek w pionie, aby zmienić kolejność, lub w poziomie, aby przesunąć termin; przeciągnij jego krawędź, aby zmienić czas trwania; przeciągnij uchwyt postępu, aby zapisać procent wykonania.</div>@endif
+        @include('partials.schedule-legend')
+        @if($canManageSchedule)<div class="gantt-help"><strong>Obsługa:</strong> złap puste pole, aby przesunąć widok w dowolnym kierunku; przeciągnij pasek w pionie, aby zmienić kolejność, lub w poziomie, aby przesunąć termin; przeciągnij jego krawędź, aby zmienić czas trwania; przeciągnij uchwyt postępu, aby zapisać procent wykonania.</div>@endif
         <div id="project-frappe-gantt" class="frappe-gantt-wrap"></div>
     </div>
     <div class="card"><h2>Lista zadań i kamieni milowych <small style="font-weight:500;color:#78827b">(kolejność jak na Gantcie)</small></h2><div id="gantt-task-list"></div></div>
@@ -628,6 +628,7 @@
 @if($errors->ganttImport->any())<script>document.addEventListener('DOMContentLoaded',()=>document.getElementById('gantt-import-modal')?.classList.add('open'));</script>@endif
 @endif
 
+@include('partials.gantt-pan')
 <script src="https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.0/dist/frappe-gantt.min.js"></script>
 <script src="{{asset('js/project-gantt-colors.js')}}?v=1"></script>
 <script src="{{asset('js/project-gantt-delays.js')}}?v=1"></script>
@@ -685,7 +686,6 @@ const projectRequirementItems = @json($requirementItems);
 const canViewMaterialPrices = @json($canViewMaterialPrices);
 const canViewServicePrices = @json($canViewServicePrices);
 let projectGantt = null;
-let projectGanttScrollLeft = null;
 let projectCashflowChart = null;
 let projectCashflowOverview = null;
 let projectGanttMode = 'Week';
@@ -879,25 +879,7 @@ async function saveGanttChange(task, start, end, progress) {
     }
 }
 
-function captureProjectGanttScroll() {
-    const container = document.getElementById('project-frappe-gantt');
-    if (container?.clientWidth && container.querySelector('svg.gantt')) projectGanttScrollLeft = container.scrollLeft;
-}
-function restoreProjectGanttScroll() {
-    const container = document.getElementById('project-frappe-gantt');
-    if (!container?.clientWidth || !container.querySelector('svg.gantt')) return;
-    if (projectGanttScrollLeft === null) {
-        const starts = [...container.querySelectorAll('.bar-wrapper.task-row .bar, .bar-wrapper.milestone-row .bar')]
-            .map(bar => Number(bar.getAttribute('x'))).filter(Number.isFinite);
-        if (!starts.length) return;
-        projectGanttScrollLeft = Math.max(0, Math.min(...starts) - 16);
-    }
-    // The outer wrapper is the actual scroll area; the library's inner one is overflow:visible.
-    const inner = container.querySelector('.gantt-container');
-    if (inner) inner.scrollLeft = 0;
-    container.scrollLeft = projectGanttScrollLeft;
-    projectGanttScrollLeft = container.scrollLeft;
-}
+@include('partials.schedule-scroll')
 function renderProjectGantt() {
     const container = document.getElementById('project-frappe-gantt');
     if (!container) return;
@@ -1074,33 +1056,7 @@ function ganttTaskTiming(task) {
     if (days < 0) return {status:'overdue',label:task.is_milestone?'Etap po terminie':'Po terminie',days,daysLabel:String(days)};
     return {status:'active',label:task.is_milestone?'Etap w terminie':'W realizacji',days,daysLabel:'+' + days};
 }
-function renderGanttTaskList() {
-    const container = document.getElementById('gantt-task-list');
-    if (!container) return;
-    if (!projectTimelineItems.length) {container.innerHTML='<div class="empty">Brak zadań w harmonogramie.</div>';return;}
-    const currency = new Intl.NumberFormat('pl-PL', {style:'currency',currency:'PLN'});
-    const cents = task => task.schedule_cost == null ? null : Math.round(Number(task.schedule_cost)*100);
-    const total = projectTimelineItems.reduce((sum,task) => sum + (cents(task) ?? 0),0);
-    const rows = projectTimelineItems.map((task,index) => {
-        const timing=ganttTaskTiming(task), dependency=task.dependencies ? projectTimelineItems.find(item=>item.id===task.dependencies)?.name || '—' : '—';
-        const actions=projectCanEdit ? '<div class="mini-actions"><button class="mini-btn edit list-edit" data-index="'+index+'" title="Edytuj">✎</button><button class="mini-btn delete list-delete" data-index="'+index+'" title="Usuń">×</button><button class="mini-btn move list-up" data-index="'+index+'" title="Przesuń wyżej" '+(index===0?'disabled':'')+'>↑</button><button class="mini-btn move list-down" data-index="'+index+'" title="Przesuń niżej" '+(index===projectTimelineItems.length-1?'disabled':'')+'>↓</button></div>' : '';
-        const slider=projectCanEdit ? '<div class="progress-wrap"><input class="list-progress" data-index="'+index+'" type="range" min="0" max="100" value="'+task.progress+'"><strong>'+task.progress+'%</strong></div>' : task.progress+'%';
-        const checkbox=projectCanEdit ? '<td class="gantt-select-cell"><input class="gantt-task-check" type="checkbox" value="'+task.db_id+'" aria-label="Zaznacz zadanie '+escapeProjectHtml(task.name)+'"></td>' : '';
-        const milestoneBadge=task.is_milestone?'<span class="milestone-badge">◆ Kamień milowy</span>':'';
-        return '<tr class="'+(timing.status==='done'?'done-row':timing.status==='overdue'?'overdue-row':'')+'">'+checkbox+'<td><strong>'+escapeProjectHtml(task.name)+'</strong>'+milestoneBadge+'<br><small>Zależne od: '+escapeProjectHtml(dependency)+'</small></td><td>'+escapeProjectHtml(task.assignee||'—')+'</td><td>'+escapeProjectHtml((task.participant_names||[]).join(', ')||'—')+'</td><td data-sort-value="'+(cents(task) ?? '')+'">'+(cents(task) == null?'—':currency.format(cents(task)/100))+'</td><td title="'+escapeProjectHtml(task.description||'')+'">'+escapeProjectHtml(task.description ? (task.description.length>55?task.description.slice(0,55)+'…':task.description) : '—')+'</td><td>'+localDate(task.end)+'</td><td>'+slider+'</td><td><span class="task-status '+timing.status+'">'+timing.label+'</span></td><td><span class="days-value '+(timing.days<0?'late':'ok')+'">'+timing.daysLabel+'</span></td><td>'+actions+'</td></tr>';
-    }).join('');
-    const bulkToolbar=projectCanEdit ? '<div class="gantt-bulk-toolbar"><span class="gantt-bulk-count">Nie zaznaczono zadań</span><button type="button" class="gantt-bulk-delete" disabled><i class="ti ti-trash"></i> Usuń zaznaczone</button></div>' : '';
-    const selectAllHeader=projectCanEdit ? '<th class="gantt-select-cell"><input class="gantt-check-all" type="checkbox" aria-label="Zaznacz wszystkie zadania" title="Zaznacz wszystkie"></th>' : '';
-    container.innerHTML=bulkToolbar+'<div style="overflow-x:auto"><table class="gantt-list-table"><thead><tr>'+selectAllHeader+'<th>Zadanie</th><th>Osoba odpowiedzialna</th><th>Osoby zaangażowane</th><th>Koszt</th><th>Opis</th><th>Termin</th><th>Wykonanie</th><th>Status</th><th>Dni</th><th style="text-align:right">Akcje</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th scope="row" colspan="'+(projectCanEdit?4:3)+'">Suma kosztów</th><td><strong>'+currency.format(total/100)+'</strong></td><td colspan="6"></td></tr></tfoot></table></div>';
-    container.querySelector('.gantt-check-all')?.addEventListener('change',event=>{container.querySelectorAll('.gantt-task-check').forEach(checkbox=>checkbox.checked=event.target.checked);updateGanttBulkControls();});
-    container.querySelectorAll('.gantt-task-check').forEach(checkbox=>checkbox.addEventListener('change',updateGanttBulkControls));
-    container.querySelector('.gantt-bulk-delete')?.addEventListener('click',deleteSelectedGanttTasks);
-    container.querySelectorAll('.list-edit').forEach(button=>button.addEventListener('click',()=>openGanttTaskModal(projectTimelineItems[Number(button.dataset.index)].id)));
-    container.querySelectorAll('.list-delete').forEach(button=>button.addEventListener('click',()=>deleteGanttTask(Number(button.dataset.index))));
-    container.querySelectorAll('.list-up').forEach(button=>button.addEventListener('click',()=>moveGanttTask(Number(button.dataset.index),-1)));
-    container.querySelectorAll('.list-down').forEach(button=>button.addEventListener('click',()=>moveGanttTask(Number(button.dataset.index),1)));
-    container.querySelectorAll('.list-progress').forEach(slider=>slider.addEventListener('change',()=>{const task=projectTimelineItems[Number(slider.dataset.index)];saveGanttChange(task,task.start,task.end,Number(slider.value)).then(()=>renderGanttTaskList()).catch(error=>alert(error.message));}));
-}
+@include('partials.schedule-task-table', ['scheduleCostsVisible'=>true,'scheduleTaskPrefix'=>'project'])
 function selectedGanttTaskIds() {
     return Array.from(document.querySelectorAll('#gantt-task-list .gantt-task-check:checked')).map(checkbox=>Number(checkbox.value));
 }

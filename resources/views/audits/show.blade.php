@@ -45,7 +45,7 @@
     <div class="card"><h2>Interaktywny wykres Gantta</h2>
         <p>Zadania bez pełnych dat są widoczne w tabeli poniżej. Aby pokazać je na wykresie, uzupełnij datę rozpoczęcia i zakończenia. Postęp można zmienić również bez uzupełniania dat.</p>
         <div class="gantt-toolbar">
-            @if($canManageSchedule)<button type="button" class="tool-btn primary" id="gantt-add-task"><i class="ti ti-plus"></i> Dodaj zadanie</button><button type="button" class="tool-btn" id="gantt-add-milestone"><i class="ti ti-diamond"></i> Dodaj kamień milowy</button>@endif
+            @if($canManageSchedule)<button type="button" class="tool-btn primary" id="gantt-add-task"><i class="ti ti-plus"></i> Dodaj etap</button><button type="button" class="tool-btn" id="gantt-add-milestone"><i class="ti ti-diamond"></i> Dodaj kamień milowy</button>@endif
             <a class="tool-btn" style="text-decoration:none" href="{{$clientView?route('client.audits.gantt.export',$audit):route('audits.gantt.export',$audit)}}"><i class="ti ti-file-spreadsheet"></i> Eksport Excel</a>
             @if($canManageSchedule)<button type="button" class="tool-btn" onclick="document.getElementById('gantt-import-modal').classList.add('open')"><i class="ti ti-file-upload"></i> Import Excel</button>@endif
             @if(!$clientView && $canManageSchedule)
@@ -58,7 +58,8 @@
             <button type="button" class="tool-btn" id="gantt-today"><i class="ti ti-calendar-event"></i> Dzisiaj</button>
             <span class="legend" style="margin:0 0 0 auto"><span><i class="dot" style="background:#7C3AED"></i>Zadania</span><span><i class="dot" style="background:#f59e0b;transform:rotate(45deg);border-radius:1px"></i>Kamienie milowe</span><span>Linie: dziś i koniec projektu {{ $audit->end_date?->format('d.m.Y') ?? '—' }}</span></span>
         </div>
-        @if($canManageSchedule)<div class="gantt-help"><strong>Obsługa:</strong> przeciągnij pasek, aby przesunąć termin; przeciągnij jego krawędź, aby zmienić czas trwania; przeciągnij uchwyt postępu, aby zapisać procent wykonania.</div>@endif
+        @include('partials.schedule-legend')
+        @if($canManageSchedule)<div class="gantt-help"><strong>Obsługa:</strong> złap puste pole, aby przesunąć widok w dowolnym kierunku; przeciągnij pasek w pionie, aby zmienić kolejność, lub w poziomie, aby przesunąć termin; przeciągnij jego krawędź, aby zmienić czas trwania; przeciągnij uchwyt postępu, aby zapisać procent wykonania.</div>@endif
         <div id="project-frappe-gantt" class="frappe-gantt-wrap"></div>
     </div>
     <div class="card"><h2>Lista zadań i kamieni milowych <small style="font-weight:500;color:#78827b">(kolejność jak na Gantcie)</small></h2><div id="gantt-task-list"></div></div>
@@ -82,7 +83,7 @@
 @if($canManageSchedule)
 <div id="gantt-task-modal" class="project-modal" onclick="if(event.target===this)closeGanttTaskModal()">
     <div class="project-modal-box">
-        <div class="modal-head"><h2 id="gantt-modal-title">Dodaj zadanie</h2><button type="button" class="modal-close" onclick="closeGanttTaskModal()">×</button></div>
+        <div class="modal-head"><h2 id="gantt-modal-title">Dodaj etap</h2><button type="button" class="modal-close" onclick="closeGanttTaskModal()">×</button></div>
         <form id="gantt-task-form">
             @include('partials.google-calendar-assignment', ['googleAssigneeSelector' => '#gantt-task-assignee'])
             <input type="hidden" id="gantt-task-id">
@@ -95,11 +96,13 @@
                 <div class="field full milestone-note field-hidden" id="gantt-milestone-note">Kamień milowy ma jeden termin. Na wykresie pojawi się jako romb, a jego status pokaże, czy etap został wykonany w terminie.</div>
                 <div class="field"><label>Postęp (%)</label><input type="number" id="gantt-task-progress" min="0" max="100" value="0" required></div>
                 <div class="field"><label>Zależne od zadania</label><select id="gantt-task-dependency"><option value="">Brak — zadanie główne</option></select></div>
-                <div class="field"><label>Osoba odpowiedzialna</label><select id="gantt-task-assignee"><option value="">Nieprzypisane</option>@foreach($audit->members as $member)<option value="{{$member->id}}">{{$member->name}}</option>@endforeach</select></div>
+                <div class="field"><label>Osoba odpowiedzialna</label><select id="gantt-task-assignee"><option value="">Nieprzypisane</option>@foreach(collect([$audit->manager])->filter()->merge($audit->members)->unique('id') as $member)<option value="{{$member->id}}">{{$member->name}}</option>@endforeach</select></div>
+                <div class="field"><label for="gantt-task-cost">Koszt etapu (PLN)</label><input id="gantt-task-cost" type="number" min="0" max="9999999999.99" step="0.01"></div>
+                <div class="field full"><label id="gantt-participant-label">Osoby zaangażowane</label>@include('projects.partials.member-picker',['users'=>collect([$audit->manager])->filter()->merge($audit->members)->unique('id')->values(),'selectedMembers'=>[],'pickerId'=>'gantt-participants','pickerAsField'=>true,'pickerLabelId'=>'gantt-participant-label','pickerInputName'=>'participant_ids[]','pickerIncludeSuperadmins'=>true])</div>
                 <div class="field"><label>Priorytet</label><select id="gantt-task-priority"><option value="low">Niski</option><option value="medium" selected>Średni</option><option value="high">Wysoki</option></select></div>
                 <div class="field full"><label>Opis</label><textarea id="gantt-task-description" rows="3"></textarea></div>
             </div>
-            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button type="button" class="btn btn-soft" onclick="closeGanttTaskModal()">Anuluj</button><button class="btn" id="gantt-task-save">Zapisz zadanie</button></div>
+            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button type="button" class="btn btn-soft" onclick="closeGanttTaskModal()">Anuluj</button><button class="btn" id="gantt-task-save">Zapisz etap</button></div>
         </form>
     </div>
 </div>
@@ -125,7 +128,10 @@
 @endif
 @endsection
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.0/dist/frappe-gantt.min.js"></script>
+@include('partials.gantt-pan')
+<script src="/vendor/frappe-gantt/frappe-gantt.min.js"></script>
+<script src="/js/project-gantt-colors.js?v=1"></script>
+<script src="/js/project-gantt-delays.js?v=1"></script>
 <script>
 const projectTimelineItems=@json($timelineItems),projectCanEdit=@json($canManageSchedule),projectStartDate=@json($audit->start_date?->format('Y-m-d')),projectEndDate=@json($audit->end_date?->format('Y-m-d')),projectCsrfToken=document.querySelector('meta[name="csrf-token"]')?.content||@json(csrf_token()),ganttBulkDeleteUrl=@json(route('audits.tasks.bulk-destroy',$audit));let projectGantt=null,projectGanttMode='Week';
 function localDate(date){const value=new Date(date);return [value.getFullYear(),String(value.getMonth()+1).padStart(2,'0'),String(value.getDate()).padStart(2,'0')].join('-')}
@@ -159,9 +165,11 @@ async function saveGanttChange(task, start, end, progress) {
     }
 }
 
+@include('partials.schedule-scroll')
 function renderProjectGantt() {
     const container = document.getElementById('project-frappe-gantt');
     if (!container) return;
+    captureProjectGanttScroll();
     container.innerHTML = '';
     projectGantt = null;
     initProjectGantt();
@@ -193,7 +201,7 @@ function initProjectGantt() {
         end: item.end,
         progress: item.progress,
         dependencies: datedIds.has(item.dependencies) ? item.dependencies : '',
-        custom_class: item.is_milestone ? 'milestone-row' + (Number(item.progress) >= 100 ? ' done-milestone' : '') : 'task-row',
+        custom_class: item.is_milestone ? 'milestone-row' + (Number(item.progress) >= 100 ? ' done-milestone' : '') : 'task-row '+ProjectGanttColors.progressClass(item.progress),
     }));
     if(projectEndDate){
         const rangeStart=projectStartDate||datedItems.map(item=>item.start).sort()[0]||projectEndDate;
@@ -201,7 +209,8 @@ function initProjectGantt() {
         const elapsed=Math.max(0,Math.min(100,Math.round((new Date()-new Date(rangeStart+'T00:00:00'))/total*100)));
         tasks.unshift({id:'project-range',name:'Okres projektu',start:rangeStart,end:projectEndDate,progress:elapsed,dependencies:'',custom_class:'project-range-row'});
     }
-    projectGantt = new Gantt('#project-frappe-gantt', tasks, {
+    const DelayGantt=ProjectGanttDelays.withRange(Gantt,projectTimelineItems);
+    projectGantt = new DelayGantt('#project-frappe-gantt', tasks, {
         view_mode: projectGanttMode,
         language: 'en',
         popup_trigger: 'click',
@@ -216,11 +225,13 @@ function initProjectGantt() {
             const dates = source?.is_milestone ? localDate(task._start || task.start) : localDate(task._start || task.start) + ' – ' + localDate(task._end || task.end);
             return '<div class="details-container"><strong>' + escapeProjectHtml(task.name) + '</strong><div>' + kind + ' · ' + task.progress + '%</div><div>' + dates + '</div>' + person + (dependency ? '<div>Zależne od: ' + escapeProjectHtml(dependency) + '</div>' : '') + '</div>';
         },
-        on_view_change: () => setTimeout(renderGanttDateMarkers, 0),
+        on_view_change: () => setTimeout(() => {renderGanttDateMarkers();applyAuditGanttColors();}, 0),
     });
-    setTimeout(() => { bindGanttTaskEditing(); renderGanttDateMarkers(); }, 50);
+    restoreProjectGanttScroll();
+    setTimeout(() => { bindGanttTaskEditing(); renderGanttDateMarkers(); applyAuditGanttColors(); }, 50);
 }
 
+function applyAuditGanttColors(){ProjectGanttColors.apply(document.getElementById('project-frappe-gantt'));ProjectGanttDelays.draw(document.getElementById('project-frappe-gantt'),projectGantt,projectTimelineItems);}
 function ganttMarkerX(date, kind) {
     const svg=document.querySelector('#project-frappe-gantt svg.gantt');
     if(!svg||!projectGantt)return null;
@@ -252,14 +263,16 @@ document.querySelectorAll('.gantt-mode').forEach(button => button.addEventListen
     initProjectGantt();
     if (!projectGantt) return;
     projectGanttMode = button.dataset.mode;
+    captureProjectGanttScroll();
     projectGantt.change_view_mode(projectGanttMode);
+    restoreProjectGanttScroll();
     setTimeout(renderGanttDateMarkers, 0);
     document.querySelectorAll('.gantt-mode').forEach(item => item.classList.toggle('active', item === button));
 }));
 document.getElementById('gantt-today')?.addEventListener('click', () => {
     initProjectGantt();
     const highlight = document.querySelector('#project-frappe-gantt .today-highlight');
-    const scroller = document.querySelector('#project-frappe-gantt .gantt-container') || document.getElementById('project-frappe-gantt');
+    const scroller = document.getElementById('project-frappe-gantt');
     if (highlight && scroller) scroller.scrollLeft = Math.max(0, parseFloat(highlight.getAttribute('x') || 0) - scroller.clientWidth / 2);
 });
 
@@ -291,7 +304,7 @@ function openGanttTaskModal(taskId = null, defaultType = 'task') {
     const task = taskId ? projectTimelineItems.find(item => item.id === taskId) : null;
     const today = localDate(new Date());
     const milestone=task?.is_milestone||(!task&&defaultType==='milestone');
-    document.getElementById('gantt-modal-title').textContent = task ? (milestone?'Edytuj kamień milowy':'Edytuj zadanie') : (milestone?'Dodaj kamień milowy':'Dodaj zadanie');
+    document.getElementById('gantt-modal-title').textContent = task ? (milestone?'Edytuj kamień milowy':'Edytuj etap') : (milestone?'Dodaj kamień milowy':'Dodaj etap');
     document.getElementById('gantt-task-type').value = milestone ? 'milestone' : 'task';
     document.getElementById('gantt-task-title').value = task?.name || '';
     document.getElementById('gantt-task-start').value = task ? (task.start || '') : today;
@@ -300,6 +313,8 @@ function openGanttTaskModal(taskId = null, defaultType = 'task') {
     document.getElementById('gantt-task-progress').value = task?.progress || 0;
     document.getElementById('gantt-task-dependency').value = task?.dependencies || '';
     document.getElementById('gantt-task-assignee').value = task?.assigned_to || '';
+    document.getElementById('gantt-task-cost').value=task?.schedule_cost??'';
+    const picker=document.getElementById('gantt-participants');picker.open=false;const participants=new Set((task?.participant_ids||[]).map(Number));picker.querySelectorAll('input[type=checkbox]').forEach(input=>input.checked=participants.has(Number(input.value)));const search=picker.querySelector('[data-member-search]');search.value='';search.dispatchEvent(new Event('input',{bubbles:true}));
     document.getElementById('gantt-task-priority').value = task?.priority || 'medium';
     document.getElementById('gantt-task-description').value = task?.description || '';
     toggleGanttMilestoneFields();
@@ -322,30 +337,7 @@ function ganttTaskTiming(task) {
     if (days < 0) return {status:'overdue',label:task.is_milestone?'Etap po terminie':'Po terminie',days,daysLabel:String(days)};
     return {status:'active',label:task.is_milestone?'Etap w terminie':'W realizacji',days,daysLabel:'+' + days};
 }
-function renderGanttTaskList() {
-    const container = document.getElementById('gantt-task-list');
-    if (!container) return;
-    if (!projectTimelineItems.length) {container.innerHTML='<div class="empty">Brak zadań w harmonogramie.</div>';return;}
-    const rows = projectTimelineItems.map((task,index) => {
-        const timing=ganttTaskTiming(task), dependency=task.dependencies ? projectTimelineItems.find(item=>item.id===task.dependencies)?.name || '—' : '—';
-        const actions=projectCanEdit ? '<div class="mini-actions"><button class="mini-btn edit list-edit" data-index="'+index+'" title="Edytuj">✎</button><button class="mini-btn delete list-delete" data-index="'+index+'" title="Usuń">×</button><button class="mini-btn move list-up" data-index="'+index+'" title="Przesuń wyżej" '+(index===0?'disabled':'')+'>↑</button><button class="mini-btn move list-down" data-index="'+index+'" title="Przesuń niżej" '+(index===projectTimelineItems.length-1?'disabled':'')+'>↓</button></div>' : '';
-        const slider=projectCanEdit ? '<div class="progress-wrap"><input class="list-progress" data-index="'+index+'" type="range" min="0" max="100" value="'+task.progress+'"><strong>'+task.progress+'%</strong></div>' : task.progress+'%';
-        const checkbox=projectCanEdit ? '<td class="gantt-select-cell"><input class="gantt-task-check" type="checkbox" value="'+task.db_id+'" aria-label="Zaznacz zadanie '+escapeProjectHtml(task.name)+'"></td>' : '';
-        const milestoneBadge=task.is_milestone?'<span class="milestone-badge">◆ Kamień milowy</span>':'';
-        return '<tr id="audit-task-'+task.db_id+'" tabindex="-1" class="'+(timing.status==='done'?'done-row':timing.status==='overdue'?'overdue-row':'')+'">'+checkbox+'<td><strong>'+escapeProjectHtml(task.name)+'</strong>'+(!task.start || !task.end ? '<br><small>Brak pełnych dat — uzupełnij w edycji</small>' : '')+milestoneBadge+'<br><small>Zależne od: '+escapeProjectHtml(dependency)+'</small></td><td>'+escapeProjectHtml(task.assignee||'—')+'</td><td title="'+escapeProjectHtml(task.description||'')+'">'+escapeProjectHtml(task.description ? (task.description.length>55?task.description.slice(0,55)+'…':task.description) : '—')+'</td><td>'+(task.end ? localDate(task.end) : '—')+'</td><td>'+slider+'</td><td><span class="task-status '+timing.status+'">'+timing.label+'</span></td><td><span class="days-value '+(timing.days<0?'late':'ok')+'">'+timing.daysLabel+'</span></td><td>'+actions+'</td></tr>';
-    }).join('');
-    const bulkToolbar=projectCanEdit ? '<div class="gantt-bulk-toolbar"><span class="gantt-bulk-count">Nie zaznaczono zadań</span><button type="button" class="gantt-bulk-delete" disabled><i class="ti ti-trash"></i> Usuń zaznaczone</button></div>' : '';
-    const selectAllHeader=projectCanEdit ? '<th class="gantt-select-cell"><input class="gantt-check-all" type="checkbox" aria-label="Zaznacz wszystkie zadania" title="Zaznacz wszystkie"></th>' : '';
-    container.innerHTML=bulkToolbar+'<div style="overflow-x:auto"><table class="gantt-list-table"><thead><tr>'+selectAllHeader+'<th>Zadanie</th><th>Osoba</th><th>Opis</th><th>Termin</th><th>Wykonanie</th><th>Status</th><th>Dni</th><th style="text-align:right">Akcje</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
-    container.querySelector('.gantt-check-all')?.addEventListener('change',event=>{container.querySelectorAll('.gantt-task-check').forEach(checkbox=>checkbox.checked=event.target.checked);updateGanttBulkControls();});
-    container.querySelectorAll('.gantt-task-check').forEach(checkbox=>checkbox.addEventListener('change',updateGanttBulkControls));
-    container.querySelector('.gantt-bulk-delete')?.addEventListener('click',deleteSelectedGanttTasks);
-    container.querySelectorAll('.list-edit').forEach(button=>button.addEventListener('click',()=>openGanttTaskModal(projectTimelineItems[Number(button.dataset.index)].id)));
-    container.querySelectorAll('.list-delete').forEach(button=>button.addEventListener('click',()=>deleteGanttTask(Number(button.dataset.index))));
-    container.querySelectorAll('.list-up').forEach(button=>button.addEventListener('click',()=>moveGanttTask(Number(button.dataset.index),-1)));
-    container.querySelectorAll('.list-down').forEach(button=>button.addEventListener('click',()=>moveGanttTask(Number(button.dataset.index),1)));
-    container.querySelectorAll('.list-progress').forEach(slider=>slider.addEventListener('change',()=>{const task=projectTimelineItems[Number(slider.dataset.index)];saveGanttChange(task,task.start,task.end,Number(slider.value)).then(()=>renderGanttTaskList()).catch(error=>alert(error.message));}));
-}
+@include('partials.schedule-task-table', ['scheduleCostsVisible'=>$canViewFinances,'scheduleTaskPrefix'=>'audit'])
 function focusLinkedAuditTask() {
     const taskId = new URLSearchParams(location.search).get('task');
     if (!taskId || !/^\d+$/.test(taskId)) return;
@@ -404,10 +396,35 @@ async function persistGanttOrder() {
     const response=await fetch(@json(route('audits.tasks.reorder',$audit)),{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':projectCsrfToken},body:JSON.stringify({order:projectTimelineItems.map(item=>item.db_id)})});
     if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.message||'Nie udało się zapisać kolejności.');}
 }
+let ganttOrderSaving = false;
 async function moveGanttTask(index,direction) {
-    const target=index+direction;if(target<0||target>=projectTimelineItems.length)return;
-    [projectTimelineItems[index],projectTimelineItems[target]]=[projectTimelineItems[target],projectTimelineItems[index]];
-    try{await persistGanttOrder();renderProjectGantt();}catch(error){[projectTimelineItems[index],projectTimelineItems[target]]=[projectTimelineItems[target],projectTimelineItems[index]];alert(error.message);renderGanttTaskList();}
+    const target=index+direction;
+    if(ganttOrderSaving || index<0 || target<0 || target>=projectTimelineItems.length || direction===0)return;
+    ganttOrderSaving = true;
+    const [item] = projectTimelineItems.splice(index,1);
+    projectTimelineItems.splice(target,0,item);
+    try {
+        await persistGanttOrder();
+        renderProjectGantt();
+    } catch(error) {
+        projectTimelineItems.splice(target,1);
+        projectTimelineItems.splice(index,0,item);
+        alert(error.message);
+        renderProjectGantt();
+    } finally {
+        ganttOrderSaving = false;
+    }
+}
+if(projectCanEdit) {
+    import(@json(asset('js/project-gantt-reorder.js').'?v='.filemtime(public_path('js/project-gantt-reorder.js')))).then(({bindProjectGanttReorder}) => {
+        const container = document.getElementById('project-frappe-gantt');
+        if(!container)return;
+        bindProjectGanttReorder(container,(source,target) => {
+            const index=projectTimelineItems.findIndex(item=>item.id===source);
+            const destination=projectTimelineItems.findIndex(item=>item.id===target);
+            if(destination>=0)moveGanttTask(index,destination-index);
+        });
+    });
 }
 async function deleteGanttTask(index) {
     const task=projectTimelineItems[index];if(!window.confirm('Usunąć zadanie „'+task.name+'”?'))return;
@@ -417,6 +434,14 @@ async function deleteGanttTask(index) {
 document.getElementById('gantt-add-task')?.addEventListener('click', () => openGanttTaskModal());
 document.getElementById('gantt-add-milestone')?.addEventListener('click', () => openGanttTaskModal(null,'milestone'));
 document.getElementById('gantt-task-type')?.addEventListener('change',toggleGanttMilestoneFields);
+document.getElementById('gantt-task-dependency')?.addEventListener('change', event => {
+    const predecessor = projectTimelineItems.find(item => item.id === event.target.value);
+    if (!predecessor?.end || !/^\d{4}-\d{2}-\d{2}$/.test(predecessor.end)) return;
+    const start = document.getElementById('gantt-task-start');
+    start.value = predecessor.end;
+    // Reuse the date calculation so duration and milestones remain consistent.
+    start.dispatchEvent(new Event('change', {bubbles:true}));
+});
 document.getElementById('gantt-task-start')?.addEventListener('change', event => {
     if(document.getElementById('gantt-task-type').value==='milestone'){document.getElementById('gantt-task-end').value=event.target.value;return;}
     const duration = Number(document.getElementById('gantt-task-duration').value || 1);
@@ -447,6 +472,8 @@ document.getElementById('gantt-task-form')?.addEventListener('submit', async eve
         is_milestone: isMilestone,
         progress,
         status: progress >= 100 ? 'done' : (progress > 0 ? 'in_progress' : 'todo'),
+        schedule_cost:document.getElementById('gantt-task-cost').value||null,
+        participant_ids:Array.from(document.querySelectorAll('#gantt-participants input[type=checkbox]:checked'),input=>Number(input.value)),
         priority: document.getElementById('gantt-task-priority').value,
         assigned_to: document.getElementById('gantt-task-assignee').value || null,
         google_calendar_sync: !!document.querySelector('#gantt-task-form [name="google_calendar_sync"]:checked:not(:disabled)'),
