@@ -15,6 +15,7 @@ use App\Models\IsoSectionDocument;
 use App\Models\IsoTrainingVideo;
 use App\Models\Task;
 use App\Models\User;
+use App\Rules\SafeDocumentUpload;
 use App\Services\AuditorAccessService;
 use App\Services\GoogleCalendarTaskService;
 use App\Services\ProjectGanttImportService;
@@ -383,7 +384,7 @@ class AuditController extends Controller
             'section_id' => ['required', 'string', 'max:40'], 'title' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'], 'document_year' => ['nullable', 'integer', 'between:2000,2200'],
             'version_number' => ['required', 'string', 'max:40'], 'files' => ['required', 'array', 'min:1', 'max:20'],
-            'files.*' => ['file', 'max:30720', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,odt,ods,csv,txt,jpg,jpeg,png,zip'],
+            'files.*' => ['file', 'max:30720', new SafeDocumentUpload],
         ]);
         $this->ensureIsoSection($data['section_id']);
         foreach ($request->file('files') as $file) {
@@ -395,7 +396,7 @@ class AuditController extends Controller
                 'title' => count($request->file('files')) === 1 && filled($data['title'] ?? null) ? $data['title'] : pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
                 'description' => $data['description'] ?? null, 'document_year' => $data['document_year'] ?? now()->year,
                 'version_number' => $data['version_number'], 'original_filename' => $file->getClientOriginalName(),
-                'stored_path' => $path, 'mime_type' => $file->getClientMimeType(), 'size' => $file->getSize(), 'uploaded_by' => $request->user()->id,
+                'stored_path' => $path, 'mime_type' => $file->getMimeType() ?? 'application/octet-stream', 'size' => $file->getSize(), 'uploaded_by' => $request->user()->id,
             ]);
         }
 

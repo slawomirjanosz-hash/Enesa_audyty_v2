@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Audit;
 use App\Models\AuditDocumentFolder;
 use App\Models\Document;
+use App\Rules\SafeDocumentUpload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,9 +19,9 @@ class AuditDocumentController extends Controller
     {
         $this->authorize('update', $audit);
         $data = $request->validate([
-            'file' => ['nullable', 'file', 'max:20480', 'mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png,zip', 'required_without:files'],
+            'file' => ['nullable', 'file', 'max:20480', new SafeDocumentUpload, 'required_without:files'],
             'files' => ['nullable', 'array', 'min:1', 'max:20', 'required_without:file'],
-            'files.*' => ['file', 'max:20480', 'mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png,zip'],
+            'files.*' => ['file', 'max:20480', new SafeDocumentUpload],
             'audit_document_folder_id' => ['nullable', 'integer', 'exists:audit_document_folders,id'],
         ]);
         $folder = ! empty($data['audit_document_folder_id'])
@@ -39,7 +40,7 @@ class AuditDocumentController extends Controller
                 'type' => 'upload',
                 'original_filename' => $originalName,
                 'stored_path' => $relativePath,
-                'mime_type' => $file->getClientMimeType(),
+                'mime_type' => $file->getMimeType() ?? 'application/octet-stream',
                 'size' => $file->getSize(),
                 'uploaded_by' => $request->user()->id,
             ]);

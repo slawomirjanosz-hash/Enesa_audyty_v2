@@ -1796,7 +1796,7 @@
             <div style="margin-bottom:16px;">
                 <input type="file" name="file" required
                        style="width:100%;font-family:'Manrope',sans-serif;font-size:13px;">
-                <div style="font-size:11px;color:#999;margin-top:6px;">Maks. 20 MB. PDF, Word, Excel, obrazy, ZIP.</div>
+                <div style="font-size:11px;color:#999;margin-top:6px;">Maks. 20 MB. Dokumenty i pliki projektowe, w tym DWG, DXF, IFC oraz Navisworks.</div>
             </div>
             <button type="submit" style="width:100%;background:var(--green);color:#F5F0E8;border:none;border-radius:8px;padding:11px;font-family:'Manrope',sans-serif;font-size:14px;font-weight:700;cursor:pointer;">
                 Wgraj

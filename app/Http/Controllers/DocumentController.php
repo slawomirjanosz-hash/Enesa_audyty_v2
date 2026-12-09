@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Company;
 use App\Models\Document;
 use App\Models\User;
+use App\Rules\SafeDocumentUpload;
 use App\Services\AuditorAccessService;
 use App\Support\TableSort;
 use Illuminate\Http\RedirectResponse;
@@ -70,7 +71,7 @@ class DocumentController extends Controller
 
         $data = $request->validate([
             'company_id' => ['required', 'exists:companies,id'],
-            'file' => ['required', 'file', 'max:20480', 'mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png,zip'],
+            'file' => ['required', 'file', 'max:20480', new SafeDocumentUpload],
         ]);
 
         $company = Company::findOrFail($data['company_id']);
@@ -87,7 +88,7 @@ class DocumentController extends Controller
             'type' => 'upload',
             'original_filename' => $originalName,
             'stored_path' => $relativePath,
-            'mime_type' => $file->getClientMimeType(),
+            'mime_type' => $file->getMimeType() ?? 'application/octet-stream',
             'size' => $file->getSize(),
             'uploaded_by' => auth()->id(),
         ]);

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Document;
 use App\Models\Project;
 use App\Models\ProjectDocumentFolder;
+use App\Rules\SafeDocumentUpload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -16,9 +17,9 @@ class ProjectDocumentController extends Controller
     {
         $this->authorize('update', $project);
         $data = $request->validate([
-            'file' => ['nullable', 'file', 'max:20480', 'mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png,zip', 'required_without:files'],
+            'file' => ['nullable', 'file', 'max:20480', new SafeDocumentUpload, 'required_without:files'],
             'files' => ['nullable', 'array', 'min:1', 'max:20', 'required_without:file'],
-            'files.*' => ['file', 'max:20480', 'mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png,zip'],
+            'files.*' => ['file', 'max:20480', new SafeDocumentUpload],
             'project_document_folder_id' => ['nullable', 'integer', 'exists:project_document_folders,id'],
         ]);
         $folder = ! empty($data['project_document_folder_id'])
@@ -37,7 +38,7 @@ class ProjectDocumentController extends Controller
                 'type' => 'upload',
                 'original_filename' => $originalName,
                 'stored_path' => $relativePath,
-                'mime_type' => $file->getClientMimeType(),
+                'mime_type' => $file->getMimeType() ?? 'application/octet-stream',
                 'size' => $file->getSize(),
                 'uploaded_by' => $request->user()->id,
             ]);
