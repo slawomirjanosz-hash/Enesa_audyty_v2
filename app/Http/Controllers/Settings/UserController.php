@@ -14,6 +14,7 @@ use App\Services\AccountSecurityService;
 use App\Services\ActivityLogService;
 use App\Services\AuditorAccessService;
 use App\Services\HrAttendanceService;
+use App\Services\HrLeaveBalance;
 use App\Services\TaskReminderMailConfiguration;
 use App\Services\UserPermissions;
 use App\Support\RolePermissionCatalog;
@@ -80,6 +81,9 @@ class UserController extends Controller
         $allUsers = User::with(['roles.permissions', 'permissions', 'companies', 'leaveEntitlements', 'attendanceSchedules'])
             ->orderBy('email')
             ->get();
+
+        $allUsers->each(fn (User $person) => app(HrLeaveBalance::class)->ensureCurrentYear($person));
+        $allUsers->load('leaveEntitlements');
 
         $archivedStaff = User::onlyTrashed()
             ->with('roles')
@@ -286,6 +290,7 @@ class UserController extends Controller
             ...HrAttendanceService::rules(),
             'supervisor_id' => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')->whereNull('deleted_at')->where('is_active', true)],
             'leave_year' => ['nullable', 'required_if:has_employment_contract,1', 'integer', 'between:2020,2100'],
+            'annual_leave_days' => ['nullable', 'integer', 'between:0,366'],
             'leave_entitled_days' => ['nullable', 'required_if:has_employment_contract,1', 'integer', 'between:0,366'],
         ], [
             'name.required' => 'Imię i nazwisko jest wymagane.',
@@ -316,10 +321,16 @@ class UserController extends Controller
                 'supervisor_id' => $data['supervisor_id'] ?? null,
             ]);
 
+            if (array_key_exists('annual_leave_days', $data) || ! $user->has_employment_contract) {
+                $annualDays = $user->has_employment_contract ? ($data['annual_leave_days'] ?? null) : null;
+                $user->forceFill(['annual_leave_days' => $annualDays,
+                    'annual_leave_effective_year' => $annualDays === null ? null : ($user->annual_leave_effective_year ?? max(now('Europe/Warsaw')->year, (int) ($data['leave_year'] ?? now('Europe/Warsaw')->year)))])->save();
+            }
+
             if ($user->has_employment_contract) {
                 $user->leaveEntitlements()->updateOrCreate(
                     ['year' => $data['leave_year']],
-                    ['entitled_days' => $data['leave_entitled_days']]
+                    ['entitled_days' => $data['leave_entitled_days'], 'is_automatic' => false]
                 );
             }
 
@@ -407,6 +418,7 @@ class UserController extends Controller
             ...HrAttendanceService::rules(),
             'supervisor_id' => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')->whereNull('deleted_at')->where('is_active', true)],
             'leave_year' => ['nullable', 'required_if:has_employment_contract,1', 'integer', 'between:2020,2100'],
+            'annual_leave_days' => ['nullable', 'integer', 'between:0,366'],
             'leave_entitled_days' => ['nullable', 'required_if:has_employment_contract,1', 'integer', 'between:0,366'],
         ], [
             'name.required' => 'Imię i nazwisko jest wymagane.',
@@ -446,10 +458,16 @@ class UserController extends Controller
                 app(AccountSecurityService::class)->revoke($user);
             }
 
+            if (array_key_exists('annual_leave_days', $data) || ! $user->has_employment_contract) {
+                $annualDays = $user->has_employment_contract ? ($data['annual_leave_days'] ?? null) : null;
+                $user->forceFill(['annual_leave_days' => $annualDays,
+                    'annual_leave_effective_year' => $annualDays === null ? null : ($user->annual_leave_effective_year ?? max(now('Europe/Warsaw')->year, (int) ($data['leave_year'] ?? now('Europe/Warsaw')->year)))])->save();
+            }
+
             if ($user->has_employment_contract) {
                 $user->leaveEntitlements()->updateOrCreate(
                     ['year' => $data['leave_year']],
-                    ['entitled_days' => $data['leave_entitled_days']]
+                    ['entitled_days' => $data['leave_entitled_days'], 'is_automatic' => false]
                 );
             }
 

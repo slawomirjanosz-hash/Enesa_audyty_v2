@@ -47,3 +47,5 @@ Artisan::command('accounts:unlock {email} {--force}', function () {
     ActivityLog::create(['action' => 'updated', 'auditable_type' => User::class, 'auditable_id' => $user->id, 'subject_label' => 'Odblokowanie konta z konsoli', 'route_name' => 'console.accounts.unlock', 'changes' => ['blokada' => ['old' => 'Zablokowane', 'new' => 'Odblokowane przez operatora hostingu']]]);
     $this->info('Konto odblokowane.');
 });
+
+Schedule::command('hr:rollover-leave')->dailyAt('00:05')->timezone('Europe/Warsaw')->withoutOverlapping();

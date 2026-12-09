@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Services\HrLeaveBalance;
 use App\Support\RolePermissionCatalog;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -225,9 +226,6 @@ class User extends Authenticatable
 
     public function annualLeaveBalance(int $year): array
     {
-        $entitled = (int) ($this->leaveEntitlements()->where('year', $year)->value('entitled_days') ?? 0);
-        $used = $this->annualLeaveUsedDays($year);
-
-        return ['entitled' => $entitled, 'used' => $used, 'remaining' => $entitled - $used];
+        return app(HrLeaveBalance::class)->balance($this, $year);
     }
 }

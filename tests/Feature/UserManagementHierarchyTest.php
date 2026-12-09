@@ -82,10 +82,11 @@ test('admin configures employment contract and yearly leave opening balance', fu
         'has_employment_contract' => 1,
         'leave_year' => 2026,
         'leave_entitled_days' => 15,
+        'annual_leave_days' => 20,
     ])->assertRedirect(route('settings.users.index'));
 
     $employee = User::where('email', 'etat@example.test')->firstOrFail();
-    expect($employee->has_employment_contract)->toBeTrue()
+    expect($employee->has_employment_contract)->toBeTrue()->and((int) $employee->annual_leave_days)->toBe(20)
         ->and(HrLeaveEntitlement::where('user_id', $employee->id)->where('year', 2026)->value('entitled_days'))->toBe(15);
 
     HrLeave::create([
@@ -101,7 +102,7 @@ test('admin configures employment contract and yearly leave opening balance', fu
         'end_date' => '2026-09-18', 'days' => 4, 'include_weekends' => false,
     ]);
 
-    expect($employee->annualLeaveBalance(2026))->toBe(['entitled' => 15, 'used' => 6, 'remaining' => 9]);
+    expect($employee->annualLeaveBalance(2026))->toMatchArray(['entitled' => 15, 'annual' => 15, 'carried' => 0, 'used' => 6, 'remaining' => 9]);
 
     $this->actingAs($admin)->put(route('settings.users.update', $employee), [
         'name' => $employee->name, 'email' => $employee->email, 'role' => 'auditor',
@@ -109,7 +110,7 @@ test('admin configures employment contract and yearly leave opening balance', fu
     ])->assertRedirect(route('settings.users.index'));
 
     expect($employee->fresh()->leaveEntitlements()->count())->toBe(2)
-        ->and($employee->fresh()->annualLeaveBalance(2027)['entitled'])->toBe(26);
+        ->and($employee->fresh()->annualLeaveBalance(2027)['entitled'])->toBe(35);
 });
 
 test('users cannot manage peers or users higher in the hierarchy', function () {

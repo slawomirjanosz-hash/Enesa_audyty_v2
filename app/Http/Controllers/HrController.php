@@ -44,7 +44,7 @@ class HrController extends Controller
             return redirect()->route('hr.settings', ['section' => $tab]);
         }
         $selectedUserId = $canTeam && $request->integer('user_id') ? $request->integer('user_id') : $user->id;
-        $leaveYear = min(2100, max(2020, $request->integer('leave_year', now()->year)));
+        $leaveYear = min(2100, max(2020, $request->integer('leave_year', now('Europe/Warsaw')->year)));
 
         $users = $canTeam ? User::query()->where('is_active', true)->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', ['client_admin', 'client_user']))->orderBy('name')->get() : collect([$user]);
         $trips = $canDelegations ? HrBusinessTrip::with(['user', 'vehicle'])->when(! $canTeam, fn ($q) => $q->where('user_id', $user->id))->when($canTeam && $request->integer('user_id'), fn ($q) => $q->where('user_id', $selectedUserId))->latest('departure_at')->get() : collect();
