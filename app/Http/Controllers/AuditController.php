@@ -20,6 +20,7 @@ use App\Services\AuditorAccessService;
 use App\Services\GoogleCalendarTaskService;
 use App\Services\ProjectGanttImportService;
 use App\Services\ProjectScheduleDelayService;
+use App\Services\ScheduleUndoService;
 use App\Support\ListSearch;
 use App\Support\TableSort;
 use Illuminate\Http\JsonResponse;
@@ -253,7 +254,7 @@ class AuditController extends Controller
     public function updateTask(Request $request, Audit $audit, Task $task): RedirectResponse|JsonResponse
     {
         $this->ensureAccess($request, $audit);
-        $request->validate(['google_calendar_sync' => ['sometimes', 'boolean']]);
+        $request->validate(['google_calendar_sync' => ['sometimes', 'boolean'], 'gantt_undo' => ['sometimes', 'boolean']]);
         abort_unless($task->audit_id === $audit->id, 404);
         $data = $request->validate(['title' => ['sometimes', 'required', 'string', 'max:255'], 'description' => ['sometimes', 'nullable', 'string'], 'assigned_to' => ['sometimes', 'nullable', 'exists:users,id'], 'depends_on_task_id' => ['sometimes', 'nullable', 'integer', 'exists:tasks,id'], 'start_date' => ['sometimes', 'date'], 'due_date' => ['sometimes', 'date', 'after_or_equal:start_date'], 'status' => ['sometimes', 'in:todo,in_progress,done'], 'priority' => ['sometimes', 'in:low,medium,high'], 'progress' => ['required', 'integer', 'between:0,100'], 'is_milestone' => ['sometimes', 'boolean']]);
         $participants = $this->scheduleExtras($request, $audit, $data);
@@ -265,16 +266,26 @@ class AuditController extends Controller
         if ($data['status'] === 'done') {
             $data['progress'] = 100;
         }
-        DB::transaction(function () use ($task, $data, $request, $participants) {
+        $change = function () use ($task, $data, $request, $participants) {
+            if ($request->boolean('gantt_undo')) {
+                $task->refresh();
+            }
             $task->update($data);
             if ($participants !== null) {
                 $task->participants()->sync($participants);
             }
             app(GoogleCalendarTaskService::class)->assign($task, $request->user(), $request->boolean('google_calendar_sync'));
-        });
+        };
+        $undoToken = $request->boolean('gantt_undo') ? app(ScheduleUndoService::class)->record($audit, $request->user()->id, $change) : null;
+        if (! $request->boolean('gantt_undo')) {
+            DB::transaction($change);
+        }
+
         if ($request->expectsJson()) {
             $payload = $this->taskTimelinePayload($audit, $task->load(['assignedUser', 'participants']));
             $payload['project_tasks'] = $audit->tasks()->with(['assignedUser', 'participants'])->get()->map(fn (Task $item) => $this->taskTimelinePayload($audit, $item))->values();
+
+            $payload['gantt_undo_token'] = $undoToken;
 
             return response()->json($payload);
         }
@@ -282,16 +293,29 @@ class AuditController extends Controller
         return redirect()->route('audits.show', ['audit' => $audit, 'tab' => 'schedule'])->with('success', 'Zadanie zostało zaktualizowane.');
     }
 
+    public function undoGantt(Request $request, Audit $audit, ScheduleUndoService $undo): JsonResponse
+    {
+        $this->ensureAccess($request, $audit);
+        $data = $request->validate(['token' => ['required_without:tokens', 'string', 'max:2000000'], 'tokens' => ['required_without:token', 'array', 'min:1', 'max:1000'], 'tokens.*' => ['required', 'string', 'max:2000000']]);
+        $undo->undoGesture($audit, $request->user()->id, $data['tokens'] ?? [$data['token']]);
+
+        return response()->json(['project_tasks' => $audit->tasks()->with(['assignedUser', 'participants'])->get()->map(fn (Task $task) => $this->taskTimelinePayload($audit, $task))->values()]);
+    }
+
     public function reorderTasks(Request $request, Audit $audit): JsonResponse
     {
         $this->ensureAccess($request, $audit);
         $data = $request->validate(['order' => ['required', 'array'], 'order.*' => ['required', 'integer', 'distinct', 'exists:tasks,id']]);
         abort_unless($audit->tasks()->whereIn('id', $data['order'])->count() === count($data['order']) && $audit->tasks()->count() === count($data['order']), 422);
-        foreach ($data['order'] as $position => $taskId) {
-            $audit->tasks()->findOrFail($taskId)->update(['project_position' => $position]);
-        }
+        $change = function () use ($audit, $data) {
+            foreach ($data['order'] as $position => $taskId) {
+                $audit->tasks()->findOrFail($taskId)->update(['project_position' => $position]);
+            }
 
-        return response()->json(['success' => true]);
+        };
+        $undoToken = app(ScheduleUndoService::class)->record($audit, $request->user()->id, $change);
+
+        return response()->json(['success' => true, 'gantt_undo_token' => $undoToken]);
     }
 
     public function bulkDestroyTasks(Request $request, Audit $audit): JsonResponse

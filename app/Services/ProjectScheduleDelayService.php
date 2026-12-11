@@ -11,6 +11,17 @@ class ProjectScheduleDelayService
 {
     private static bool $running = false;
 
+    public function withoutPropagation(callable $change): void
+    {
+        $previous = self::$running;
+        self::$running = true;
+        try {
+            $change();
+        } finally {
+            self::$running = $previous;
+        }
+    }
+
     public function syncProject(int $projectId): void
     {
         $this->syncOwner(Project::class, $projectId, 'project_id');

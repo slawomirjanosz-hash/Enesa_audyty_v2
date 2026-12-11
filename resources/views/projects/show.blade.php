@@ -192,6 +192,7 @@
     @endif
     <div class="card"><h2>Interaktywny wykres Gantta</h2>
         <div class="gantt-toolbar">
+            @if($canManageSchedule) @include('partials.schedule-undo-button') @endif
             @if($canManageSchedule)<button type="button" class="tool-btn primary" id="gantt-add-task"><i class="ti ti-plus"></i> Dodaj etap</button><button type="button" class="tool-btn" id="gantt-add-milestone"><i class="ti ti-diamond"></i> Dodaj kamień milowy</button>@endif
             <a class="tool-btn" style="text-decoration:none" href="{{route('projects.gantt.export',$project)}}"><i class="ti ti-file-spreadsheet"></i> Eksport Excel</a>
             @if($canManageSchedule)<button type="button" class="tool-btn" onclick="document.getElementById('gantt-import-modal').classList.add('open')"><i class="ti ti-file-upload"></i> Import Excel</button>@endif
@@ -202,7 +203,7 @@
             <span class="legend" style="margin:0 0 0 auto"><span><i class="dot" style="background:#7C3AED"></i>Zadania</span><span><i class="dot" style="background:#f59e0b;transform:rotate(45deg);border-radius:1px"></i>Kamienie milowe</span><span>Linie: dziś i koniec projektu {{ $project->end_date?->format('d.m.Y') ?? '—' }}</span></span>
         </div>
         @include('partials.schedule-legend')
-        @if($canManageSchedule)<div class="gantt-help"><strong>Obsługa:</strong> złap puste pole, aby przesunąć widok w dowolnym kierunku; przeciągnij pasek w pionie, aby zmienić kolejność, lub w poziomie, aby przesunąć termin; przeciągnij jego krawędź, aby zmienić czas trwania; przeciągnij uchwyt postępu, aby zapisać procent wykonania.</div>@endif
+        @if($canManageSchedule)<div class="gantt-help"><strong>Obsługa:</strong> Ctrl+Z lub „Cofnij” przywraca ostatnią zmianę; złap puste pole, aby przesunąć widok w dowolnym kierunku; przeciągnij pasek w pionie, aby zmienić kolejność, lub w poziomie, aby przesunąć termin; przeciągnij jego krawędź, aby zmienić czas trwania; przeciągnij uchwyt postępu, aby zapisać procent wykonania.</div>@endif
         <div id="project-frappe-gantt" class="frappe-gantt-wrap"></div>
     </div>
     <div class="card"><h2>Lista zadań i kamieni milowych <small style="font-weight:500;color:#78827b">(kolejność jak na Gantcie)</small></h2><div id="gantt-task-list"></div></div>
@@ -646,6 +647,7 @@
 @endif
 
 @include('partials.gantt-pan')
+<script src="/js/project-gantt-undo.js?v=1"></script>
 <script src="{{asset('js/project-requirement-warehouse.js')}}?v=1" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.0/dist/frappe-gantt.min.js"></script>
 <script src="{{asset('js/project-gantt-colors.js')}}?v=1"></script>
@@ -868,34 +870,7 @@ async function saveProjectStatus(select) {
 }
 document.querySelectorAll('.project-async-status').forEach(select => select.addEventListener('change', () => saveProjectStatus(select)));
 
-async function saveGanttChange(task, start, end, progress) {
-    if (!projectCanEdit) return;
-    const source = projectTimelineItems.find(item => item.id === task.id);
-    if (!source) return;
-    const payload = { progress: Math.round(progress ?? task.progress ?? 0) };
-    payload.start_date = localDate(start);
-    payload.due_date = source.is_milestone ? payload.start_date : localDate(end);
-    const response = await fetch(source.update_url, {
-        method: 'PATCH',
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': projectCsrfToken},
-        body: JSON.stringify(payload),
-    });
-    if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.message || 'Nie udało się zapisać zmiany harmonogramu.');
-    }
-    const responseData = await response.json();
-    source.start = payload.start_date;
-    source.end = payload.end_date || payload.due_date;
-    source.progress = payload.progress;
-    if (Array.isArray(responseData.project_tasks)) {
-        responseData.project_tasks.forEach(updated => {
-            const index = projectTimelineItems.findIndex(item => item.id === updated.id);
-            if (index >= 0) projectTimelineItems[index] = updated;
-        });
-        renderProjectGantt();
-    }
-}
+@include('partials.schedule-undo', ['scheduleUndoUrl'=>route('projects.gantt.undo',$project)])
 
 @include('partials.schedule-scroll')
 function renderProjectGantt() {
@@ -942,8 +917,8 @@ function initProjectGantt() {
         language: 'en',
         popup_trigger: 'click',
         on_click: task => { if (projectCanEdit && task.id?.startsWith('task-')) openGanttTaskModal(task.id); },
-        on_date_change: (task, start, end) => saveGanttChange(task, start, end, task.progress).catch(error => { alert(error.message); window.location.reload(); }),
-        on_progress_change: (task, progress) => saveGanttChange(task, task._start || task.start, task._end || task.end, progress).catch(error => { alert(error.message); window.location.reload(); }),
+        on_date_change: (task, start, end) => saveGanttChange(task, start, end, task.progress).catch(handleGanttChangeError),
+        on_progress_change: (task, progress) => saveGanttChange(task, task._start || task.start, task._end || task.end, progress).catch(handleGanttChangeError),
         custom_popup_html: task => {
             const source = projectTimelineItems.find(item => item.id === task.id);
             const kind = source?.is_milestone ? 'Kamień milowy — etap projektu' : 'Zadanie harmonogramu';
@@ -1100,26 +1075,30 @@ async function deleteSelectedGanttTasks() {
 }
 async function persistGanttOrder() {
     const response=await fetch(@json(route('projects.tasks.reorder',$project)),{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':projectCsrfToken},body:JSON.stringify({order:projectTimelineItems.map(item=>item.db_id)})});
-    if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.message||'Nie udało się zapisać kolejności.');}
+    const result=await response.json();
+    if(!response.ok){throw new Error(result.message||'Nie udało się zapisać kolejności.');}
+    ganttHistory.remember(result.gantt_undo_token);
 }
 let ganttOrderSaving = false;
 async function moveGanttTask(index,direction) {
     const target=index+direction;
     if(ganttOrderSaving || index<0 || target<0 || target>=projectTimelineItems.length || direction===0)return;
-    ganttOrderSaving = true;
-    const [item] = projectTimelineItems.splice(index,1);
-    projectTimelineItems.splice(target,0,item);
-    try {
-        await persistGanttOrder();
-        renderProjectGantt();
-    } catch(error) {
-        projectTimelineItems.splice(target,1);
-        projectTimelineItems.splice(index,0,item);
-        alert(error.message);
-        renderProjectGantt();
-    } finally {
-        ganttOrderSaving = false;
-    }
+    return ganttHistory.run(async () => {
+        ganttOrderSaving = true;
+        const [item] = projectTimelineItems.splice(index,1);
+        projectTimelineItems.splice(target,0,item);
+        try {
+            await persistGanttOrder();
+            renderProjectGantt();
+        } catch(error) {
+            projectTimelineItems.splice(target,1);
+            projectTimelineItems.splice(index,0,item);
+            alert(error.message);
+            renderProjectGantt();
+        } finally {
+            ganttOrderSaving = false;
+        }
+    });
 }
 if(projectCanEdit) {
     import(@json(asset('js/project-gantt-reorder.js').'?v='.filemtime(public_path('js/project-gantt-reorder.js')))).then(({bindProjectGanttReorder}) => {

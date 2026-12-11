@@ -323,6 +323,7 @@ Route::middleware(['auth', 'staff.role'])->group(function () {
         Route::put('/{audit}', [AuditController::class, 'update'])->middleware('app.permission:audits.manage')->name('update');
         Route::post('/{audit}/tasks', [AuditController::class, 'storeTask'])->middleware('app.permission:audits.manage,audits.schedule.manage')->name('tasks.store');
         Route::post('/{audit}/tasks/reorder', [AuditController::class, 'reorderTasks'])->middleware('app.permission:audits.manage,audits.schedule.manage')->name('tasks.reorder');
+        Route::post('/{audit}/gantt/undo', [AuditController::class, 'undoGantt'])->middleware('app.permission:audits.manage,audits.schedule.manage')->name('gantt.undo');
         Route::delete('/{audit}/tasks/bulk', [AuditController::class, 'bulkDestroyTasks'])->middleware('app.permission:audits.manage,audits.schedule.manage')->name('tasks.bulk-destroy');
         Route::get('/{audit}/gantt/export', [AuditController::class, 'exportGantt'])->name('gantt.export');
         Route::post('/{audit}/gantt/import', [AuditController::class, 'importGantt'])->middleware('app.permission:audits.manage,audits.schedule.manage')->name('gantt.import');
@@ -559,6 +560,7 @@ Route::prefix('projects')->name('projects.')->middleware(['auth', 'staff.role', 
     Route::delete('/{project}', [ProjectController::class, 'destroy'])->name('destroy');
     Route::post('/{project}/tasks', [ProjectScheduleController::class, 'storeTask'])->middleware('app.permission:projects.schedule.manage')->name('tasks.store');
     Route::post('/{project}/tasks/reorder', [ProjectScheduleController::class, 'reorderTasks'])->middleware('app.permission:projects.schedule.manage')->name('tasks.reorder');
+    Route::post('/{project}/gantt/undo', [ProjectScheduleController::class, 'undoGantt'])->middleware('app.permission:projects.schedule.manage')->name('gantt.undo');
     Route::delete('/{project}/tasks/bulk', [ProjectScheduleController::class, 'bulkDestroyTasks'])->middleware('app.permission:projects.schedule.manage')->name('tasks.bulk-destroy');
     Route::get('/{project}/gantt/export', [ProjectScheduleController::class, 'exportGantt'])->middleware('app.permission:projects.schedule.view')->name('gantt.export');
     Route::post('/{project}/gantt/import', [ProjectScheduleController::class, 'importGantt'])->middleware('app.permission:projects.schedule.manage')->name('gantt.import');
