@@ -621,6 +621,10 @@
 @endpush
 
 @section('content')
+@if(session('new_client_credentials'))
+<div class="alert alert-success"><strong>Dane nowego konta — zapisz je teraz:</strong><br>
+Login: {{ session('new_client_credentials.login') }}<br>Hasło: <code style="white-space:pre-wrap">{{ session('new_client_credentials.password') }}</code></div>
+@endif
 @php
     $crmStageLabels = ['new_lead' => 'Nowy lead', 'contact' => 'Kontakt', 'offer' => 'Oferta', 'negotiation' => 'Negocjacje', 'realization' => 'Realizacja', 'won' => 'Wygrana', 'lost' => 'Przegrana', 'rejected' => 'Odrzucona'];
     $offerStatusLabels = ['w_toku' => 'W toku', 'wygrana' => 'Wygrana', 'przegrana' => 'Przegrana', 'zarchiwizowana' => 'Archiwalna'];
@@ -2054,8 +2058,9 @@
         </div>
 
         {{-- FORMULARZ DODAWANIA --}}
-        <form id="userCreateForm" method="POST" action="{{ route('companies.users.store', $company) }}" style="display:none;" onsubmit="return !this.elements.send_email.checked || confirm('Wysłać klientowi dane dostępowe mailem?');">
+        <form id="userCreateForm" method="POST" action="{{ route('companies.users.store', $company) }}" style="display:none;">
             @csrf
+            <input type="hidden" id="create-user-send-email" name="send_email" value="0">
 
             <div class="modal-grid">
                 <div class="modal-field">
@@ -2095,13 +2100,12 @@
 
             <div class="modal-field">
                 <label for="user-password">Hasło</label>
-                <input id="user-password" type="password" name="password" required>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                    <input id="user-password" type="password" name="password" minlength="8" autocomplete="new-password" style="flex:1;min-width:140px" placeholder="Pozostaw puste, aby wygenerować">
+                    <button type="button" class="btn-action btn-secondary-action" data-generate-password="user-password">Generuj hasło</button>
+                </div>
+                <small style="font-size:12px;color:#777">Możesz wpisać własne hasło lub wygenerować je automatycznie.</small>
             </div>
-
-            <label style="display:flex;align-items:center;gap:8px;margin:12px 0;font-size:13px;cursor:pointer;">
-                <input type="checkbox" name="send_email" value="1">
-                Wyślij klientowi mail z danymi dostępowymi
-            </label>
 
             <button type="submit" class="modal-submit">Utwórz użytkownika</button>
         </form>
@@ -2162,6 +2166,7 @@
 </div>
 
 {{-- MODAL: Edycja danych firmy --}}
+@include('partials.user-create-mail-dialog', ['primaryButtonClass' => 'btn-action btn-primary-action', 'secondaryButtonClass' => 'btn-action btn-secondary-action'])
 <div id="modal-edit-firm" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);align-items:center;justify-content:center;">
     <div style="background:#fff;border-radius:14px;width:100%;max-width:540px;box-shadow:0 8px 40px rgba(0,0,0,.18);overflow:hidden;">
         <div style="background:var(--green);padding:18px 24px;display:flex;align-items:center;justify-content:space-between;">
@@ -2326,6 +2331,8 @@ document.addEventListener('DOMContentLoaded', () => openEditModal());
 
 @include('partials.lead-notes-autogrow')
 @push('scripts')
+<script src="{{ asset('js/user-password.js') }}?v={{ filemtime(public_path('js/user-password.js')) }}" defer></script>
+<script src="{{ asset('js/user-create-mail.js') }}?v={{ filemtime(public_path('js/user-create-mail.js')) }}" defer></script>
 <script src="{{ asset('js/crm-opportunity-history.js') }}?v={{filemtime(public_path('js/crm-opportunity-history.js'))}}"></script>
 <script>document.addEventListener('DOMContentLoaded',()=>{if(new URLSearchParams(location.search).get('tab')==='audits'){document.getElementById('tab-btn-audits')?.click()}});</script>
 @if($errors->any())
@@ -2563,6 +2570,7 @@ document.addEventListener("DOMContentLoaded", function(){ openUserModal(); });
         document.getElementById('userCreateForm').style.display = 'block';
         document.getElementById('userEditForm').style.display = 'none';
         document.getElementById('userCreateForm').reset();
+        document.getElementById('user-password').type = 'password';
     }
 
     function closeUserModalOutside(event) {

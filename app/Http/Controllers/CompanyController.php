@@ -18,14 +18,18 @@ use App\Models\Task;
 use App\Models\User;
 use App\Services\AuditorAccessService;
 use App\Services\CompanyDataLookup;
+use App\Services\TaskReminderMailConfiguration;
 use App\Services\UserPermissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+use Throwable;
 
 class CompanyController extends Controller
 {
@@ -44,7 +48,7 @@ class CompanyController extends Controller
             return response()->json($data);
         } catch (HttpExceptionInterface $e) {
             return response()->json(['error' => $e->getMessage()], $e->getStatusCode());
-        } catch (\Throwable) {
+        } catch (Throwable) {
             return response()->json(['error' => 'Błąd połączenia z rejestrem. Spróbuj ponownie później.'], 503);
         }
     }
@@ -295,7 +299,7 @@ class CompanyController extends Controller
             'email' => ['required', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:30'],
             'role' => ['required', Rule::in(['client_admin', 'client_user'])],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['nullable', 'string', 'min:8'],
             'send_email' => ['nullable', 'boolean'],
         ]);
 
@@ -327,7 +331,7 @@ class CompanyController extends Controller
                 ->with('can_force_assign', $data['email']);
         }
 
-        $plainPassword = $data['password'];
+        $plainPassword = filled($data['password'] ?? null) ? $data['password'] : Str::password(20);
         $user = null;
 
         DB::transaction(function () use ($data, $company, &$user, $plainPassword) {
@@ -350,14 +354,35 @@ class CompanyController extends Controller
             ]);
         });
 
-        if ($user?->email && $request->boolean('send_email')) {
-            Mail::to($user->email)->send(new NewClientUser($user, $company, $plainPassword));
+        $response = redirect()->route('companies.show', $company)
+            ->with('success', 'Użytkownik został dodany do firmy bez wysyłania maila.');
+        $mailSent = false;
+        if ($request->boolean('send_email')) {
+            if (app(TaskReminderMailConfiguration::class)->problem()) {
+                $response->with('success', 'Użytkownik został dodany do firmy.')
+                    ->with('error', 'Konto zostało utworzone, ale wiadomość nie została wysłana. Sprawdź konfigurację poczty.');
+            } else {
+                try {
+                    $driver = config('mail.default');
+                    if (config('mail.mailers.'.$driver.'.transport') === 'smtp' && ! config('mail.mailers.'.$driver.'.timeout')) {
+                        config(['mail.mailers.'.$driver.'.timeout' => 30]);
+                    }
+                    Mail::to($user->email)->send(new NewClientUser($user, $company, $plainPassword));
+                    $mailSent = true;
+                    $response->with('success', 'Użytkownik został dodany do firmy. Wiadomość o utworzeniu profilu z danymi logowania została przekazana do wysyłki.');
+                } catch (Throwable $error) {
+                    // Provider exception messages can contain the message body and password.
+                    Log::warning('client_account_created.mail_failed', ['user_id' => $user->id, 'error_type' => get_class($error)]);
+                    $response->with('success', 'Użytkownik został dodany do firmy.')
+                        ->with('error', 'Nie udało się potwierdzić wysyłki danych logowania. Sprawdź pocztę u dostawcy przed ponowieniem.');
+                }
+            }
+        }
+        if (! $mailSent) {
+            $response->with('new_client_credentials', ['login' => $user->email, 'password' => $plainPassword]);
         }
 
-        return redirect()->route('companies.show', $company)
-            ->with('success', $request->boolean('send_email')
-                ? 'Użytkownik został dodany do firmy, a dane dostępowe wysłano mailem.'
-                : 'Użytkownik został dodany do firmy bez wysyłania maila.');
+        return $response;
     }
 
     public function assignExisting(Request $request, Company $company)

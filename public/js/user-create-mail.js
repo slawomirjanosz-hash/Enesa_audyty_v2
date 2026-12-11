@@ -1,5 +1,5 @@
 (() => {
-    const form = document.getElementById('create-user-form');
+    const form = document.getElementById('create-user-form') || document.getElementById('userCreateForm');
     const dialog = document.getElementById('create-user-mail-dialog');
     if (!form || !dialog) return;
     const choice = document.getElementById('create-user-send-email');
@@ -12,7 +12,7 @@
             return;
         }
         event.preventDefault();
-        document.getElementById('create-user-mail-recipient').textContent = document.getElementById('add_email').value;
+        document.getElementById('create-user-mail-recipient').textContent = (document.getElementById('add_email') || document.getElementById('user-email')).value;
         if (!dialog.open) dialog.showModal();
     });
     dialog.querySelectorAll('[data-create-user-mail]').forEach(button => button.addEventListener('click', () => {
@@ -24,9 +24,9 @@
         // If browser validation stopped submission, ask again on the next save.
         if (!submitting) confirmed = false;
     }));
-    document.getElementById('create-user-mail-cancel').addEventListener('click', () => dialog.close());
+    document.getElementById('create-user-mail-cancel').addEventListener('click', () => { confirmed = false; choice.value = '0'; dialog.close(); });
     dialog.addEventListener('cancel', () => { confirmed = false; choice.value = '0'; });
-    dialog.addEventListener('close', () => document.querySelector('#create-user-form [type="submit"]')?.focus());
+    dialog.addEventListener('close', () => form.querySelectorAll('[type="submit"]')[0]?.focus());
     window.addEventListener('pageshow', event => {
         if (!event.persisted) return;
         confirmed = submitting = false;

@@ -808,14 +808,7 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
     </div>
 </div>
 
-<dialog id="create-user-mail-dialog" aria-labelledby="create-user-mail-title" style="border:0;border-radius:14px;padding:28px;max-width:480px;width:calc(100% - 48px);box-sizing:border-box;color:inherit">
-<h2 id="create-user-mail-title" style="margin-top:0">Wysłać dane logowania?</h2>
-<p>Po utworzeniu konta wysłać na adres <strong id="create-user-mail-recipient"></strong> wiadomość z informacją o nowym koncie, loginem i hasłem?</p>
-<div style="display:flex;flex-direction:column;gap:10px;margin-top:20px">
-<button type="button" class="btn-primary" data-create-user-mail="1">Utwórz i wyślij dane</button>
-<button type="button" class="btn-primary" data-create-user-mail="0">Utwórz bez maila</button>
-<button type="button" class="btn-sm" id="create-user-mail-cancel">Wróć do formularza</button>
-</div></dialog>
+@include('partials.user-create-mail-dialog')
 
 <style>
 #edit-user-password-dialog{position:fixed;inset:0;margin:auto;border:1px solid #e5e1d8;border-radius:14px;padding:28px;width:min(480px,calc(100% - 48px));max-height:90vh;overflow:auto;color:inherit;box-shadow:0 20px 60px #0003}
@@ -920,7 +913,7 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
 <script id="user-permission-data" type="application/json">{!! json_encode(['roles' => $rolePermissionSets, 'users' => $userPermissionSets], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
 <script src="{{asset('js/user-permissions.js')}}?v=1" defer></script>
 <script src="{{asset('js/user-password.js')}}?v=2" defer></script>
-<script src="{{asset('js/user-create-mail.js')}}?v=1" defer></script>
+<script src="{{asset('js/user-create-mail.js')}}?v={{filemtime(public_path('js/user-create-mail.js'))}}" defer></script>
 <script>
     function setAttendanceSettings(prefix, values = {}) {
         const defaults = {employment_fraction:'full',attendance_mode:'manual',attendance_start_time:'08:00',attendance_effective_from:@js(today('Europe/Warsaw')->toDateString())};
