@@ -14,11 +14,18 @@ class Document extends Model
     protected $fillable = [
         'company_id', 'offer_id', 'audit_id', 'project_id', 'project_document_folder_id', 'audit_document_folder_id', 'type',
         'original_filename', 'stored_path', 'mime_type', 'size', 'uploaded_by', 'storage_owner_id',
+        'contract_kind',
     ];
 
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
+    }
+
+    public function isCompanyContract(): bool
+    {
+        return in_array($this->contract_kind, ['signed_upload', 'nda_draft'], true)
+            && $this->project_id === null && $this->audit_id === null && $this->offer_id === null;
     }
 
     public function offer(): BelongsTo

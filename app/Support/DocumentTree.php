@@ -23,11 +23,11 @@ class DocumentTree
     /** Build presentation groups only from documents already scoped by the controller. */
     public static function groups(Collection $documents): Collection
     {
-        return $documents->groupBy(fn ($document) => $document->project_id ? 'project-'.$document->project_id : ($document->audit_id ? 'audit-'.$document->audit_id : ($document->offer_id ? 'offers' : 'files')))
+        return $documents->groupBy(fn ($document) => $document->isCompanyContract() ? 'contracts' : ($document->project_id ? 'project-'.$document->project_id : ($document->audit_id ? 'audit-'.$document->audit_id : ($document->offer_id ? 'offers' : 'files'))))
             ->map(function ($items, $key) {
                 $first = $items->first();
-                $title = $first->project_id ? 'Projekt: '.($first->project?->name ?? '#'.$first->project_id)
-                    : ($first->audit_id ? 'Audyt: '.($first->audit?->title ?? '#'.$first->audit_id) : ($first->offer_id ? 'Oferty' : 'Pozostałe dokumenty'));
+                $title = $first->isCompanyContract() ? 'Umowy' : ($first->project_id ? 'Projekt: '.($first->project?->name ?? '#'.$first->project_id)
+                    : ($first->audit_id ? 'Audyt: '.($first->audit?->title ?? '#'.$first->audit_id) : ($first->offer_id ? 'Oferty' : 'Pozostałe dokumenty')));
                 $folders = self::nestedFolders($items);
 
                 return ['key' => $key, 'title' => $title, 'documents' => $items, 'folders' => $folders];

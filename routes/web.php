@@ -21,6 +21,7 @@ use App\Http\Controllers\Client\OfferRequestController as ClientOfferRequestCont
 use App\Http\Controllers\Client\RegistrationController;
 use App\Http\Controllers\Client\UserController as ClientUserController;
 use App\Http\Controllers\ClientZoneController;
+use App\Http\Controllers\CompanyContractController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\CrmController;
 use App\Http\Controllers\CrmTaskBulkController;
@@ -291,6 +292,8 @@ Route::get('audit-types/versions/{version}/preview', [AuditTypeController::class
 Route::middleware(['auth', 'staff.role'])->group(function () {
     Route::middleware('app.module:crm')->group(function () {
         Route::get('/companies/{company}', [CompanyController::class, 'show'])->name('companies.show');
+        Route::post('/companies/{company}/contracts', [CompanyContractController::class, 'store'])->middleware(['app.module:documents', 'app.permission:documents.upload'])->name('companies.contracts.store');
+        Route::post('/companies/{company}/contracts/nda', [CompanyContractController::class, 'generate'])->middleware(['app.module:documents', 'app.permission:documents.upload'])->name('companies.contracts.generate');
         Route::post('/companies/{company}/document-links', [DocumentLinkController::class, 'storeCompany'])->middleware('app.permission:crm.companies.manage')->name('companies.document-links.store');
         Route::delete('/companies/{company}/document-links/{link}', [DocumentLinkController::class, 'destroyCompany'])->middleware('app.permission:crm.companies.manage')->name('companies.document-links.destroy');
         Route::put('/companies/{company}', [CompanyController::class, 'update'])->middleware('app.permission:crm.companies.manage')->name('companies.update');

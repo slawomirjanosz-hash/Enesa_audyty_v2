@@ -1766,7 +1766,9 @@
         @if(app(\App\Services\CompanyReliabilityAccess::class)->allows(auth()->user(), 'view', $company))
             @include('companies.reliability.list', ['reports'=>$company->reliabilityReports()->with('author')->latest('id')->get()])
         @endif
-        @php($rootDocuments = $documents->filter(fn($document) => ! $document->project_id && ! $document->audit_id && ! $document->offer_id))
+        @include('companies.contracts.folder')
+        @php($contractDocuments = $documents->filter(fn($document) => $document->isCompanyContract()))
+        @php($rootDocuments = $documents->filter(fn($document) => ! $document->isCompanyContract() && ! $document->project_id && ! $document->audit_id && ! $document->offer_id))
         <x-document-folder title="Folder główny" :count="$rootDocuments->count()" :size="\App\Models\Document::formatBytes((int)$rootDocuments->sum('size'))" :folder-key="'company-'.$company->id.'-root'">
             @if(app(\App\Services\AuditorAccessService::class)->hasFullAccess(auth()->user()))
             <div class="document-folder-tools">
@@ -1777,7 +1779,7 @@
                 @include('documents.file-table', ['documents' => $rootDocuments])
             @endif
         </x-document-folder>
-        @include('documents.grouped-tree',['treeDocuments'=>$documents->diff($rootDocuments),'treeKey'=>'company-'.$company->id])
+        @include('documents.grouped-tree',['treeDocuments'=>$documents->diff($rootDocuments)->diff($contractDocuments),'treeKey'=>'company-'.$company->id])
         </x-document-tree>
     </div>
 
