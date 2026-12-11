@@ -223,6 +223,9 @@ Route::get('/lista-zmian', [ActivityLogController::class, 'index'])
     ->name('activity-log.index');
 
 Route::prefix('client')->name('client.')->middleware(['auth', 'client.role', 'app.module:client_zone'])->group(function () {
+    Route::get('/my-board', [\App\Http\Controllers\Client\ProjectController::class, 'board'])->middleware('app.module:projects')->name('board');
+    Route::get('/projects', [\App\Http\Controllers\Client\ProjectController::class, 'index'])->middleware('app.module:projects')->name('projects.index');
+    Route::get('/projects/{project}', [\App\Http\Controllers\Client\ProjectController::class, 'show'])->middleware('app.module:projects')->name('projects.show');
     Route::get('/audits/{audit}/iso-context-review', [IsoContextReviewController::class, 'show'])->middleware('app.module:audits')->name('audits.iso-review.show');
     Route::post('/audits/{audit}/iso-context-review', [IsoContextReviewController::class, 'update'])->middleware('app.module:audits')->name('audits.iso-review.update');
     Route::post('/audits/{audit}/iso-context-review/export', [IsoContextReviewController::class, 'export'])->middleware(['app.module:audits', 'throttle:10,1'])->name('audits.iso-review.export');
@@ -613,8 +616,8 @@ Route::get('/session-check', function () {
 
 require __DIR__.'/auth.php';
 
+Route::get('/my-board', [BoardController::class, 'index'])->middleware('auth')->name('board.mine');
 Route::middleware(['auth', 'staff.role'])->group(function () {
-    Route::get('/my-board', [BoardController::class, 'index'])->name('board.mine');
     Route::get('/my-board/open/{kind}/{id}', [BoardController::class, 'open'])->whereIn('kind', ['task', 'meeting'])->whereNumber('id')->name('board.open');
     Route::delete('/my-board/{kind}/{id}', [TaskDeletionController::class, 'destroy'])->name('board.permanent-delete');
     Route::patch('/my-board/{kind}/{id}/archive', [TaskArchiveController::class, 'update'])->name('board.archive');

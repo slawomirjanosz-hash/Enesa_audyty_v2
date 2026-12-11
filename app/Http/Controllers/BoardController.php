@@ -20,6 +20,11 @@ class BoardController extends Controller
 {
     public function index(Request $request, BoardAccessService $access)
     {
+        if ($request->user()->hasAnyRole(['client_admin', 'client_user'])) {
+            return redirect()->route('client.board', $request->query());
+        }
+        abort_unless($request->user()->getRoleNames()->isNotEmpty(), 403);
+
         return view('boards.mine', app(PersonalBoardService::class)->data($request) + ['assignedTaskReport' => app(AssignedTaskReport::class)->forUser($request->user())]);
     }
 

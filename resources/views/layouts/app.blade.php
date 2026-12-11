@@ -458,6 +458,10 @@
         $canAccessModule = fn (string $permission): bool => $layoutAvailablePermissionNames->contains($permission)
             && ($layoutHasFullAccess || $layoutPermissionNames->contains($permission));
     @endphp
+    @if($layoutUser->hasAnyRole(['client_admin', 'client_user']))
+        @include('layouts.partials.client-navigation')
+        <nav class="sidebar-nav"><ul><li class="nav-item"><a href="{{ route('profile.edit') }}" class="nav-link {{ request()->routeIs('profile.*') ? 'active' : '' }}"><i class="ti ti-user-circle"></i> Mój profil</a></li></ul></nav>
+    @else
     <nav class="sidebar-nav">
         <ul>
             @if($appModuleEnabled('projects') || $appModuleEnabled('audits') || ($appModuleEnabled('hr') && $canAccessModule('hr.leaves.view')))
@@ -648,6 +652,7 @@
         </ul>
     </nav>
 
+    @endif
     <div class="sidebar-footer">
         @auth
             <div class="avatar">

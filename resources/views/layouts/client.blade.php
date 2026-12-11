@@ -281,76 +281,9 @@
         </a>
     </div>
 
+    @include('layouts.partials.client-navigation')
     @if($clientAuditMode ?? false)
         @include('layouts.partials.client-audit-sidebar', ['audit' => $clientAudit, 'chapters' => $isoChapters])
-    @else
-    <nav class="sidebar-nav" data-client-standard-menu>
-        <ul>
-            <li class="nav-item">
-                <a href="{{ route('client.dashboard') }}"
-                   class="nav-link {{ request()->routeIs('client.dashboard') ? 'active' : '' }}">
-                    <i class="ti ti-layout-dashboard"></i> Dashboard
-                </a>
-            </li>
-
-            @if($appBrand?->moduleEnabled('cylinders') ?? false)
-            <li class="nav-item"><a href="{{ route('client.cylinders.index') }}" class="nav-link {{ request()->routeIs('client.cylinders.*') ? 'active' : '' }}"><i class="ti ti-clipboard-check"></i> Przeglądy urządzeń</a></li>
-            @endif
-            @if($appBrand?->moduleEnabled('audits') ?? true)
-            <li class="nav-item">
-                <a href="{{ route('client.audits') }}"
-                   class="nav-link {{ request()->routeIs('client.audits') ? 'active' : '' }}">
-                    <i class="ti ti-clipboard-check"></i> Moje audyty
-                </a>
-            </li>
-            @endif
-
-            @if($appBrand?->moduleEnabled('offers') ?? true)
-            <li class="nav-item">
-                <a href="{{ route('client.request-offer') }}"
-                   class="nav-link {{ request()->routeIs('client.request-offer') ? 'active' : '' }}">
-                    <i class="ti ti-send"></i> Zapytaj o ofertę
-                </a>
-            </li>
-            @endif
-
-            @if($appBrand?->moduleEnabled('offers') ?? true)
-            <li class="nav-item">
-                <a href="{{ route('client.offers') }}"
-                   class="nav-link {{ request()->routeIs('client.offers') ? 'active' : '' }}">
-                    <i class="ti ti-file-invoice"></i> Oferty
-                </a>
-            </li>
-            @endif
-
-            @if(auth()->user()->hasRole('client_admin') && ($appBrand?->moduleEnabled('client_zone') ?? true))
-            <li class="nav-item">
-                <a href="{{ route('client.users') }}"
-                   class="nav-link {{ request()->routeIs('client.users') ? 'active' : '' }}">
-                    <i class="ti ti-users"></i> Użytkownicy
-                </a>
-            </li>
-            @endif
-
-            @if($appBrand?->moduleEnabled('documents') ?? true)
-            <li class="nav-item">
-                <a href="{{ route('client.documents') }}"
-                   class="nav-link {{ request()->routeIs('client.documents') ? 'active' : '' }}">
-                    <i class="ti ti-files"></i> Dokumenty
-                </a>
-            </li>
-            @endif
-
-            @if($appBrand?->moduleEnabled('client_zone') ?? true)
-            <li class="nav-item">
-                <a href="{{ route('client.chat') }}"
-                   class="nav-link {{ request()->routeIs('client.chat') ? 'active' : '' }}">
-                    <i class="ti ti-message-2"></i> Chat
-                </a>
-            </li>
-            @endif
-        </ul>
-    </nav>
     @endif
 
     @auth
