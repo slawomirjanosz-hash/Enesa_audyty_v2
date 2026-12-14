@@ -26,7 +26,7 @@ class ProfileController extends Controller
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
         $user = $request->user();
-        $profileData = $request->safe()->only(['name']);
+        $profileData = $request->safe()->only(['name', 'job_title']);
 
         $user->fill($profileData);
 

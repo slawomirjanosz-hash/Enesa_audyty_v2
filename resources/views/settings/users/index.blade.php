@@ -703,7 +703,8 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
                                             @js($user->has_employment_contract ? $user->annualLeaveBalance(now('Europe/Warsaw')->year) : null),
                                             @js($user->supervisor_id),
                                             @js(app(\App\Services\HrAttendanceService::class)->settings($user)),
-                                            @js($user->annual_leave_days)
+                                            @js($user->annual_leave_days),
+                                            @js($user->job_title)
                                         )">
                                         <i class="ti ti-pencil"></i>
                                     </button>
@@ -770,6 +771,10 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
                     <label class="mf-label" for="add_email">Adres e-mail *</label>
                     <input id="add_email" type="email" name="email" class="mf-input" placeholder="jan@enesa.pl" required value="{{ old('email') }}" style="{{ $errors->has('email') ? 'border-color:#ef4444;' : '' }}">
                 </div>
+            </div>
+            <div class="mf-group">
+                <label class="mf-label" for="add_job_title">Stanowisko</label>
+                <input id="add_job_title" type="text" name="job_title" class="mf-input" maxlength="150" placeholder="np. Kierownik projektu" value="{{ old('job_title') }}">
             </div>
             <div class="mf-row">
                 <div class="mf-group">
@@ -858,6 +863,10 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
                     <label class="mf-label" for="edit_email">Adres e-mail</label>
                     <input id="edit_email" type="email" name="email" class="mf-input" required>
                 </div>
+            </div>
+            <div class="mf-group">
+                <label class="mf-label" for="edit_job_title">Stanowisko</label>
+                <input id="edit_job_title" type="text" name="job_title" class="mf-input" maxlength="150" placeholder="np. Kierownik projektu">
             </div>
             <div class="mf-row">
                 <div class="mf-group">
@@ -966,7 +975,8 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
             ? `Wykorzystano: ${editCurrentLeaveBalance.used} dni · pozostało: ${editCurrentLeaveBalance.remaining} dni`
             : 'Zaległe dni są doliczane automatycznie. Ta wartość określa pulę za wybrany rok.';
     }
-    function openEditModal(id, name, email, phone, role, employmentContract, entitlements, currentBalance, supervisorId = null, attendanceSettings = {}, annualLeaveDays = null) {
+    function openEditModal(id, name, email, phone, role, employmentContract, entitlements, currentBalance, supervisorId = null, attendanceSettings = {}, annualLeaveDays = null, jobTitle = null) {
+        document.getElementById('edit_job_title').value = jobTitle ?? attendanceSettings.job_title ?? '';
         document.getElementById('edit_annual_leave_days').value = annualLeaveDays ?? '';
         document.getElementById('edit_supervisor_id').value = supervisorId ?? '';
         const form = document.getElementById('editForm');

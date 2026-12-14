@@ -64,6 +64,7 @@ class User extends Authenticatable
         'name',
         'email',
         'phone',
+        'job_title',
         'avatar_data',
         'avatar_mime',
         'signature_data',

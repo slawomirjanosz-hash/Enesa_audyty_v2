@@ -659,13 +659,20 @@ body.table-column-resizing, body.table-column-resizing * { cursor:col-resize !im
 <input type="hidden" name="czas_dojazdu_min" id="h-czas">
 <input type="hidden" name="czy_kilkudniowy"  id="h-kilkudniowy" value="0">
 
-@if(auth()->user()->signature_data && (!$offer->signature_user_id || (int) $offer->signature_user_id === auth()->id()))
-    <div class="ed-card" style="padding:14px 16px;">
+    <div class="ed-card" style="padding:14px 16px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-start;">
+        @if(auth()->user()->signature_data && (!$offer->signature_user_id || (int) $offer->signature_user_id === auth()->id()))
+        <div>
         <input type="hidden" name="use_signature" value="0">
         <label><input type="checkbox" name="use_signature" value="1" @checked(old('use_signature', (bool) $offer->signature_user_id))> Pokaż mój zapisany podpis na ofercie</label>
         @error('use_signature')<p role="alert" style="color:#B91C1C;">{{ $message }}</p>@enderror
+        </div>
+        @endif
+        <div>
+            <input type="hidden" name="show_job_title" value="0">
+            <label><input type="checkbox" name="show_job_title" value="1" @checked(old('show_job_title', $offer->show_job_title ?? true))> Dodaj stanowisko jako podpis na ofercie</label>
+            @error('show_job_title')<p role="alert" style="color:#B91C1C;">{{ $message }}</p>@enderror
+        </div>
     </div>
-@endif
 
 </form>
 

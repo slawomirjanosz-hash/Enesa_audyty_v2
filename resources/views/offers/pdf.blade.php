@@ -572,7 +572,10 @@ Pozostało: {{ number_format(($workOrder->net_cents+$workOrder->vat_cents-$workO
         @else
             <div class="sign-line-div"></div>
         @endif
-        <div class="sign-label">{{ $signature['name'] ?? $offer->assignedUser->name ?? 'Przedstawiciel firmy' }}<br>Podpis i pieczęć</div>
+        <div class="sign-label">{{ $signature['name'] ?? $offer->signatureUser?->name ?? $offer->assignedUser?->name ?? 'Przedstawiciel firmy' }}
+            @if($jobTitle = app(\App\Services\OfferContentService::class)->jobTitleFor($offer))<br>{{ $jobTitle }}@endif
+            <br>Podpis i pieczęć
+        </div>
     </td>
 </tr>
 </table>

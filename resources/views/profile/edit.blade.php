@@ -25,6 +25,7 @@
             <h2>Dane użytkownika</h2>
             <div class="profile-grid">
                 <div class="profile-field"><label for="name">Imię i nazwisko</label><input id="name" name="name" value="{{ old('name', $user->name) }}" maxlength="255" required autocomplete="name">@error('name')<p class="profile-error">{{ $message }}</p>@enderror</div>
+                <div class="profile-field"><label for="job_title">Stanowisko</label><input id="job_title" name="job_title" value="{{ old('job_title', $user->job_title) }}" maxlength="150" autocomplete="organization-title" placeholder="np. Kierownik projektu">@error('job_title')<p class="profile-error">{{ $message }}</p>@enderror</div>
                 <div class="profile-field"><label for="email">E-mail — adres logowania</label><input id="email" name="email" type="email" value="{{ $user->email }}" readonly autocomplete="username">@error('email')<p class="profile-error">Adres logowania może zmienić uprawniony administrator.</p>@enderror</div>
             </div>
         </section>

@@ -280,6 +280,7 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:30'],
+            'job_title' => ['nullable', 'string', 'max:150'],
             'role' => ['required', 'string', Rule::exists('roles', 'name')],
             'password' => ['nullable', 'string', 'min:8'],
             'send_email' => ['nullable', 'boolean'],
@@ -315,6 +316,7 @@ class UserController extends Controller
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'phone' => $data['phone'] ?? null,
+                'job_title' => $data['job_title'] ?? null,
                 'password' => Hash::make($temporaryPassword),
                 'is_active' => true,
                 'has_employment_contract' => $request->boolean('has_employment_contract'),
@@ -408,6 +410,7 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'phone' => ['nullable', 'string', 'max:30'],
+            'job_title' => ['nullable', 'string', 'max:150'],
             'role' => ['required', 'string', Rule::exists('roles', 'name')],
             'password' => ['nullable', 'string', 'min:8'],
             'send_email' => ['nullable', 'boolean'],
@@ -443,6 +446,9 @@ class UserController extends Controller
             $user->name = $data['name'];
             $user->email = $data['email'];
             $user->phone = $data['phone'] ?? null;
+            if (array_key_exists('job_title', $data)) {
+                $user->job_title = $data['job_title'];
+            }
             if (array_key_exists('supervisor_id', $data)) {
                 $user->supervisor_id = $data['supervisor_id'];
             }

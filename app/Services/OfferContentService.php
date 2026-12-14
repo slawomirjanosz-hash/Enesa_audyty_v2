@@ -8,6 +8,17 @@ use Illuminate\Validation\ValidationException;
 
 class OfferContentService
 {
+    public function jobTitleFor(Offer $offer): ?string
+    {
+        if (! ($offer->show_job_title ?? true)) {
+            return null;
+        }
+        $person = $offer->signatureUser ?? $offer->assignedUser;
+        $title = trim($person?->job_title ?? '');
+
+        return $title !== '' ? $title : null;
+    }
+
     public function signatureFor(Offer $offer): ?array
     {
         $signer = $offer->signatureUser;
