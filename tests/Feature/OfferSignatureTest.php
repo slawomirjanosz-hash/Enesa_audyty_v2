@@ -7,7 +7,7 @@ use App\Services\OfferContentService;
 use Smalot\PdfParser\Parser;
 
 test('only the owner can opt in to their profile signature and offer exports respect the choice', function () {
-    $signer = User::factory()->create(['name' => 'Jan Podpisujący']);
+    $signer = User::factory()->create(['name' => 'Jan Podpisujący', 'job_title' => 'Dyrektor operacyjny']);
     $editor = User::factory()->create();
     $signer->assignRole('admin');
     $editor->assignRole('admin');
@@ -31,6 +31,12 @@ test('only the owner can opt in to their profile signature and offer exports res
     $this->actingAs($editor)->put(route('offers.update', $offer), $data + ['use_signature' => '0'])->assertSessionHasNoErrors();
     expect($offer->fresh()->signature_user_id)->toBe($signer->id);
 
+    $html = view('offers.pdf', ['offer' => $offer->fresh(), 'signature' => app(OfferContentService::class)->signatureFor($offer->fresh()), 'companySettings' => null, 'logoBase64' => null])->render();
+    $signatureBlock = substr($html, strpos($html, '<td class="sign-cell">'));
+    expect(strpos($signatureBlock, $signer->name))->toBeLessThan(strpos($signatureBlock, $signer->job_title));
+    expect(strpos($signatureBlock, $signer->job_title))->toBeLessThan(strpos($signatureBlock, 'alt="Podpis"'));
+    expect(strpos($signatureBlock, 'alt="Podpis"'))->toBeLessThan(strpos($signatureBlock, 'Podpis i pieczęć'));
+
     $pdf = $this->get(route('offers.pdf', $offer))->assertOk()->getContent();
     $signed = (new Parser)->parseContent($pdf);
     expect($signed->getText())->toContain($signer->name);
@@ -38,6 +44,13 @@ test('only the owner can opt in to their profile signature and offer exports res
     $zip = new ZipArchive;
     expect($zip->open($word))->toBeTrue();
     expect($zip->getFromName('word/document.xml'))->toContain($signer->name, '<v:imagedata');
+    $xml = $zip->getFromName('word/document.xml');
+    $signerStart = strrpos($xml, $signer->name);
+    $titleStart = strpos($xml, $signer->job_title, $signerStart);
+    $imageStart = strpos($xml, '<v:imagedata', $signerStart);
+    expect($signerStart)->toBeLessThan($titleStart);
+    expect($titleStart)->toBeLessThan($imageStart);
+    expect($imageStart)->toBeLessThan(strpos($xml, 'Podpis i pieczęć', $signerStart));
     $zip->close();
     if ($dir = getenv('OFFER_SIGNATURE_PREVIEW_DIR')) {
         file_put_contents($dir.'/signature.pdf', $pdf);
