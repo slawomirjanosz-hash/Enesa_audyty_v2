@@ -56,5 +56,6 @@
     </main>
     <section class="cta"><div class="container"><h2>Gotowi do pracy?</h2><p>Zaloguj się do panelu i przejdź do spraw, które wymagają dziś Twojej uwagi.</p><a class="button button-main" href="{{ route('login') }}">Zaloguj się <i class="ti ti-login"></i></a></div></section>
     <footer><div class="container footer-row"><span><strong>{{ $appBrand?->name ?? config('app.name') }}</strong> — system zarządzania firmą</span><span>© {{ now()->year }}</span></div></footer>
+@include('partials.pwa-install-banner')
 </body>
 </html>

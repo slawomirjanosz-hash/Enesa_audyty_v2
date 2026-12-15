@@ -532,5 +532,6 @@
     document.addEventListener('DOMContentLoaded', function() { openModal(); });
     @endif
 </script>
+@include('partials.pwa-install-banner')
 </body>
 </html>

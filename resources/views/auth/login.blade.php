@@ -242,5 +242,6 @@
         if (e.key === 'Escape') closeModal();
     });
 </script>
+@include('partials.pwa-install-banner')
 </body>
 </html>

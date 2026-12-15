@@ -15,6 +15,7 @@ const fixture = `<!doctype html><meta name="viewport" content="width=device-widt
 <div class="stats-bar"><div class="stat-card">Projekty</div><div class="stat-card">Audyty</div></div>
 <table><thead><tr>${'<th>Kolumna</th>'.repeat(6)}</tr></thead><tbody><tr>${'<td>Dane</td>'.repeat(6)}</tr></tbody></table>
 </div></main><div id="project-modal" class="project-modal"><div>${fields}<button id="close" onclick="document.getElementById('project-modal').classList.remove('open')">Zamknij</button></div></div>
+<aside class="pwa-install-banner" data-pwa-banner hidden><span>Zainstaluj aplikację na telefonie</span><button type="button" data-pwa-dismiss aria-label="Zamknij informację o instalacji">×</button><a href="/install" data-pwa-install>Zainstaluj aplikację</a></aside>
 <script src="/js/pwa.js" defer></script><script src="/js/mobile-app.js" defer></script><script src="/js/task-modal-scroll.js" defer></script>`;
 
 (async () => {
@@ -38,6 +39,13 @@ const fixture = `<!doctype html><meta name="viewport" content="width=device-widt
         await page.goto(origin);
         await page.evaluate(async () => { await navigator.serviceWorker.ready; });
         await page.reload();
+        // No manifest/prompt in this fixture: mobile users must still see an installation notice.
+        assert.equal(await page.locator('[data-pwa-banner]').isVisible(), true);
+        await page.locator('[data-pwa-install]').click();
+        await page.waitForURL(origin + '/install');
+        await page.locator('[data-pwa-dismiss]').click();
+        await page.reload();
+        assert.equal(await page.locator('[data-pwa-banner]').isVisible(), false);
         assert.equal(await page.locator('table').evaluate(el => el.parentElement.classList.contains('app-table-scroll')), true);
         assert.equal(await page.locator('table').evaluate(el => el.parentElement.scrollWidth > el.parentElement.clientWidth), true);
         for (const viewport of [{width: 390, height: 844}, {width: 844, height: 390}]) {

@@ -489,5 +489,6 @@
 @include('partials.field-validation')
 @include('partials.form-drafts')
 @include('partials.pdf-preview')
+@include('partials.pwa-install-banner')
 </body>
 </html>

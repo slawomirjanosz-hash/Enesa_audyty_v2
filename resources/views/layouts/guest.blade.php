@@ -29,5 +29,6 @@
                 {{ $slot }}
             </div>
         </div>
+        @include('partials.pwa-install-banner')
     </body>
 </html>

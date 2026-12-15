@@ -52,10 +52,15 @@ test('opening an installed app still requires login and preserves staff and clie
 });
 
 test('login and staff shell expose installation using the same company metadata', function () {
-    $this->get(route('login'))->assertOk()->assertSee('/app.webmanifest', false)->assertSee('Zainstaluj aplikację na telefonie');
+    $this->get(route('login'))->assertOk()->assertSee('/app.webmanifest', false)->assertSee('Zainstaluj aplikację na telefonie')->assertSee('data-pwa-banner', false);
+    $install = $this->get(route('pwa.install'))->assertOk()->assertSee('Jeśli nie pojawiło się okno instalacji');
+    $dom = new DOMDocument;
+    @$dom->loadHTML('<?xml encoding="UTF-8">'.$install->getContent());
+    $xpath = new DOMXPath($dom);
+    expect($xpath->query('//*[@data-pwa-install and not(@hidden)]')->length)->toBe(1);
     Role::findOrCreate('admin');
     $admin = User::factory()->create();
     $admin->assignRole('admin');
     $this->actingAs($admin)->get(route('dashboard'))->assertOk()
-        ->assertSee('/app.webmanifest', false)->assertSee('/css/mobile-app.css', false)->assertSee('Zainstaluj aplikację');
+        ->assertSee('/app.webmanifest', false)->assertSee('/css/mobile-app.css', false)->assertSee('Zainstaluj aplikację')->assertSee('data-pwa-banner', false);
 });

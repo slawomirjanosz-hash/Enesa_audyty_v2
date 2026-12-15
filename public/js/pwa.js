@@ -5,10 +5,18 @@
         });
     }
     let installPrompt = null;
+    let installedHere = false, installationPending = false, dismissed = false;
+    const dismissalKey = 'pwa-install-dismissed-until';
+    try { dismissed = Number(window.localStorage.getItem(dismissalKey)) > Date.now(); } catch (_) {}
+    const dismiss = () => {
+        dismissed = true;
+        try { window.localStorage.setItem(dismissalKey, String(Date.now() + 7 * 86400000)); } catch (_) {}
+    };
     const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
     const update = () => {
-        const installed = standalone();
-        document.querySelectorAll('[data-pwa-install]').forEach(button => { button.hidden = installed || !installPrompt; });
+        const installed = standalone() || installedHere;
+        document.querySelectorAll('[data-pwa-install]').forEach(button => { button.hidden = installed || installationPending; });
+        document.querySelectorAll('[data-pwa-banner]').forEach(banner => { banner.hidden = installed || installationPending || dismissed; });
         document.querySelectorAll('[data-pwa-install-status]').forEach(status => {
             if (installed) status.textContent = 'Korzystasz już z zainstalowanej aplikacji.';
         });
@@ -21,13 +29,31 @@
         update();
     });
     document.addEventListener('click', async event => {
-        if (!event.target.closest('[data-pwa-install]') || !installPrompt) return;
+        if (event.target.closest('[data-pwa-dismiss]')) { dismiss(); update(); return; }
+        if (!event.target.closest('[data-pwa-install]')) return;
+        if (!installPrompt) {
+            // A normal link opens /install on unsupported/embedded browsers and iOS.
+            const guide = document.querySelectorAll('[data-pwa-install-instructions]')[0];
+            if (guide) {
+                event.preventDefault();
+                guide.hidden = false;
+                guide.scrollIntoView?.({behavior: 'smooth', block: 'start'});
+                guide.focus?.({preventScroll: true});
+                document.querySelectorAll('[data-pwa-install-status]').forEach(status => {
+                    status.textContent = 'Wybierz poniżej instrukcję dla Androida lub iPhone’a. Jeśli link otwarto w innej aplikacji, najpierw otwórz go w Chrome lub Safari.';
+                });
+            }
+            return;
+        }
+        event.preventDefault();
         const prompt = installPrompt;
         installPrompt = null;
         update();
         try {
             await prompt.prompt();
             const choice = await prompt.userChoice;
+            installationPending = choice.outcome === 'accepted';
+            update();
             document.querySelectorAll('[data-pwa-install-status]').forEach(status => {
                 status.textContent = choice.outcome === 'accepted' ? 'Instalacja została zatwierdzona. Poszukaj ikony aplikacji na telefonie.' : 'Możesz zainstalować aplikację później z menu przeglądarki.';
             });
@@ -35,7 +61,7 @@
             document.querySelectorAll('[data-pwa-install-status]').forEach(status => { status.textContent = 'Skorzystaj z instrukcji instalacji poniżej.'; });
         }
     });
-    window.addEventListener('appinstalled', () => { installPrompt = null; update(); });
+    window.addEventListener('appinstalled', () => { installPrompt = null; installedHere = true; dismiss(); update(); });
     window.matchMedia('(display-mode: standalone)').addEventListener('change', update);
     update();
 })();

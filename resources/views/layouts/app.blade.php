@@ -1138,5 +1138,6 @@ document.addEventListener('keydown', function (event) {
 @if(auth()->user()?->hasFullReadOnlyAccess())
     @include('partials.full-read-only')
 @endif
+@include('partials.pwa-install-banner')
 </body>
 </html>

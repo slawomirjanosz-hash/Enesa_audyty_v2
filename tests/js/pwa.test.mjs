@@ -62,20 +62,21 @@ test('PWA does not intercept writes, API calls, OAuth callbacks, PDF or other or
 
 test('installation is offered only on request and the installed window hides installation controls', async () => {
     const script = fs.readFileSync('public/js/pwa.js', 'utf8');
-    const events = {}, clicks = {}, button = {hidden: true}, status = {}, instructions = {}, link = {};
+    const events = {}, clicks = {}, button = {hidden: true}, status = {}, instructions = {}, link = {}, banner = {};
     let installed = false, prompts = 0;
     vm.runInNewContext(script, {
         window: {isSecureContext: true, addEventListener: (type, cb) => { events[type] = cb; }, matchMedia: () => ({get matches() { return installed; }, addEventListener: () => {}})},
         navigator: {},
         document: {addEventListener: (type, cb) => { clicks[type] = cb; }, querySelectorAll: selector => {
-            return {'[data-pwa-install]': [button], '[data-pwa-install-status]': [status], '[data-pwa-install-instructions]': [instructions], '.pwa-install-link': [link]}[selector] || [];
+            return {'[data-pwa-install]': [button], '[data-pwa-install-status]': [status], '[data-pwa-install-instructions]': [instructions], '.pwa-install-link': [link], '[data-pwa-banner]': [banner]}[selector] || [];
         }},
     });
-    assert.equal(button.hidden, true);
+    assert.equal(button.hidden, false, 'manual installation remains available without a browser prompt');
+    assert.equal(banner.hidden, false, 'the phone notice must not depend on beforeinstallprompt');
     events.beforeinstallprompt({preventDefault() {}, prompt: async () => { prompts++; }, userChoice: Promise.resolve({outcome: 'accepted'})});
     assert.equal(prompts, 0, 'must not prompt on page load');
     assert.equal(button.hidden, false);
-    await clicks.click({target: {closest: () => button}});
+    await clicks.click({preventDefault() {}, target: {closest: selector => selector === '[data-pwa-install]' ? button : null}});
     assert.equal(prompts, 1);
     assert.equal(button.hidden, true);
     assert.match(status.textContent, /zatwierdzona/);
@@ -83,4 +84,35 @@ test('installation is offered only on request and the installed window hides ins
     events.appinstalled();
     assert.equal(instructions.hidden, true);
     assert.equal(link.hidden, true);
+    assert.equal(banner.hidden, true);
+});
+
+test('manual installation explains missing prompts and a dismissed banner stays dismissed across visits', async () => {
+    const script = fs.readFileSync('public/js/pwa.js', 'utf8');
+    const storage = new Map();
+    const open = ({blockedStorage = false, standalone = false} = {}) => {
+        const banner = {}, button = {}, status = {}, instructions = {focus() {}, scrollIntoView() { this.scrolled = true; }};
+        let click;
+        vm.runInNewContext(script, {
+            navigator: {},
+            window: {addEventListener() {}, matchMedia: () => ({matches: standalone, addEventListener() {}}), localStorage: {
+                getItem: key => { if (blockedStorage) throw new Error('blocked'); return storage.get(key); },
+                setItem: (key, value) => { if (blockedStorage) throw new Error('blocked'); storage.set(key, value); },
+            }},
+            document: {addEventListener: (_, cb) => { click = cb; }, querySelectorAll: selector => ({'[data-pwa-banner]': [banner], '[data-pwa-install]': [button], '[data-pwa-install-status]': [status], '[data-pwa-install-instructions]': [instructions]}[selector] || [])},
+        });
+        return {banner, button, status, instructions, click: selector => click({preventDefault() {}, target: {closest: value => value === selector ? {} : null}})};
+    };
+    const first = open();
+    assert.equal(first.banner.hidden, false);
+    await first.click('[data-pwa-install]');
+    assert.equal(first.instructions.scrolled, true);
+    assert.match(first.status.textContent, /Androida lub iPhone/);
+    await first.click('[data-pwa-dismiss]');
+    assert.equal(first.banner.hidden, true);
+    assert.equal(open().banner.hidden, true);
+    storage.set('pwa-install-dismissed-until', '1');
+    assert.equal(open().banner.hidden, false, 'expired dismissals must allow a reminder');
+    assert.equal(open({blockedStorage: true}).banner.hidden, false);
+    assert.equal(open({standalone: true}).banner.hidden, true);
 });
