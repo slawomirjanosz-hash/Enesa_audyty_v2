@@ -709,11 +709,7 @@
     </div>
 </main>
 
-@if($appModuleEnabled('calendar') && $canAccessModule('calendar.view'))
-    <a href="{{ route('calendar.index') }}" class="calendar-quick-link{{ request()->routeIs('companies.show') ? ' with-chat' : '' }}" aria-label="Otwórz kalendarz" title="Kalendarz">
-        <i class="ti ti-calendar-month"></i>
-    </a>
-@endif
+@include('partials.internal-chat')
 
 <script>
     function updateClock() {

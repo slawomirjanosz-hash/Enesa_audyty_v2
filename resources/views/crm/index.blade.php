@@ -573,7 +573,7 @@
                 $overdue = $task->due_date && $task->due_date->isBefore(today()) && $task->status !== 'done';
             @endphp
             <tr data-search-extra="{{ $task->description }}">@include('crm.task-selection')
-                <td style="font-weight:600;">{{ $task->title }}</td>
+                <td style="font-weight:600;" id="crm-task-{{ $task->id }}">{{ $task->title }} <button type="button" class="btn-icon" title="Zapytaj o zadanie" aria-label="Zapytaj o zadanie: {{ $task->title }}" data-task-chat data-chat-kind="crm" data-chat-task="{{ $task->id }}"><i class="ti ti-messages"></i></button></td>
                 <td style="color:#888;font-size:12px;">{{ $task->company?->name ?? '—' }}</td>
                 <td>
                     <div style="display:flex;align-items:center;gap:8px;">
@@ -642,7 +642,7 @@
             @forelse($otherTasks as $task)
             @php $overdue = $task->due_date && $task->due_date->isBefore(today()) && $task->status !== 'done'; @endphp
             <tr data-search-extra="{{ $task->description }}">@include('crm.task-selection')
-                <td style="font-weight:600;">{{ $task->title }}</td>
+                <td style="font-weight:600;" id="crm-task-{{ $task->id }}">{{ $task->title }} <button type="button" class="btn-icon" title="Zapytaj o zadanie" aria-label="Zapytaj o zadanie: {{ $task->title }}" data-task-chat data-chat-kind="crm" data-chat-task="{{ $task->id }}"><i class="ti ti-messages"></i></button></td>
                 <td style="color:#888;font-size:12px;">{{ $task->company?->name ?? '—' }}</td>
                 <td>
                     <div style="display:flex;align-items:center;gap:8px;">

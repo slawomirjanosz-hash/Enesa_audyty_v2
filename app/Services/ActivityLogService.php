@@ -15,6 +15,8 @@ use App\Models\HrLeave;
 use App\Models\HrLeaveApprovalTask;
 use App\Models\HrVehicle;
 use App\Models\HrVehicleColumnResponsibility;
+use App\Models\InternalConversation;
+use App\Models\InternalMessage;
 use App\Models\User;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Model;
@@ -31,7 +33,7 @@ class ActivityLogService
 
     public function recordModel(Model $model, string $action): void
     {
-        if ($model instanceof ActivityLog || $model instanceof ExpenseInvoice || $model instanceof HrLeave || $model instanceof HrLeaveApprovalTask || ! app()->bound('request') || ! request()->route()) {
+        if ($model instanceof InternalMessage || $model instanceof InternalConversation || $model instanceof ActivityLog || $model instanceof ExpenseInvoice || $model instanceof HrLeave || $model instanceof HrLeaveApprovalTask || ! app()->bound('request') || ! request()->route()) {
             return;
         }
 

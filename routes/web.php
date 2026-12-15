@@ -44,6 +44,7 @@ use App\Http\Controllers\HrVehicleController;
 use App\Http\Controllers\HrVehicleLocationController;
 use App\Http\Controllers\HrVehicleServiceController;
 use App\Http\Controllers\ImportantContactController;
+use App\Http\Controllers\InternalChatController;
 use App\Http\Controllers\IsoContextReviewController;
 use App\Http\Controllers\IsoDocumentCopyController;
 use App\Http\Controllers\IsoImplementationController;
@@ -615,6 +616,15 @@ Route::get('/session-check', function () {
 })->name('session.check');
 
 require __DIR__.'/auth.php';
+
+Route::middleware(['auth', 'staff.role'])->prefix('internal-chat')->name('internal-chat.')->group(function () {
+    Route::get('/users', [InternalChatController::class, 'users'])->name('users');
+    Route::get('/', [InternalChatController::class, 'index'])->name('index');
+    Route::post('/', [InternalChatController::class, 'start'])->middleware('throttle:30,1')->name('start');
+    Route::get('/{id}', [InternalChatController::class, 'show'])->whereNumber('id')->name('show');
+    Route::post('/{id}/messages', [InternalChatController::class, 'send'])->whereNumber('id')->middleware('throttle:30,1')->name('send');
+    Route::post('/{id}/read', [InternalChatController::class, 'read'])->whereNumber('id')->middleware('throttle:120,1')->name('read');
+});
 
 Route::get('/my-board', [BoardController::class, 'index'])->middleware('auth')->name('board.mine');
 Route::middleware(['auth', 'staff.role'])->group(function () {
