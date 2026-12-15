@@ -5,7 +5,7 @@ test('print templates do not add decorative horizontal separators', function () 
     foreach (glob($root.'/resources/views/offers/*pdf.blade.php') as $path) {
         $template = file_get_contents($path);
         expect($template)->not->toContain('header-line', 'footer-sep');
-        preg_match('/\.sec-hdr-tbl\s*\{([^}]+)\}/', $template, $heading);
+        expect(preg_match('/\.sec-lbl-text[^\{]*\{([^}]+)\}/', $template, $heading))->toBe(1);
         expect($heading[1])->not->toContain('border-bottom');
         // Preserve useful table rules and the signature space.
         expect($template)->toContain('.price-tbl td', '.sign-line-div');
