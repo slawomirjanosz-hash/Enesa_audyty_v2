@@ -7,7 +7,7 @@
 <html lang="pl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @include('partials.quarter-hour-picker')
     <title>@yield('title', $brandName) — Strefa Klienta</title>
@@ -268,7 +268,7 @@
 
     @stack('styles')
     <link rel="icon" type="image/png" href="{{ $brandLogo }}">
-    <link rel="apple-touch-icon" href="{{ $brandLogo }}">
+    @include('partials.pwa-head')
 </head>
 <body>
 
@@ -292,6 +292,7 @@
             $clientCompany  = $clientUser->companies->first();
             $clientRoleLabel = $clientUser->hasRole('client_admin') ? 'Administrator firmy' : 'Pracownik';
         @endphp
+        @include('partials.pwa-install-link')
         <div class="sidebar-footer">
             <div class="avatar">
                 <x-user-avatar :user="$clientUser" />
@@ -304,6 +305,7 @@
                     <div class="sidebar-user-meta">{{ $clientCompany->name }}</div>
                 @endif
                 <div class="sidebar-user-meta">{{ $clientRoleLabel }}</div>
+                <form method="POST" action="{{ route('logout') }}" class="mobile-client-logout">@csrf<button type="submit">Wyloguj się</button></form>
             </div>
         </div>
     @endauth
@@ -313,7 +315,7 @@
 
 {{-- =============== TOPBAR =============== --}}
 <header id="topbar">
-    <button class="mobile-menu-toggle" id="mobileMenuToggle" type="button" aria-label="Otwórz menu" aria-controls="sidebar" aria-expanded="false"><i class="ti ti-menu-2"></i></button>
+    <button class="mobile-menu-toggle" id="mobileMenuToggle" type="button" aria-label="Otwórz menu" aria-controls="sidebar" aria-expanded="false">@include('partials.mobile-menu-icon')</button>
     <div class="topbar-title">
         @auth
         @php $__topCompany = auth()->user()->companies->first(); @endphp

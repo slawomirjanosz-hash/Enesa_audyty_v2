@@ -7,7 +7,7 @@
 <html lang="pl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Logowanie — {{ $brandName }}</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&family=Manrope:wght@400;500;600;700&display=swap">
@@ -89,6 +89,7 @@
     </style>
     <link rel="icon" type="image/png" href="{{ $brandLogo }}">
     <link rel="apple-touch-icon" href="{{ $brandLogo }}">
+    @include('partials.pwa-head')
 </head>
 <body>
 
@@ -157,6 +158,7 @@
             <button type="submit" class="btn-submit">Zaloguj si&#281;</button>
         </form>
 
+        <a href="{{ route('pwa.install') }}" class="forgot-link pwa-install-link">Zainstaluj aplikację na telefonie</a>
         @if (Route::has('password.request'))
             <a href="{{ route('password.request') }}" class="forgot-link">Zapomnia&#322;em has&#322;a</a>
         @endif

@@ -9,7 +9,7 @@
 <html lang="pl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     @include('partials.quarter-hour-picker')
     <title>@yield('title', $brandName)   Panel</title>
@@ -431,9 +431,8 @@
     </style>
 
     @stack('styles')
-    <link rel="stylesheet" href="{{ asset('css/task-modal-scroll.css') }}?v={{ filemtime(public_path('css/task-modal-scroll.css')) }}">
     <link rel="icon" type="image/png" href="{{ $brandLogo }}">
-    <link rel="apple-touch-icon" href="{{ $brandLogo }}">
+    @include('partials.pwa-head')
 </head>
 <body>
 
@@ -653,6 +652,7 @@
     </nav>
 
     @endif
+    @include('partials.pwa-install-link')
     <div class="sidebar-footer">
         @auth
             <div class="avatar">
@@ -677,7 +677,7 @@
 {{-- =============== TOPBAR =============== --}}
 <header id="topbar">
     <button class="mobile-menu-toggle" id="mobileMenuToggle" type="button" aria-label="Otwórz menu" aria-controls="sidebar" aria-expanded="false">
-        <i class="ti ti-menu-2"></i>
+        @include('partials.mobile-menu-icon')
     </button>
     <div class="topbar-title">@yield('page-title', 'Panel')</div>
 
@@ -828,7 +828,6 @@
 @include('partials.pdf-preview')
 
 @stack('scripts')
-<script src="{{ asset('js/task-modal-scroll.js') }}?v={{ filemtime(public_path('js/task-modal-scroll.js')) }}" defer></script>
 
 {{-- ===================== AUDITOR CHAT WIDGET ===================== --}}
 {{-- Only on company detail page --}}

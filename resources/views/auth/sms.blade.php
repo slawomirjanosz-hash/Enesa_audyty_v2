@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Potwierdź logowanie</title></head>
+<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Potwierdź logowanie</title>@include('partials.pwa-head')</head>
 <body style="font-family:Arial,sans-serif;background:#f4f1ea;margin:0;padding:24px;box-sizing:border-box"><main style="max-width:400px;margin:8vh auto;background:white;padding:28px;border-radius:14px">
     <h1 style="font-size:24px;color:{{$appBrand?->primaryColor() ?? '#1a4d3a'}}">Potwierdź logowanie</h1>
     <p>Konto superadmina wymaga kodu SMS. Numer kończy się na {{substr((string)config('security.sms.phone'),-3)}}.</p>

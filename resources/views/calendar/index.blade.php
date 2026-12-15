@@ -140,7 +140,7 @@
                 @if($day->isMonday())<div class="calendar-week-number" title="Numer tygodnia">Tydz.<br>{{ $day->isoWeek() }}</div>@endif
                 <div data-calendar-date="{{ $day->format('Y-m-d') }}" class="calendar-day {{ !$day->isSameMonth($month) ? 'outside' : '' }} {{ $day->isToday() ? 'today' : '' }} {{ $day->isSunday() ? 'sunday' : '' }}">
                     <div class="calendar-day-head">
-                        <button type="button" class="calendar-day-number" data-calendar-new="{{ $canCreateCrmTasks ? 'task' : 'meeting' }}" data-date="{{ $day->format('Y-m-d') }}" title="{{ $canCreateCrmTasks ? 'Dodaj zadanie lub spotkanie' : 'Dodaj spotkanie' }}" aria-label="{{ $canCreateCrmTasks ? 'Dodaj zadanie lub spotkanie' : 'Dodaj spotkanie' }}: {{ $day->format('d.m.Y') }}">{{ $day->day }}</button>
+                        <button type="button" class="calendar-day-number" data-calendar-new="{{ $canCreateCrmTasks ? 'task' : 'meeting' }}" data-date="{{ $day->format('Y-m-d') }}" title="{{ $canCreateCrmTasks ? 'Dodaj zadanie lub spotkanie' : 'Dodaj spotkanie' }}" aria-label="{{ $canCreateCrmTasks ? 'Dodaj zadanie lub spotkanie' : 'Dodaj spotkanie' }}: {{ $day->format('d.m.Y') }}">{{ $day->day }}<span class="calendar-mobile-label">{{ $day->locale('pl')->isoFormat('dddd') }}</span></button>
                         @if($dayTasks->count() + $dayPersonal->count())<span class="calendar-day-count">Wpisy: {{ $dayTasks->count() + $dayPersonal->count() }}</span>@endif
                     </div>
                     <div class="calendar-events">

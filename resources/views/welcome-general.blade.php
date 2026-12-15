@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>{{ $appBrand?->name ?? config('app.name') }}</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&family=Manrope:wght@400;500;600;700&display=swap">
@@ -34,6 +34,7 @@
         footer { padding:29px 0; color:#88938c; background:#111b16; font-size:13px; } .footer-row { display:flex; justify-content:space-between; gap:12px; align-items:center; } .footer-row strong { color:#e8eee9; }
         @media(max-width:760px) { .container { width:min(100% - 32px, 1120px); } .nav { height:68px; } .nav-actions > a:first-child { display:none; } .hero { min-height:530px; padding:65px 0; } .hero p { font-size:16px; } .trust { margin-top:48px; gap:12px 16px; } section { padding:64px 0; } .feature-grid,.process-grid { grid-template-columns:1fr; } .step { display:grid; grid-template-columns:64px 1fr; text-align:left; column-gap:17px; align-items:start; } .step-num { grid-row:span 2; margin:0; } .step:not(:last-child)::after { width:1px; height:30px; left:41px; top:66px; right:auto; } .step h3 { margin-top:6px; } .step p { grid-column:2; } h2 { font-size:30px; } .footer-row { align-items:flex-start; flex-direction:column; } }
     </style>
+    @include('partials.pwa-head')
 </head>
 <body>
     <header class="hero-wrap">

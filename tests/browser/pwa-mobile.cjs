@@ -1,0 +1,85 @@
+// Run with Playwright available and BROWSER_EXECUTABLE pointing to Chrome/Edge.
+const {chromium} = require('playwright');
+const fs = require('node:fs');
+const path = require('node:path');
+const http = require('node:http');
+const assert = require('node:assert/strict');
+
+const fields = Array.from({length: 16}, (_, i) => `<label>Pole ${i}<input value="Dane ${i}"></label>`).join('');
+const fixture = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;min-height:3000px}#sidebar{position:fixed;top:0;width:260px;height:100vh;background:#203d60}#main{margin-left:260px}.project-modal{display:none;position:fixed;inset:0;align-items:center;justify-content:center}.project-modal.open{display:flex}.project-modal>div{background:white;width:600px;padding:24px}label{display:block;margin:14px 0}input{display:block}.stats-bar{display:grid;grid-template-columns:repeat(2,1fr)}.stat-card{padding:24px}.company-header{display:flex}.company-header-actions{display:flex;flex-shrink:0}.tabs-nav{display:flex}</style>
+<link rel="stylesheet" href="/css/mobile-app.css"><link rel="stylesheet" href="/css/task-modal-scroll.css">
+<style>#main{min-height:3000px}</style>
+<aside id="sidebar">Menu</aside><main id="main"><div class="content-area">
+<div class="company-header"><div class="company-header-info">Firma demonstracyjna</div><div class="company-header-actions"><button>Edytuj klienta</button><button>Usuń firmę</button></div></div>
+<div class="stats-bar"><div class="stat-card">Projekty</div><div class="stat-card">Audyty</div></div>
+<table><thead><tr>${'<th>Kolumna</th>'.repeat(6)}</tr></thead><tbody><tr>${'<td>Dane</td>'.repeat(6)}</tr></tbody></table>
+</div></main><div id="project-modal" class="project-modal"><div>${fields}<button id="close" onclick="document.getElementById('project-modal').classList.remove('open')">Zamknij</button></div></div>
+<script src="/js/pwa.js" defer></script><script src="/js/mobile-app.js" defer></script><script src="/js/task-modal-scroll.js" defer></script>`;
+
+(async () => {
+    const server = http.createServer((request, response) => {
+        const url = new URL(request.url, 'http://localhost');
+        const file = path.join(process.cwd(), 'public', url.pathname);
+        if (url.pathname !== '/' && fs.existsSync(file) && fs.statSync(file).isFile()) {
+            response.setHeader('Content-Type', file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'text/html; charset=utf-8');
+            response.end(fs.readFileSync(file));
+        } else {
+            response.setHeader('Content-Type', 'text/html; charset=utf-8');
+            response.end(fixture);
+        }
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    const browser = await chromium.launch({executablePath: process.env.BROWSER_EXECUTABLE, headless: true});
+    try {
+        const context = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true});
+        const page = await context.newPage();
+        await page.goto(origin);
+        await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+        await page.reload();
+        assert.equal(await page.locator('table').evaluate(el => el.parentElement.classList.contains('app-table-scroll')), true);
+        assert.equal(await page.locator('table').evaluate(el => el.parentElement.scrollWidth > el.parentElement.clientWidth), true);
+        for (const viewport of [{width: 390, height: 844}, {width: 844, height: 390}]) {
+            await page.setViewportSize(viewport);
+            await page.evaluate(() => scrollTo(0, 500));
+            await page.waitForFunction(() => scrollY === 500);
+            await page.evaluate(() => document.getElementById('project-modal').classList.add('open'));
+            await page.waitForFunction(() => document.body.classList.contains('task-modal-scroll-locked'));
+            const panel = page.locator('#project-modal>div');
+            const box = await panel.boundingBox();
+            assert.ok(box.y >= 0 && box.y + box.height <= viewport.height + 1);
+            await panel.evaluate(el => { el.scrollTop = el.scrollHeight; });
+            assert.ok(await panel.evaluate(el => el.scrollTop > 0));
+            await page.locator('#close').click();
+            await page.waitForFunction(() => !document.body.classList.contains('task-modal-scroll-locked'));
+            assert.equal(await page.evaluate(() => scrollY), 500);
+        }
+        // Model the reduced visible area while the software keyboard is open.
+        await page.evaluate(() => {
+            document.documentElement.style.setProperty('--app-viewport-height', '280px');
+            document.getElementById('project-modal').classList.add('open');
+        });
+        const keyboardBox = await page.locator('#project-modal>div').boundingBox();
+        assert.ok(keyboardBox.y >= 0 && keyboardBox.y + keyboardBox.height <= 281);
+        await page.evaluate(() => document.getElementById('project-modal').classList.remove('open'));
+        await context.setOffline(true);
+        await page.goto(origin + '/dashboard');
+        assert.match(await page.locator('h1').textContent(), /Brak połączenia/);
+        await context.setOffline(false);
+        await page.getByRole('button', {name: 'Spróbuj ponownie'}).click();
+        await page.locator('#sidebar').waitFor({state: 'attached'});
+        const cached = await page.evaluate(async () => {
+            const urls = [];
+            for (const key of await caches.keys()) urls.push(...(await (await caches.open(key)).keys()).map(request => new URL(request.url).pathname));
+            return urls;
+        });
+        assert.deepEqual(cached, ['/offline.html']);
+        await page.setViewportSize({width: 1440, height: 1000});
+        assert.equal(await page.locator('#sidebar').evaluate(el => getComputedStyle(el).transform), 'none');
+        console.log('PASS phone/landscape dialogs, reduced keyboard viewport, independent table scroll, offline recovery, no cached business data and desktop navigation');
+    } finally {
+        await browser.close();
+        await new Promise(resolve => server.close(resolve));
+    }
+})().catch(error => { console.error(error); process.exitCode = 1; });

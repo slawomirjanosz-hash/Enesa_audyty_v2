@@ -67,6 +67,7 @@ use App\Http\Controllers\ProjectScheduleController;
 use App\Http\Controllers\ProjectWorkOrderController;
 use App\Http\Controllers\PublicProjectDocumentFolderController;
 use App\Http\Controllers\PublicSurveyController;
+use App\Http\Controllers\PwaController;
 use App\Http\Controllers\Settings;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\SupportMailTestController;
@@ -76,6 +77,10 @@ use App\Http\Controllers\UserPreviewController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [LandingPageController::class, 'show'])->name('home');
+Route::get('/app.webmanifest', [PwaController::class, 'manifest'])->name('pwa.manifest');
+Route::get('/pwa/icon/{size}.png', [PwaController::class, 'icon'])->where('size', '180|192|512')->name('pwa.icon');
+Route::get('/install', [PwaController::class, 'install'])->name('pwa.install');
+Route::get('/pwa/open', [PwaController::class, 'open'])->middleware('auth')->name('pwa.open');
 Route::post('/user-preview/{user}', [UserPreviewController::class, 'store'])->middleware(['auth', 'superadmin.only', 'throttle:10,1'])->name('user-preview.start');
 Route::post('/user-preview-stop', [UserPreviewController::class, 'destroy'])->middleware('auth')->name('user-preview.stop');
 Route::match(['get', 'post'], '/support/mail-test', SupportMailTestController::class)

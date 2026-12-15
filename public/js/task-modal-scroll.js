@@ -1,17 +1,18 @@
 (() => {
     if (window.taskModalScrollInitialized) return;
     window.taskModalScrollInitialized = true;
-    const dialogs = [...document.querySelectorAll('dialog.board-dialog, [data-task-modal]')];
-    if (!dialogs.length) return;
+    const dialogs = [...document.querySelectorAll('dialog:not([popover]), [data-task-modal], [data-app-modal], #ic-panel')];
     let position = null;
     const visible = dialog => {
+        if (dialog.id === 'ic-panel' && window.innerWidth > 1023) return false;
         if (dialog.hidden) return false;
         if (dialog instanceof HTMLDialogElement && !dialog.open) return false;
         const style = getComputedStyle(dialog);
         return style.display !== 'none' && style.visibility !== 'hidden' && dialog.getClientRects().length > 0;
     };
     const update = () => {
-        if (dialogs.some(visible)) {
+        const menuOpen = window.innerWidth <= 1023 && document.body.classList.contains('mobile-menu-open');
+        if (menuOpen || dialogs.some(visible)) {
             if (position) return;
             // Fixing the body also prevents background swipes in mobile Safari.
             position = {x: window.scrollX, y: window.scrollY};
@@ -34,6 +35,8 @@
         observer.observe(dialog, {attributes: true, attributeFilter: ['open', 'style', 'class', 'hidden']});
         dialog.addEventListener('close', update);
     });
+    observer.observe(document.body, {attributes: true, attributeFilter: ['class']});
+    window.addEventListener('resize', update);
     window.addEventListener('pageshow', update);
     update();
 })();
