@@ -10,6 +10,10 @@ class ProjectPolicy
 {
     public function view(User $user, Project $project): bool
     {
+        if ($user->hasAnyRole(['client_admin', 'client_user'])) {
+            return false;
+        }
+
         return (app(AuditorAccessService::class)->hasFullViewAccess($user) || $user->can('projects.view'))
             && (
                 app(AuditorAccessService::class)->hasFullViewAccess($user)
@@ -20,6 +24,10 @@ class ProjectPolicy
 
     public function update(User $user, Project $project): bool
     {
+        if ($user->hasAnyRole(['client_admin', 'client_user'])) {
+            return false;
+        }
+
         return app(AuditorAccessService::class)->hasFullAccess($user)
             || ($user->can('projects.edit') && (
                 $project->manager_id === $user->id

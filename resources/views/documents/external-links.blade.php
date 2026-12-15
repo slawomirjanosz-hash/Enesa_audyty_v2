@@ -17,7 +17,7 @@
 <div class="workspace-links">
 @if($compactHelp ?? false)
 <x-document-help>
-    <x-slot:heading><i class="ti ti-link" aria-hidden="true"></i> Dyski zewnętrzne</x-slot:heading>
+    <x-slot:heading><i class="ti ti-link" aria-hidden="true"></i> {{$isCompanyLink ? 'Ważne linki firmy' : 'Dyski zewnętrzne'}}</x-slot:heading>
     <p>Pliki pozostają na zewnętrznym dysku. Kliknij nazwę lub adres, aby otworzyć dysk w nowej karcie. Nie wpisuj tu haseł ani kluczy dostępu.</p>
     @if($canManageLinks)<p>Link będzie widoczny dla osób mających dostęp do dokumentów tego projektu.</p>@endif
 </x-document-help>
@@ -29,7 +29,7 @@
 @if($canManageLinks)
 <form class="workspace-link-form" method="POST" action="{{route($linkPrefix.'.document-links.store',$owner)}}">@csrf
 <label>{{$isCompanyLink ? 'Nazwa linku' : 'Nazwa dysku / folderu'}}<input name="name" maxlength="160" placeholder="{{$isCompanyLink ? 'np. Cennik – Excel, dysk firmy, strona WWW' : 'np. Dokumentacja klienta – OneDrive'}}" required></label>
-<label>Adres HTTPS<input type="url" name="url" maxlength="2048" placeholder="https://…" required></label>
+<label>Adres strony lub pliku<input type="text" inputmode="url" name="url" maxlength="2048" placeholder="np. example.com — https:// dodamy automatycznie" required></label>
 <button class="aw-btn btn {{$isCompanyLink ? 'btn-action btn-primary-action' : ''}}">Dodaj link</button>
 </form>
 @endif

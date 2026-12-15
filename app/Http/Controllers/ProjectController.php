@@ -77,6 +77,7 @@ class ProjectController extends Controller
             'completedProjects' => $completedQuery->paginate(20, ['*'], 'completed_page')->withQueryString(),
             'companies' => Company::clients()->active()->orderBy('name')->get(),
             'users' => $this->staffUsers(),
+            'memberUsers' => $this->memberUsers(),
             'canViewFinances' => $this->canViewProjectFinances($user),
             'projectPrefill' => $projectPrefill,
             'sourceOffer' => $sourceOffer ?? null,
@@ -173,6 +174,7 @@ class ProjectController extends Controller
         return view('projects.show', [
             'project' => $project,
             'users' => $this->staffUsers(),
+            'memberUsers' => $this->memberUsers(),
             'companies' => Company::clients()->active()->orderBy('name')->get(),
             'suppliers' => Company::suppliers()->active()->orderBy('name')->get(),
             'timelineItems' => $timelineItems,
@@ -295,7 +297,19 @@ class ProjectController extends Controller
             ],
             'manager_id' => ['required', 'exists:users,id'],
             'member_ids' => ['nullable', 'array'],
-            'member_ids.*' => ['integer', 'exists:users,id'],
+            'member_ids.*' => ['integer', Rule::exists('users', 'id')->whereNull('deleted_at'), function ($attribute, $value, $fail) use ($request, $project) {
+                $member = User::find($value);
+                if (! $member?->hasAnyRole(['client_admin', 'client_user'])) {
+                    return;
+                }
+                if (! $member->companies()->clients()->active()->whereKey($request->input('company_id'))->exists()) {
+                    $fail('Użytkownik klienta musi należeć do firmy wskazanej w projekcie.');
+                }
+                if (! app(AuditorAccessService::class)->hasFullAccess($request->user())
+                    && ! $project?->members()->whereKey($value)->exists()) {
+                    $fail('Tylko administrator może przydzielić klienta do projektu.');
+                }
+            }],
             'status' => ['required', 'in:planned,active,on_hold,completed,cancelled'],
             'start_date' => ['nullable', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
@@ -343,5 +357,10 @@ class ProjectController extends Controller
     {
         return User::whereHas('roles', fn ($query) => $query->whereNotIn('name', ['client_admin', 'client_user']))
             ->orderBy('name')->get();
+    }
+
+    private function memberUsers()
+    {
+        return User::with(['roles', 'companies'])->orderBy('name')->get();
     }
 }

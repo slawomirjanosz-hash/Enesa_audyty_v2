@@ -43,7 +43,7 @@ test('financial previews do not consume the report limit and report protection r
 });
 
 test('bankruptcy lookup displays a prominent alert and saves a red automatic report', function () {
-    Http::fake(['wl-api.mf.gov.pl/*' => Http::response([], 503), 'api-krs.ms.gov.pl/*' => Http::response(['odpis' => ['dane' => [
+    Http::fake(['wykazpodatnikowvat.mf.gov.pl/api/*' => Http::response([], 503), 'api-krs.ms.gov.pl/*' => Http::response(['odpis' => ['dane' => [
         'dzial1' => ['danePodmiotu' => ['identyfikatory' => ['nip' => $this->company->nip], 'nazwa' => 'TEST W UPADŁOŚCI']],
         'dzial6' => ['postepowanieUpadlosciowe' => [['informacjaOOgloszeniuUpadlosci' => ['data' => '20.03.2026'], 'opisZakonczeniaProcesuUpadlosci' => []]]],
     ]]])]);
@@ -86,7 +86,7 @@ test('financial fields accept Polish formatted money and store canonical amounts
 });
 
 test('KRS registration date is read from the header and invalid dates remain unknown', function ($raw, $expected) {
-    Http::fake(['wl-api.mf.gov.pl/*' => Http::response([], 503), 'api-krs.ms.gov.pl/*' => Http::response(['odpis' => ['naglowekA' => ['dataRejestracjiWKRS' => $raw], 'dane' => ['dzial1' => ['danePodmiotu' => ['identyfikatory' => ['nip' => $this->company->nip]]]]]])]);
+    Http::fake(['wykazpodatnikowvat.mf.gov.pl/api/*' => Http::response([], 503), 'api-krs.ms.gov.pl/*' => Http::response(['odpis' => ['naglowekA' => ['dataRejestracjiWKRS' => $raw], 'dane' => ['dzial1' => ['danePodmiotu' => ['identyfikatory' => ['nip' => $this->company->nip]]]]]])]);
     $lookup = app(CompanyRegistryLookup::class)->lookup($this->company, '0000123456');
     expect($lookup['krs']['registered_on'])->toBe($expected);
 })->with([['21.08.2002', '2002-08-21'], ['31.02.2002', null]]);
@@ -214,7 +214,7 @@ test('reliability layout keeps registration rows periods and compact sortable do
 
 test('opening reliability triggers automatic lookup once and reuses verified KRS', function () {
     Http::fake([
-        'wl-api.mf.gov.pl/*' => Http::response(['result' => ['subject' => ['nip' => $this->company->nip, 'name' => 'Test', 'statusVat' => 'Czynny', 'krs' => '0000123456']]]),
+        'wykazpodatnikowvat.mf.gov.pl/api/*' => Http::response(['result' => ['subject' => ['nip' => $this->company->nip, 'name' => 'Test', 'statusVat' => 'Czynny', 'krs' => '0000123456']]]),
         'api-krs.ms.gov.pl/*' => Http::response(['odpis' => ['dane' => ['dzial1' => ['danePodmiotu' => ['identyfikatory' => ['nip' => $this->company->nip], 'nazwa' => 'Test']], 'dzial6' => []]]]),
     ]);
     $this->actingAs($this->admin)->get(route('companies.reliability.show', $this->company))->assertOk()->assertSee('id="rel-auto-lookup"', false)->assertDontSee('>Sprawdź KRS i VAT<', false);
@@ -225,7 +225,7 @@ test('opening reliability triggers automatic lookup once and reuses verified KRS
     Http::assertSentCount(2);
     $this->travel(16)->minutes();
     $this->get(route('companies.reliability.show', $this->company))->assertSee('id="rel-auto-lookup"', false);
-    Http::fake(['wl-api.mf.gov.pl/*' => Http::response([], 503), 'api-krs.ms.gov.pl/*' => Http::response(['odpis' => ['dane' => ['dzial1' => ['danePodmiotu' => ['identyfikatory' => ['nip' => $this->company->nip]]]]]])]);
+    Http::fake(['wykazpodatnikowvat.mf.gov.pl/api/*' => Http::response([], 503), 'api-krs.ms.gov.pl/*' => Http::response(['odpis' => ['dane' => ['dzial1' => ['danePodmiotu' => ['identyfikatory' => ['nip' => $this->company->nip]]]]]])]);
     $this->postJson(route('companies.reliability.lookup', $this->company), [])->assertOk();
     expect(session('reliability.'.$this->company->id.'.krs.number'))->toBe('0000123456');
     $this->travelBack();
@@ -233,7 +233,7 @@ test('opening reliability triggers automatic lookup once and reuses verified KRS
 
 test('registries check identity cache results and handle outages without a safe rating', function () {
     Http::fake([
-        'wl-api.mf.gov.pl/*' => Http::response(['result' => ['subject' => ['nip' => $this->company->nip, 'name' => 'Test', 'statusVat' => 'Czynny', 'krs' => '0000123456'], 'requestId' => 'test-123']]),
+        'wykazpodatnikowvat.mf.gov.pl/api/*' => Http::response(['result' => ['subject' => ['nip' => $this->company->nip, 'name' => 'Test', 'statusVat' => 'Czynny', 'krs' => '0000123456'], 'requestId' => 'test-123']]),
         'api-krs.ms.gov.pl/*' => Http::response(['odpis' => ['dane' => ['dzial1' => ['danePodmiotu' => ['identyfikatory' => ['nip' => $this->company->nip], 'nazwa' => 'Test']], 'dzial6' => []]]]),
     ]);
     $service = app(CompanyRegistryLookup::class);
@@ -263,8 +263,13 @@ test('dashboard and company documents hide confidential tabs from unprivileged e
     $reader = User::factory()->create();
     $reader->assignRole('auditor_senior');
     $this->actingAs($reader)->get(route('dashboard'))->assertOk()->assertDontSee('Raport wiarygodności firmy');
-    $this->get(route('companies.show', $this->company))->assertOk()->assertDontSee('Poufne dokumenty');
-    $this->actingAs($this->admin)->get(route('companies.show', $this->company))->assertOk()->assertSee('Poufne dokumenty');
+    $this->get(route('companies.show', $this->company))->assertOk()->assertDontSee('data-document-folder="company-'.$this->company->id.'-reliability-reports"', false);
+    $this->actingAs($this->admin)->get(route('companies.show', $this->company))->assertOk()
+        ->assertSee('data-document-folder="company-'.$this->company->id.'-reliability-reports"', false)
+        ->assertSee('data-document-folder="company-'.$this->company->id.'-reliability-sources"', false)
+        ->assertSee('data-document-folder="company-'.$this->company->id.'-root"', false)
+        ->assertDontSee('Poufne dokumenty')
+        ->assertDontSee('Wyłącznie dla upoważnionych pracowników');
     Http::assertNothingSent();
 });
 
@@ -279,7 +284,7 @@ test('delegated auditors still require access to the particular company', functi
 
 test('lookup does not accept a different company nip from KRS', function () {
     Http::fake([
-        'wl-api.mf.gov.pl/*' => Http::response([], 503),
+        'wykazpodatnikowvat.mf.gov.pl/api/*' => Http::response([], 503),
         'api-krs.ms.gov.pl/*' => Http::response(['odpis' => ['dane' => ['dzial1' => ['danePodmiotu' => ['identyfikatory' => ['nip' => '1111111111']]]]]]),
     ]);
     $this->actingAs($this->admin)->post(route('companies.reliability.lookup', $this->company), ['krs' => '0000123456'])->assertRedirect();

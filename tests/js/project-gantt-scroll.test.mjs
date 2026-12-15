@@ -3,15 +3,14 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 
-const source=readFileSync('resources/views/projects/show.blade.php','utf8');
-const functions=source.slice(source.indexOf('function captureProjectGanttScroll()'),source.indexOf('function renderProjectGantt()'));
+const functions=readFileSync('resources/views/partials/schedule-scroll.blade.php','utf8');
 function fixture() {
     const inner={scrollLeft:400};
-    const container={clientWidth:800,scrollLeft:0,hasSvg:true,starts:[900,500],
+    const container={clientWidth:800,scrollLeft:0,scrollTop:0,hasSvg:true,starts:[900,500],
         querySelector(selector){return selector==='svg.gantt'?(this.hasSvg?{}:null):inner;},
         querySelectorAll(){return this.starts.map(x=>({getAttribute:()=>String(x)}));}};
     const context=vm.createContext({document:{getElementById:()=>container}});
-    vm.runInContext('let projectGanttScrollLeft=null;'+functions,context);
+    vm.runInContext(functions,context);
     return {container,inner,run:code=>vm.runInContext(code,context)};
 }
 test('Gantt begins at earliest task then retains manually chosen scroll including zero',()=>{
@@ -20,6 +19,24 @@ test('Gantt begins at earliest task then retains manually chosen scroll includin
     container.scrollLeft=1250;run('captureProjectGanttScroll()');
     container.scrollLeft=0;container.starts=[100,200];run('restoreProjectGanttScroll()');assert.equal(container.scrollLeft,1250);
     container.scrollLeft=0;run('captureProjectGanttScroll();restoreProjectGanttScroll()');assert.equal(container.scrollLeft,0);
+});
+
+test('projects and audits load the shared scroll implementation',()=>{
+    for (const module of ['projects','audits']) {
+        const view=readFileSync(`resources/views/${module}/show.blade.php`,'utf8');
+        assert.ok(view.includes("@include('partials.schedule-scroll')"));
+        assert.ok(view.includes('captureProjectGanttScroll();'));
+        assert.ok(view.includes('restoreProjectGanttScroll();'));
+    }
+});
+
+test('rerender preserves vertical position as well as horizontal position',()=>{
+    const {container,run}=fixture();
+    container.scrollLeft=750;container.scrollTop=325;
+    run('captureProjectGanttScroll()');
+    container.scrollLeft=0;container.scrollTop=0;
+    run('restoreProjectGanttScroll()');
+    assert.equal(container.scrollLeft,750);assert.equal(container.scrollTop,325);
 });
 test('empty and hidden Gantt do not overwrite saved position and a new page starts fresh',()=>{
     const {container,run}=fixture();

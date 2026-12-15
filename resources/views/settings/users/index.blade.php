@@ -700,9 +700,11 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
                                             '{{ $role }}',
                                             {{ $user->has_employment_contract ? 'true' : 'false' }},
                                             @js($user->leaveEntitlements->pluck('entitled_days', 'year')),
-                                            @js($user->has_employment_contract ? $user->annualLeaveBalance(now()->year) : null),
+                                            @js($user->has_employment_contract ? $user->annualLeaveBalance(now('Europe/Warsaw')->year) : null),
                                             @js($user->supervisor_id),
-                                            @js(app(\App\Services\HrAttendanceService::class)->settings($user))
+                                            @js(app(\App\Services\HrAttendanceService::class)->settings($user)),
+                                            @js($user->annual_leave_days),
+                                            @js($user->job_title)
                                         )">
                                         <i class="ti ti-pencil"></i>
                                     </button>
@@ -770,6 +772,10 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
                     <input id="add_email" type="email" name="email" class="mf-input" placeholder="jan@enesa.pl" required value="{{ old('email') }}" style="{{ $errors->has('email') ? 'border-color:#ef4444;' : '' }}">
                 </div>
             </div>
+            <div class="mf-group">
+                <label class="mf-label" for="add_job_title">Stanowisko</label>
+                <input id="add_job_title" type="text" name="job_title" class="mf-input" maxlength="150" placeholder="np. Kierownik projektu" value="{{ old('job_title') }}">
+            </div>
             <div class="mf-row">
                 <div class="mf-group">
                     <label class="mf-label" for="add_phone">Telefon</label>
@@ -793,8 +799,9 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
             <div class="mf-group"><label class="mf-label" for="add_supervisor_id">Przełożony — odbiorca wniosków urlopowych</label><select id="add_supervisor_id" name="supervisor_id" class="mf-select mf-input"><option value="">Nie wskazano</option>@foreach($allUsers->filter(fn($candidate)=>$candidate->is_active && !$candidate->hasAnyRole(['client_admin','client_user']) && ($candidate->hasRole('superadmin') || $candidate->canAny(['hr.leaves.view','system.full_access']))) as $candidate)<option value="{{$candidate->id}}" @selected((string)old('supervisor_id') === (string)$candidate->id)>{{$candidate->name}}</option>@endforeach</select><small>Odbiorca nowych wniosków. Wysłane wcześniej wnioski zachowują wskazanego w nich przełożonego.</small></div>
 <label style="display:flex;align-items:center;gap:9px;margin:14px 0;font-size:13px;font-weight:700;cursor:pointer"><input id="add_employment_contract" type="checkbox" name="has_employment_contract" value="1" onchange="toggleEmploymentFields('add')" @checked(old('has_employment_contract'))> Zatrudniony na umowę o pracę</label>
             <div id="add_leave_fields" class="mf-row" hidden>
-                <div class="mf-group"><label class="mf-label" for="add_leave_year">Rok puli urlopowej</label><input id="add_leave_year" class="mf-input" type="number" name="leave_year" min="2020" max="2100" value="{{old('leave_year',now()->year)}}"></div>
-                <div class="mf-group"><label class="mf-label" for="add_leave_days">Pula startowa w tym roku (dni)</label><input id="add_leave_days" class="mf-input" type="number" name="leave_entitled_days" min="0" max="366" value="{{old('leave_entitled_days',26)}}"><small style="color:#718078">Wpisz liczbę dni, od której pracownik ma rozpocząć pracę w systemie.</small></div>
+                <div class="mf-group"><label class="mf-label" for="add_annual_leave_days">Roczny wymiar urlopu (dni)</label><input id="add_annual_leave_days" class="mf-input" type="number" name="annual_leave_days" min="0" max="366" value="{{old('annual_leave_days')}}"><small style="color:#718078">Pełna pula naliczana co roku, np. 20 lub 26 dni. Uwzględnij etat i uprawnienia. Puste pole wyłącza automatyczne przyznawanie nowej puli.</small></div>
+                <div class="mf-group"><label class="mf-label" for="add_leave_year">Rok puli urlopowej</label><input id="add_leave_year" class="mf-input" type="number" name="leave_year" min="2020" max="2100" value="{{old('leave_year',now('Europe/Warsaw')->year)}}"></div>
+                <div class="mf-group"><label class="mf-label" for="add_leave_days">Pula startowa w tym roku (dni)</label><input id="add_leave_days" class="mf-input" type="number" name="leave_entitled_days" min="0" max="366" value="{{old('leave_entitled_days',26)}}"><small style="color:#718078">W pierwszym roku wpisz saldo startowe. W kolejnych latach wpisuj tylko nową pulę — zaległe dni system dolicza oddzielnie.</small></div>
             </div>
 
             @include('settings.users.attendance-fields', ['prefix' => 'add'])
@@ -806,14 +813,7 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
     </div>
 </div>
 
-<dialog id="create-user-mail-dialog" aria-labelledby="create-user-mail-title" style="border:0;border-radius:14px;padding:28px;max-width:480px;width:calc(100% - 48px);box-sizing:border-box;color:inherit">
-<h2 id="create-user-mail-title" style="margin-top:0">Wysłać dane logowania?</h2>
-<p>Po utworzeniu konta wysłać na adres <strong id="create-user-mail-recipient"></strong> wiadomość z informacją o nowym koncie, loginem i hasłem?</p>
-<div style="display:flex;flex-direction:column;gap:10px;margin-top:20px">
-<button type="button" class="btn-primary" data-create-user-mail="1">Utwórz i wyślij dane</button>
-<button type="button" class="btn-primary" data-create-user-mail="0">Utwórz bez maila</button>
-<button type="button" class="btn-sm" id="create-user-mail-cancel">Wróć do formularza</button>
-</div></dialog>
+@include('partials.user-create-mail-dialog')
 
 <style>
 #edit-user-password-dialog{position:fixed;inset:0;margin:auto;border:1px solid #e5e1d8;border-radius:14px;padding:28px;width:min(480px,calc(100% - 48px));max-height:90vh;overflow:auto;color:inherit;box-shadow:0 20px 60px #0003}
@@ -864,6 +864,10 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
                     <input id="edit_email" type="email" name="email" class="mf-input" required>
                 </div>
             </div>
+            <div class="mf-group">
+                <label class="mf-label" for="edit_job_title">Stanowisko</label>
+                <input id="edit_job_title" type="text" name="job_title" class="mf-input" maxlength="150" placeholder="np. Kierownik projektu">
+            </div>
             <div class="mf-row">
                 <div class="mf-group">
                     <label class="mf-label" for="edit_phone">Telefon</label>
@@ -887,8 +891,9 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
             <div class="mf-group"><label class="mf-label" for="edit_supervisor_id">Przełożony — odbiorca wniosków urlopowych</label><select id="edit_supervisor_id" name="supervisor_id" class="mf-select mf-input"><option value="">Nie wskazano</option>@foreach($allUsers->filter(fn($candidate)=>$candidate->is_active && !$candidate->hasAnyRole(['client_admin','client_user']) && ($candidate->hasRole('superadmin') || $candidate->canAny(['hr.leaves.view','system.full_access']))) as $candidate)<option value="{{$candidate->id}}" @selected((string)old('supervisor_id') === (string)$candidate->id)>{{$candidate->name}}</option>@endforeach</select><small>Odbiorca nowych wniosków. Wysłane wcześniej wnioski zachowują wskazanego w nich przełożonego.</small></div>
 <label style="display:flex;align-items:center;gap:9px;margin:14px 0;font-size:13px;font-weight:700;cursor:pointer"><input id="edit_employment_contract" type="checkbox" name="has_employment_contract" value="1" onchange="toggleEmploymentFields('edit')"> Zatrudniony na umowę o pracę</label>
             <div id="edit_leave_fields" class="mf-row" hidden>
-                <div class="mf-group"><label class="mf-label" for="edit_leave_year">Rok puli urlopowej</label><input id="edit_leave_year" class="mf-input" type="number" name="leave_year" min="2020" max="2100" value="{{now()->year}}" onchange="loadEditLeaveEntitlement()"></div>
-                <div class="mf-group"><label class="mf-label" for="edit_leave_days">Pula przyznana w tym roku (dni)</label><input id="edit_leave_days" class="mf-input" type="number" name="leave_entitled_days" min="0" max="366" value="0"><small id="edit_leave_balance" style="color:#718078"></small></div>
+                <div class="mf-group"><label class="mf-label" for="edit_annual_leave_days">Roczny wymiar urlopu (dni)</label><input id="edit_annual_leave_days" class="mf-input" type="number" name="annual_leave_days" min="0" max="366" value="{{old('annual_leave_days')}}"><small style="color:#718078">Pełna pula naliczana co roku, np. 20 lub 26 dni. Uwzględnij etat i uprawnienia. Puste pole wyłącza automatyczne przyznawanie nowej puli.</small></div>
+                <div class="mf-group"><label class="mf-label" for="edit_leave_year">Rok puli urlopowej</label><input id="edit_leave_year" class="mf-input" type="number" name="leave_year" min="2020" max="2100" value="{{now('Europe/Warsaw')->year}}" onchange="loadEditLeaveEntitlement()"></div>
+                <div class="mf-group"><label class="mf-label" for="edit_leave_days">Pula za rok bez zaległych (dni)</label><input id="edit_leave_days" class="mf-input" type="number" name="leave_entitled_days" min="0" max="366" value="0"><small id="edit_leave_balance" style="color:#718078"></small></div>
             </div>
 
             @include('settings.users.attendance-fields', ['prefix' => 'edit'])
@@ -917,7 +922,7 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
 <script id="user-permission-data" type="application/json">{!! json_encode(['roles' => $rolePermissionSets, 'users' => $userPermissionSets], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
 <script src="{{asset('js/user-permissions.js')}}?v=1" defer></script>
 <script src="{{asset('js/user-password.js')}}?v=2" defer></script>
-<script src="{{asset('js/user-create-mail.js')}}?v=1" defer></script>
+<script src="{{asset('js/user-create-mail.js')}}?v={{filemtime(public_path('js/user-create-mail.js'))}}" defer></script>
 <script>
     function setAttendanceSettings(prefix, values = {}) {
         const defaults = {employment_fraction:'full',attendance_mode:'manual',attendance_start_time:'08:00',attendance_effective_from:@js(today('Europe/Warsaw')->toDateString())};
@@ -945,8 +950,9 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
     @if($errors->any() && old('editing_user_id') && in_array((int) old('editing_user_id'), $manageableUserIds, true))
     document.addEventListener('DOMContentLoaded', function() {
         openEditModal(@js((int) old('editing_user_id')), @js(old('name')), @js(old('email')), @js(old('phone')), @js(old('role')), @js((bool) old('has_employment_contract')), {}, null, @js(old('supervisor_id')), @js(old()));
-        document.getElementById('edit_leave_year').value = @js(old('leave_year', now()->year));
+        document.getElementById('edit_leave_year').value = @js(old('leave_year', now('Europe/Warsaw')->year));
         document.getElementById('edit_leave_days').value = @js(old('leave_entitled_days', 0));
+        document.getElementById('edit_annual_leave_days').value = @js(old('annual_leave_days'));
         const selected = new Set(@js((array) old('permissions', [])));
         document.querySelectorAll('#edit_permissions_panel [name="permissions[]"]').forEach(input => input.checked = selected.has(input.value));
     });
@@ -964,12 +970,14 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
     }
     function loadEditLeaveEntitlement() {
         const year = document.getElementById('edit_leave_year').value;
-        document.getElementById('edit_leave_days').value = editLeaveEntitlements[year] ?? 0;
+        document.getElementById('edit_leave_days').value = editLeaveEntitlements[year] ?? (Number(year) >= new Date().getFullYear() ? document.getElementById('edit_annual_leave_days').value || 0 : 0);
         document.getElementById('edit_leave_balance').textContent = Number(year) === new Date().getFullYear() && editCurrentLeaveBalance
             ? `Wykorzystano: ${editCurrentLeaveBalance.used} dni · pozostało: ${editCurrentLeaveBalance.remaining} dni`
-            : 'Po zapisaniu ta pula będzie obowiązywać dla wybranego roku.';
+            : 'Zaległe dni są doliczane automatycznie. Ta wartość określa pulę za wybrany rok.';
     }
-    function openEditModal(id, name, email, phone, role, employmentContract, entitlements, currentBalance, supervisorId = null, attendanceSettings = {}) {
+    function openEditModal(id, name, email, phone, role, employmentContract, entitlements, currentBalance, supervisorId = null, attendanceSettings = {}, annualLeaveDays = null, jobTitle = null) {
+        document.getElementById('edit_job_title').value = jobTitle ?? attendanceSettings.job_title ?? '';
+        document.getElementById('edit_annual_leave_days').value = annualLeaveDays ?? '';
         document.getElementById('edit_supervisor_id').value = supervisorId ?? '';
         const form = document.getElementById('editForm');
         document.getElementById('editing_user_id').value = id;

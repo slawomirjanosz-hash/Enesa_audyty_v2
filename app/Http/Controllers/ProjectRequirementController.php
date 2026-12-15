@@ -5,10 +5,13 @@ namespace App\Http\Controllers;
 use App\Exports\ProjectRequirementsListExport;
 use App\Exports\ProjectRequirementsTemplateExport;
 use App\Models\Company;
+use App\Models\CompanySettings;
 use App\Models\Project;
 use App\Models\ProjectRequirement;
 use App\Models\User;
+use App\Models\WarehouseItem;
 use App\Services\ProjectRequirementsImportService;
+use App\Services\ProjectRequirementWarehouseService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,10 +28,57 @@ class ProjectRequirementController extends Controller
     {
         $this->authorize('update', $project);
         $data = $this->requirementData($request);
+        $catalog = $request->validate(['warehouse_item_id' => ['nullable', 'integer', Rule::exists('warehouse_items', 'id')->where('is_active', true)]]);
+        if (! empty($catalog['warehouse_item_id'])) {
+            abort_unless(CompanySettings::moduleIsEnabled('warehouse') && ($request->user()->hasRole('superadmin') || $request->user()->canAny(['system.full_access', 'warehouse.view'])), 403);
+            $data['warehouse_item_id'] = $catalog['warehouse_item_id'];
+        }
         $project->requirements()->create($data + ['created_by' => $request->user()->id]);
 
         return redirect()->route('projects.show', ['project' => $project, 'tab' => 'requirements'])
             ->with('success', 'Zapotrzebowanie zostało dodane.');
+    }
+
+    public function addToWarehouse(Request $request, Project $project, ProjectRequirement $requirement, ProjectRequirementWarehouseService $catalog): RedirectResponse
+    {
+        $this->authorize('update', $project);
+        abort_unless($requirement->project_id === $project->id, 404);
+        abort_unless($requirement->estimated_cost === null || $this->canViewRequirementPrice($request->user(), $requirement->type), 403);
+        if ($requirement->unitCost() > 9999999999.99) {
+            throw ValidationException::withMessages(['warehouse' => 'Cena jednostkowa przekracza zakres magazynu.']);
+        }
+        $catalog->add($requirement);
+
+        return redirect()->route('projects.show', [$project, 'tab' => 'requirements'])
+            ->with('success', 'Pozycja została dodana do bazy magazynowej ze wszystkimi danymi. Stan magazynowy: 0.');
+    }
+
+    public function warehouseCatalog(Request $request, Project $project): JsonResponse
+    {
+        $this->authorize('update', $project);
+        $data = $request->validate(['q' => ['nullable', 'string', 'max:200']]);
+        $term = trim($data['q'] ?? '');
+        $items = WarehouseItem::where('is_active', true)
+            ->when($term !== '', fn ($query) => $query->where(fn ($q) => $q->where('name', 'like', "%{$term}%")->orWhere('sku', 'like', "%{$term}%")->orWhere('category', 'like', "%{$term}%")))
+            ->orderBy('name')->orderBy('id')->limit(50)->get()
+            ->map(function (WarehouseItem $item) use ($request) {
+                $source = $item->project_requirement_data ?? [];
+                $type = $source['type'] ?? 'material';
+
+                return [
+                    'warehouse_item_id' => $item->id, 'sku' => $item->sku,
+                    'type' => $type, 'name' => $item->name, 'group_name' => $item->category,
+                    'technology' => $source['technology'] ?? null, 'description' => $item->description,
+                    'unit' => $item->unit,
+                    'unit_cost' => $this->canViewRequirementPrice($request->user(), $type) ? $item->unit_cost : null,
+                    'supplier' => $source['supplier_name'] ?? $source['supplier'] ?? null,
+                    'supplier_company_id' => Company::suppliers()->active()->whereKey($source['supplier_company_id'] ?? null)->value('id'),
+                    'responsible_id' => User::whereKey($source['responsible_id'] ?? null)->value('id'),
+                    'responsible_name' => $source['responsible_name'] ?? null,
+                ];
+            });
+
+        return response()->json($items);
     }
 
     public function downloadRequirementsTemplate(Project $project): BinaryFileResponse

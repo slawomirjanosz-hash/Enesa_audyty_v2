@@ -1,7 +1,7 @@
 @if(app(\App\Services\CompanyReliabilityAccess::class)->allows(auth()->user(), 'view', $company))
 @php($sourceFiles = \App\Models\CompanyReliabilityFile::where('company_id', $company->id)->latest('id')->get())
-<section class="rel-card rel-documents">
-<h3>Poufne dokumenty źródłowe — sprawozdania</h3>
+<x-document-folder title="Sprawozdania finansowe" :count="$sourceFiles->count()" :folder-key="'company-'.$company->id.'-reliability-sources'">
+<div class="rel-documents">
 @if($sourceFiles->isEmpty())
 <p>Nie zapisano jeszcze dokumentów źródłowych.</p>
 @else
@@ -43,5 +43,6 @@
 @endif
 @endforeach
 @endif
-</section>
+</div>
+</x-document-folder>
 @endif

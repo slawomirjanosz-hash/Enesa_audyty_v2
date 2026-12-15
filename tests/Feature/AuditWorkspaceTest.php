@@ -335,7 +335,7 @@ test('client sees audits assigned to their company in the client zone', function
         ->assertSee('Co sprawdzić podczas audytu')->assertSee('Oczekiwane dowody i dokumenty')
         ->assertSee('Szkolenie widoczne dla klienta')->assertDontSee('Dodaj film')
         ->assertSee('data-client-audit-menu', false)->assertSee('Wyjdź do aplikacji')
-        ->assertSee(route('client.dashboard'), false)->assertDontSee('data-client-standard-menu', false)
+        ->assertSee(route('client.dashboard'), false)->assertSee('data-client-standard-menu', false)
         ->assertDontSee('>Finanse<', false)->assertDontSee('987 654,32');
     $this->actingAs($client)->get(route('client.audits.show', $otherAudit))->assertNotFound();
 });

@@ -14,6 +14,7 @@ use App\Services\AccountSecurityService;
 use App\Services\ActivityLogService;
 use App\Services\AuditorAccessService;
 use App\Services\HrAttendanceService;
+use App\Services\HrLeaveBalance;
 use App\Services\TaskReminderMailConfiguration;
 use App\Services\UserPermissions;
 use App\Support\RolePermissionCatalog;
@@ -80,6 +81,9 @@ class UserController extends Controller
         $allUsers = User::with(['roles.permissions', 'permissions', 'companies', 'leaveEntitlements', 'attendanceSchedules'])
             ->orderBy('email')
             ->get();
+
+        $allUsers->each(fn (User $person) => app(HrLeaveBalance::class)->ensureCurrentYear($person));
+        $allUsers->load('leaveEntitlements');
 
         $archivedStaff = User::onlyTrashed()
             ->with('roles')
@@ -276,6 +280,7 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:30'],
+            'job_title' => ['nullable', 'string', 'max:150'],
             'role' => ['required', 'string', Rule::exists('roles', 'name')],
             'password' => ['nullable', 'string', 'min:8'],
             'send_email' => ['nullable', 'boolean'],
@@ -286,6 +291,7 @@ class UserController extends Controller
             ...HrAttendanceService::rules(),
             'supervisor_id' => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')->whereNull('deleted_at')->where('is_active', true)],
             'leave_year' => ['nullable', 'required_if:has_employment_contract,1', 'integer', 'between:2020,2100'],
+            'annual_leave_days' => ['nullable', 'integer', 'between:0,366'],
             'leave_entitled_days' => ['nullable', 'required_if:has_employment_contract,1', 'integer', 'between:0,366'],
         ], [
             'name.required' => 'Imię i nazwisko jest wymagane.',
@@ -310,16 +316,23 @@ class UserController extends Controller
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'phone' => $data['phone'] ?? null,
+                'job_title' => $data['job_title'] ?? null,
                 'password' => Hash::make($temporaryPassword),
                 'is_active' => true,
                 'has_employment_contract' => $request->boolean('has_employment_contract'),
                 'supervisor_id' => $data['supervisor_id'] ?? null,
             ]);
 
+            if (array_key_exists('annual_leave_days', $data) || ! $user->has_employment_contract) {
+                $annualDays = $user->has_employment_contract ? ($data['annual_leave_days'] ?? null) : null;
+                $user->forceFill(['annual_leave_days' => $annualDays,
+                    'annual_leave_effective_year' => $annualDays === null ? null : ($user->annual_leave_effective_year ?? max(now('Europe/Warsaw')->year, (int) ($data['leave_year'] ?? now('Europe/Warsaw')->year)))])->save();
+            }
+
             if ($user->has_employment_contract) {
                 $user->leaveEntitlements()->updateOrCreate(
                     ['year' => $data['leave_year']],
-                    ['entitled_days' => $data['leave_entitled_days']]
+                    ['entitled_days' => $data['leave_entitled_days'], 'is_automatic' => false]
                 );
             }
 
@@ -397,6 +410,7 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'phone' => ['nullable', 'string', 'max:30'],
+            'job_title' => ['nullable', 'string', 'max:150'],
             'role' => ['required', 'string', Rule::exists('roles', 'name')],
             'password' => ['nullable', 'string', 'min:8'],
             'send_email' => ['nullable', 'boolean'],
@@ -407,6 +421,7 @@ class UserController extends Controller
             ...HrAttendanceService::rules(),
             'supervisor_id' => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')->whereNull('deleted_at')->where('is_active', true)],
             'leave_year' => ['nullable', 'required_if:has_employment_contract,1', 'integer', 'between:2020,2100'],
+            'annual_leave_days' => ['nullable', 'integer', 'between:0,366'],
             'leave_entitled_days' => ['nullable', 'required_if:has_employment_contract,1', 'integer', 'between:0,366'],
         ], [
             'name.required' => 'Imię i nazwisko jest wymagane.',
@@ -431,6 +446,9 @@ class UserController extends Controller
             $user->name = $data['name'];
             $user->email = $data['email'];
             $user->phone = $data['phone'] ?? null;
+            if (array_key_exists('job_title', $data)) {
+                $user->job_title = $data['job_title'];
+            }
             if (array_key_exists('supervisor_id', $data)) {
                 $user->supervisor_id = $data['supervisor_id'];
             }
@@ -446,10 +464,16 @@ class UserController extends Controller
                 app(AccountSecurityService::class)->revoke($user);
             }
 
+            if (array_key_exists('annual_leave_days', $data) || ! $user->has_employment_contract) {
+                $annualDays = $user->has_employment_contract ? ($data['annual_leave_days'] ?? null) : null;
+                $user->forceFill(['annual_leave_days' => $annualDays,
+                    'annual_leave_effective_year' => $annualDays === null ? null : ($user->annual_leave_effective_year ?? max(now('Europe/Warsaw')->year, (int) ($data['leave_year'] ?? now('Europe/Warsaw')->year)))])->save();
+            }
+
             if ($user->has_employment_contract) {
                 $user->leaveEntitlements()->updateOrCreate(
                     ['year' => $data['leave_year']],
-                    ['entitled_days' => $data['leave_entitled_days']]
+                    ['entitled_days' => $data['leave_entitled_days'], 'is_automatic' => false]
                 );
             }
 

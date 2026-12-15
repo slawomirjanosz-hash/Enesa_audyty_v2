@@ -5,6 +5,7 @@
 
 @push('styles')
 <link rel="stylesheet" href="{{ asset('css/board.css') }}">
+<link rel="stylesheet" href="{{ asset('css/calendar-controls.css') }}">
 <style>
     #calendar-editor { margin:auto; }
     .calendar-day[data-calendar-date] { cursor:pointer; }
@@ -15,8 +16,6 @@
     .calendar-header h1 { margin:0;color:var(--green);font:700 24px 'Lato',sans-serif;display:flex;align-items:center;gap:10px; }
     .calendar-header p { margin:6px 0 0;color:#728078;font-size:13px; }
     .calendar-actions { display:flex;align-items:center;gap:8px;flex-wrap:wrap; }
-    .calendar-btn { min-height:38px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border:1px solid #D8D3C8;border-radius:8px;background:#fff;color:#30463a;text-decoration:none;font-size:12px;font-weight:700;cursor:pointer; }
-    .calendar-btn:hover,.calendar-btn.active { background:var(--green);border-color:var(--green);color:#fff; }
     .calendar-filter { min-height:38px;padding:8px 34px 8px 11px;border:1px solid #D8D3C8;border-radius:8px;background:#fff;color:#30463a;font:600 12px 'Manrope',sans-serif; }
     .calendar-stats { display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:12px;margin-bottom:16px; }
     .calendar-stat { background:#fff;border:1px solid #E4E0D7;border-radius:10px;padding:12px 14px; }
@@ -41,6 +40,7 @@
     .calendar-events { display:flex;flex-direction:column;gap:5px;max-height:112px;overflow-y:auto;scrollbar-width:thin; }
     .calendar-event { display:block;padding:6px 7px;border-radius:6px;border-left:3px solid #64748B;background:#F5F7F6;color:#25342c;text-decoration:none;line-height:1.25; }
     .calendar-event:hover { filter:brightness(.97); }
+    .calendar-event.overdue { border-left-color:#B91C1C!important;background:#FEF2F2!important;color:#B91C1C; }
     .calendar-event.priority-high { border-left-color:#DC2626;background:#FEF2F2; }
     .calendar-event.priority-medium { border-left-color:#D97706;background:#FFF8E8; }
     .calendar-event.priority-low { border-left-color:#2563EB;background:#EFF6FF; }
@@ -69,7 +69,7 @@
     $nextMonth = $month->addMonth()->format('Y-m');
     $calendarFilterQuery = ['show_projects' => (int)$showProjects, 'project_scope' => $projectScope, 'project_ids' => $selectedProjectIds, 'show_leaves' => (int)$showLeaves, 'show_sick_leave' => (int)$showSickLeave];
     $queryBase = $calendarFilterQuery + ['scope' => $scope] + ($selectedUserIds ? ['user_ids' => $selectedUserIds] : []) + ($showUnassigned ? ['unassigned' => 1] : []);
-    $statusLabels = ['todo' => 'Do zrobienia', 'in_progress' => 'W trakcie', 'done' => 'Wykonane'];
+    $statusLabels = ['todo' => 'To Do', 'in_progress' => 'W trakcie', 'done' => 'Wykonane'];
 @endphp
 
 <div class="calendar-header">
@@ -78,6 +78,7 @@
         <p>Kliknij dzień, aby dodać {{ $canCreateCrmTasks ? 'zadanie CRM lub spotkanie' : 'spotkanie' }}. Wpis pojawi się także na Mojej tablicy.</p>
     </div>
     <div class="calendar-actions">
+        <a class="calendar-btn" href="{{route('calendar.google.index')}}"><i class="ti ti-brand-google"></i> Google Calendar</a>
         @if($canViewAttendance)<a class="calendar-btn" href="{{route('hr.attendance.show')}}"><i class="ti ti-calendar-check"></i> Moja lista obecności</a>@endif
         @if($canCreateCrmTasks)<button type="button" class="calendar-btn" data-calendar-new="task" data-date="{{ today()->format('Y-m-d') }}"><i class="ti ti-plus"></i> Dodaj zadanie</button>@endif
         <button type="button" class="calendar-btn" data-calendar-new="meeting" data-date="{{ today()->format('Y-m-d') }}"><i class="ti ti-calendar-plus"></i> Dodaj spotkanie</button>
@@ -148,10 +149,11 @@
                                 $canOpenEntry = $entry->assigned_to === auth()->id() || auth()->user()->can('board.team.view');
                                 $entryQuery = ['q' => $entry->title] + ($entry->assigned_to !== auth()->id() ? ['users' => [$entry->assigned_to]] : []);
                             @endphp
-                            <a @if($canOpenEntry) href="{{ route('board.mine', $entryQuery) }}#board-task-{{ $entry->id }}" @endif class="calendar-event {{ $entry->calendar_kind === 'meeting' ? 'meeting' : 'priority-low' }} {{ $entry->status === 'done' ? 'done' : '' }}" title="{{ $entry->title }} · {{ $entry->assignee?->name }} · {{ $statusLabels[$entry->status] }}">
+                            <a @if($canOpenEntry) href="{{ route('board.mine', $entryQuery) }}#board-task-{{ $entry->id }}" @endif class="calendar-event {{ $entry->calendar_kind === 'meeting' ? 'meeting' : 'priority-low' }} {{ $entry->status === 'done' ? 'done' : ($entry->due_date?->isBefore(today()) ? 'overdue' : '') }}" title="{{ $entry->title }} · {{ $entry->assignee?->name }} · {{ $statusLabels[$entry->status] }}">
                                 <span class="calendar-event-title">{{ substr($entry->scheduled_time ?? '', 0, 5) }} · {{ $entry->title }}</span>
                                 <span class="calendar-event-meta">{{ $entry->calendar_kind === 'meeting' ? 'Spotkanie' : 'Zadanie własne' }} · {{ $entry->assignee?->name }}</span>
                             </a>
+                            @include('partials.google-calendar-task', ['googleTask' => $entry])
                         @endforeach
                         @foreach($dayTasks as $task)
                             @php
@@ -159,10 +161,11 @@
                                 $context = $task->project?->name ?? $task->company?->name ?? 'Bez firmy';
                                 $taskPeople = collect([$task->assignedUser])->merge($task->participants)->filter()->unique('id')->pluck('name')->implode(', ');
                             @endphp
-                            <a href="{{ $taskUrl }}" class="calendar-event priority-{{ $task->priority }} {{ $task->status === 'done' ? 'done' : '' }}" title="{{ $task->title }} · {{ $taskPeople ?: 'Nieprzypisane' }} · {{ $statusLabels[$task->status] ?? $task->status }}">
+                            <a href="{{ $taskUrl }}" class="calendar-event priority-{{ $task->priority }} {{ $task->status === 'done' ? 'done' : ($task->due_date?->isBefore(today()) ? 'overdue' : '') }}" title="{{ $task->title }} · {{ $taskPeople ?: 'Nieprzypisane' }} · {{ $statusLabels[$task->status] ?? $task->status }}">
                                 <span class="calendar-event-title">{{ $task->scheduled_time ? substr($task->scheduled_time, 0, 5).' · ' : '' }}{{ $task->is_milestone ? '◆ ' : '' }}{{ $task->title }}</span>
                                 <span class="calendar-event-meta">{{ $taskPeople ?: 'Nieprzypisane' }} · {{ $context }}</span>
                             </a>
+                            @include('partials.google-calendar-task', ['googleTask' => $task])
                         @endforeach
                         @foreach($dayHrEvents as $event)
                             <a href="{{ $event['url'] }}" class="calendar-event {{ $event['class'] }}" title="{{ $event['title'] }} · {{ $event['meta'] }}">
@@ -191,6 +194,7 @@
     <form method="POST" action="{{ route('calendar.store') }}">
         @csrf
         <header><h2 id="calendar-editor-title">Dodaj zadanie lub spotkanie</h2><button type="button" data-calendar-close aria-label="Zamknij">×</button></header>
+        @include('partials.google-calendar-assignment')
         @if($errors->any())<p role="alert">{{ $errors->first() }}</p>@endif
         <label>Rodzaj<select name="calendar_kind">@if($canCreateCrmTasks)<option value="task" @selected(old('calendar_kind') === 'task')>Zadanie CRM</option>@endif<option value="meeting" @selected(old('calendar_kind') === 'meeting')>Spotkanie</option></select></label>
         <label>Nazwa *<input name="title" required maxlength="255" value="{{ old('title') }}"></label>
@@ -207,7 +211,7 @@
             <label>Szansa CRM<select name="crm_opportunity_id"><option value="">— bez powiązania —</option>@foreach($taskOpportunities as $opportunity)<option value="{{ $opportunity->id }}" data-company-id="{{ $opportunity->company_id }}" @selected((string)old('crm_opportunity_id')===(string)$opportunity->id)>{{ $opportunity->title }}</option>@endforeach</select></label>
             <div class="board-form-grid">
                 <label>Priorytet<select name="priority">@foreach(['low'=>'Niski','medium'=>'Średni','high'=>'Wysoki'] as $value=>$label)<option value="{{ $value }}" @selected(old('priority','medium')===$value)>{{ $label }}</option>@endforeach</select></label>
-                <label>Status<select name="status">@foreach(['todo'=>'Do zrobienia','in_progress'=>'W trakcie','done'=>'Zrobione'] as $value=>$label)<option value="{{ $value }}" @selected(old('status','todo')===$value)>{{ $label }}</option>@endforeach</select></label>
+                <label>Status<select name="status">@foreach(['todo'=>'To Do','in_progress'=>'W trakcie','done'=>'Zrobione'] as $value=>$label)<option value="{{ $value }}" @selected(old('status','todo')===$value)>{{ $label }}</option>@endforeach</select></label>
             </div>
         </div>
         @endif

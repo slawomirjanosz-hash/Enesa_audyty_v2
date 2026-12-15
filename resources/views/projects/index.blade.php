@@ -67,7 +67,7 @@
                 <div class="field"><label>Status</label><select name="status"><option value="planned">Planowany</option><option value="active">Aktywny</option><option value="on_hold">Wstrzymany</option><option value="completed">Zakończony</option></select></div>
                 @if($canViewFinances)<div class="field"><label>Wartość kontraktu netto</label><input type="number" step="0.01" min="0" name="contract_value" value="{{ old('contract_value', $projectPrefill['contract_value'] ?? 0) }}" required></div>@endif
                 <div class="field"><label>Data rozpoczęcia</label><input type="date" name="start_date"></div><div class="field"><label>Data zakończenia</label><input type="date" name="end_date"></div>
-                <div class="field half">@include('projects.partials.member-picker', ['selectedMembers'=>old('member_ids', [])])<small>Administratorzy widzą wszystkie projekty. Pozostali użytkownicy zobaczą tylko projekty, do których zostali tutaj przypisani.</small></div>
+                <div class="field half">@include('projects.partials.member-picker', ['users'=>$memberUsers, 'selectedMembers'=>old('member_ids', [])])<small>Klient musi należeć do firmy projektu. Po przypisaniu otrzyma wyłącznie podgląd harmonogramu. Pozostali użytkownicy zachowują swoje uprawnienia.</small></div>
                 <div class="field half"><label>Opis</label><textarea name="description" rows="4">{{ old('description') }}</textarea></div>
                 @if($sourceOffer)
                 <fieldset class="field full" style="border:1px solid #d5d0c5;border-radius:8px;padding:12px">

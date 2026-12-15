@@ -15,8 +15,12 @@ use App\Models\IsoSectionDocument;
 use App\Models\IsoTrainingVideo;
 use App\Models\Task;
 use App\Models\User;
+use App\Rules\SafeDocumentUpload;
 use App\Services\AuditorAccessService;
+use App\Services\GoogleCalendarTaskService;
 use App\Services\ProjectGanttImportService;
+use App\Services\ProjectScheduleDelayService;
+use App\Services\ScheduleUndoService;
 use App\Support\ListSearch;
 use App\Support\TableSort;
 use Illuminate\Http\JsonResponse;
@@ -25,6 +29,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -166,7 +171,8 @@ class AuditController extends Controller
     public function show(Request $request, Audit $audit): View
     {
         $this->ensureAccess($request, $audit);
-        $audit->load(['company', 'manager', 'members', 'tasks.assignedUser', 'financialEntries', 'documents.uploader', 'surveys.auditType', 'energyPassports.template', 'isoSectionDocuments' => fn ($query) => $query->metadata()->with('uploader'), 'isoImplementationResponses']);
+        app(ProjectScheduleDelayService::class)->syncAudit($audit->id);
+        $audit->load(['company', 'manager', 'members', 'tasks.participants', 'tasks.assignedUser', 'financialEntries', 'documents.uploader', 'surveys.auditType', 'energyPassports.template', 'isoSectionDocuments' => fn ($query) => $query->metadata()->with('uploader'), 'isoImplementationResponses']);
         $audit->load(['financeGroups.entries', 'financialEntries.financeGroup', 'financialEntries.supplierCompany', 'documentFolders.documents.uploader', 'documentLinks']);
         $timelineItems = $audit->tasks
             ->map(fn (Task $task) => $this->taskTimelinePayload($audit, $task))->values();
@@ -211,12 +217,20 @@ class AuditController extends Controller
     public function storeTask(Request $request, Audit $audit): RedirectResponse|JsonResponse
     {
         $this->ensureAccess($request, $audit);
+        $request->validate(['google_calendar_sync' => ['sometimes', 'boolean']]);
         $data = $request->validate(['title' => ['required', 'string', 'max:255'], 'description' => ['nullable', 'string'], 'assigned_to' => ['nullable', 'exists:users,id'], 'depends_on_task_id' => ['nullable', 'integer', 'exists:tasks,id'], 'start_date' => ['required', 'date'], 'due_date' => ['required', 'date', 'after_or_equal:start_date'], 'status' => ['required', 'in:todo,in_progress,done'], 'priority' => ['required', 'in:low,medium,high'], 'progress' => ['required', 'integer', 'between:0,100'], 'is_milestone' => ['sometimes', 'boolean']]);
         if ($data['is_milestone'] ?? false) {
             $data['due_date'] = $data['start_date'];
         }
+        $participants = $this->scheduleExtras($request, $audit, $data);
         $this->validateAuditTaskRelations($audit, $data['assigned_to'] ?? null, $data['depends_on_task_id'] ?? null);
-        $task = $audit->tasks()->create($data + ['company_id' => $audit->company_id, 'created_by' => $request->user()->id, 'project_position' => ((int) $audit->tasks()->max('project_position')) + 1]);
+        $task = DB::transaction(function () use ($audit, $data, $request, $participants) {
+            $task = $audit->tasks()->create($data + ['company_id' => $audit->company_id, 'created_by' => $request->user()->id, 'project_position' => ((int) $audit->tasks()->max('project_position')) + 1]);
+            $task->participants()->sync($participants ?? []);
+            app(GoogleCalendarTaskService::class)->assign($task, $request->user(), $request->boolean('google_calendar_sync'));
+
+            return $task;
+        });
         if ($request->expectsJson()) {
             return response()->json($this->taskTimelinePayload($audit, $task->load('assignedUser')), 201);
         }
@@ -240,19 +254,52 @@ class AuditController extends Controller
     public function updateTask(Request $request, Audit $audit, Task $task): RedirectResponse|JsonResponse
     {
         $this->ensureAccess($request, $audit);
+        $request->validate(['google_calendar_sync' => ['sometimes', 'boolean'], 'gantt_undo' => ['sometimes', 'boolean']]);
         abort_unless($task->audit_id === $audit->id, 404);
         $data = $request->validate(['title' => ['sometimes', 'required', 'string', 'max:255'], 'description' => ['sometimes', 'nullable', 'string'], 'assigned_to' => ['sometimes', 'nullable', 'exists:users,id'], 'depends_on_task_id' => ['sometimes', 'nullable', 'integer', 'exists:tasks,id'], 'start_date' => ['sometimes', 'date'], 'due_date' => ['sometimes', 'date', 'after_or_equal:start_date'], 'status' => ['sometimes', 'in:todo,in_progress,done'], 'priority' => ['sometimes', 'in:low,medium,high'], 'progress' => ['required', 'integer', 'between:0,100'], 'is_milestone' => ['sometimes', 'boolean']]);
+        $participants = $this->scheduleExtras($request, $audit, $data);
         $this->validateAuditTaskRelations($audit, $data['assigned_to'] ?? $task->assigned_to, $data['depends_on_task_id'] ?? $task->depends_on_task_id, $task);
         $data['status'] ??= $data['progress'] >= 100 ? 'done' : ($data['progress'] > 0 ? 'in_progress' : 'todo');
         if (($data['is_milestone'] ?? $task->is_milestone) && isset($data['start_date'])) {
             $data['due_date'] = $data['start_date'];
         }
-        $task->update($data);
+        if ($data['status'] === 'done') {
+            $data['progress'] = 100;
+        }
+        $change = function () use ($task, $data, $request, $participants) {
+            if ($request->boolean('gantt_undo')) {
+                $task->refresh();
+            }
+            $task->update($data);
+            if ($participants !== null) {
+                $task->participants()->sync($participants);
+            }
+            app(GoogleCalendarTaskService::class)->assign($task, $request->user(), $request->boolean('google_calendar_sync'));
+        };
+        $undoToken = $request->boolean('gantt_undo') ? app(ScheduleUndoService::class)->record($audit, $request->user()->id, $change) : null;
+        if (! $request->boolean('gantt_undo')) {
+            DB::transaction($change);
+        }
+
         if ($request->expectsJson()) {
-            return response()->json($this->taskTimelinePayload($audit, $task->load('assignedUser')));
+            $payload = $this->taskTimelinePayload($audit, $task->load(['assignedUser', 'participants']));
+            $payload['project_tasks'] = $audit->tasks()->with(['assignedUser', 'participants'])->get()->map(fn (Task $item) => $this->taskTimelinePayload($audit, $item))->values();
+
+            $payload['gantt_undo_token'] = $undoToken;
+
+            return response()->json($payload);
         }
 
         return redirect()->route('audits.show', ['audit' => $audit, 'tab' => 'schedule'])->with('success', 'Zadanie zostało zaktualizowane.');
+    }
+
+    public function undoGantt(Request $request, Audit $audit, ScheduleUndoService $undo): JsonResponse
+    {
+        $this->ensureAccess($request, $audit);
+        $data = $request->validate(['token' => ['required_without:tokens', 'string', 'max:2000000'], 'tokens' => ['required_without:token', 'array', 'min:1', 'max:1000'], 'tokens.*' => ['required', 'string', 'max:2000000']]);
+        $undo->undoGesture($audit, $request->user()->id, $data['tokens'] ?? [$data['token']]);
+
+        return response()->json(['project_tasks' => $audit->tasks()->with(['assignedUser', 'participants'])->get()->map(fn (Task $task) => $this->taskTimelinePayload($audit, $task))->values()]);
     }
 
     public function reorderTasks(Request $request, Audit $audit): JsonResponse
@@ -260,11 +307,15 @@ class AuditController extends Controller
         $this->ensureAccess($request, $audit);
         $data = $request->validate(['order' => ['required', 'array'], 'order.*' => ['required', 'integer', 'distinct', 'exists:tasks,id']]);
         abort_unless($audit->tasks()->whereIn('id', $data['order'])->count() === count($data['order']) && $audit->tasks()->count() === count($data['order']), 422);
-        foreach ($data['order'] as $position => $taskId) {
-            $audit->tasks()->findOrFail($taskId)->update(['project_position' => $position]);
-        }
+        $change = function () use ($audit, $data) {
+            foreach ($data['order'] as $position => $taskId) {
+                $audit->tasks()->findOrFail($taskId)->update(['project_position' => $position]);
+            }
 
-        return response()->json(['success' => true]);
+        };
+        $undoToken = app(ScheduleUndoService::class)->record($audit, $request->user()->id, $change);
+
+        return response()->json(['success' => true, 'gantt_undo_token' => $undoToken]);
     }
 
     public function bulkDestroyTasks(Request $request, Audit $audit): JsonResponse
@@ -357,7 +408,7 @@ class AuditController extends Controller
             'section_id' => ['required', 'string', 'max:40'], 'title' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'], 'document_year' => ['nullable', 'integer', 'between:2000,2200'],
             'version_number' => ['required', 'string', 'max:40'], 'files' => ['required', 'array', 'min:1', 'max:20'],
-            'files.*' => ['file', 'max:30720', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,odt,ods,csv,txt,jpg,jpeg,png,zip'],
+            'files.*' => ['file', 'max:30720', new SafeDocumentUpload],
         ]);
         $this->ensureIsoSection($data['section_id']);
         foreach ($request->file('files') as $file) {
@@ -369,7 +420,7 @@ class AuditController extends Controller
                 'title' => count($request->file('files')) === 1 && filled($data['title'] ?? null) ? $data['title'] : pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),
                 'description' => $data['description'] ?? null, 'document_year' => $data['document_year'] ?? now()->year,
                 'version_number' => $data['version_number'], 'original_filename' => $file->getClientOriginalName(),
-                'stored_path' => $path, 'mime_type' => $file->getClientMimeType(), 'size' => $file->getSize(), 'uploaded_by' => $request->user()->id,
+                'stored_path' => $path, 'mime_type' => $file->getMimeType() ?? 'application/octet-stream', 'size' => $file->getSize(), 'uploaded_by' => $request->user()->id,
             ]);
         }
 
@@ -421,9 +472,32 @@ class AuditController extends Controller
         if ($assigneeId && ! $audit->members()->whereKey($assigneeId)->exists() && (int) $audit->manager_id !== $assigneeId) {
             abort(422, 'Osoba odpowiedzialna musi należeć do zespołu audytu.');
         }
+        $visited = $task ? [$task->id] : [];
+        $parentId = $dependencyId;
+        while ($parentId) {
+            abort_if(in_array($parentId, $visited, true), 422, 'Ta zależność tworzy pętlę etapów.');
+            $visited[] = $parentId;
+            $parentId = $audit->tasks()->find($parentId)?->depends_on_task_id;
+        }
         if ($dependencyId && (! $audit->tasks()->whereKey($dependencyId)->exists() || $task?->id === $dependencyId)) {
             abort(422, 'Zależność musi wskazywać inne zadanie tego audytu.');
         }
+    }
+
+    private function scheduleExtras(Request $request, Audit $audit, array &$data): ?array
+    {
+        $extra = $request->validate(['schedule_cost' => ['sometimes', 'nullable', 'numeric', 'decimal:0,2', 'between:0,9999999999.99'], 'participant_ids' => ['sometimes', 'array', 'max:100'], 'participant_ids.*' => ['integer', 'distinct', 'exists:users,id']]);
+        $participants = $extra['participant_ids'] ?? null;
+        if ($participants !== null) {
+            $team = $audit->members()->pluck('users.id')->push($audit->manager_id)->all();
+            if (array_diff($participants, $team)) {
+                throw ValidationException::withMessages(['participant_ids' => 'Wybierz osoby z zespołu audytu.']);
+            }
+        }
+        unset($extra['participant_ids']);
+        $data = array_merge($data, $extra);
+
+        return $participants;
     }
 
     private function taskTimelinePayload(Audit $audit, Task $task): array
@@ -436,6 +510,8 @@ class AuditController extends Controller
             'dependencies' => $task->depends_on_task_id ? 'task-'.$task->depends_on_task_id : '',
             'update_url' => route('audits.tasks.update', [$audit, $task]), 'delete_url' => route('audits.tasks.destroy', [$audit, $task]),
             'position' => $task->project_position,
+            ...$task->scheduleDelayPayload(),
+            'schedule_cost' => $task->schedule_cost, 'participant_ids' => $task->participants->pluck('id')->all(), 'participant_names' => $task->participants->pluck('name')->all(),
         ];
     }
 

@@ -39,7 +39,12 @@ class BoardTaskService
             ];
             if ($card) {
                 app(TaskCompletionService::class)->apply($card, $values, $actor);
+                if (array_key_exists('participants', $data)) {
+                    app(TaskParticipantService::class)->sync($card, $data['participants'], $actor);
+                }
                 $card->save();
+
+                app(GoogleCalendarTaskService::class)->assign($card, $actor, (bool) ($data['google_calendar_sync'] ?? false));
 
                 return $card;
             }
@@ -54,6 +59,8 @@ class BoardTaskService
             $card->participants()->sync(array_values(array_diff($participants, [$card->assigned_to])));
             app(TaskCompletionService::class)->apply($card, ['status' => $status], $actor);
             $card->save();
+
+            app(GoogleCalendarTaskService::class)->assign($card, $actor, (bool) ($data['google_calendar_sync'] ?? false));
 
             return $card;
         });

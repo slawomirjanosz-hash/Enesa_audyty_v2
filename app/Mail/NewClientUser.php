@@ -23,7 +23,7 @@ class NewClientUser extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Dostęp do systemu — '.(CompanySettings::first()?->name ?? config('app.name')));
+        return new Envelope(subject: 'Utworzono profil użytkownika — '.(CompanySettings::first()?->name ?? config('app.name')));
     }
 
     public function content(): Content

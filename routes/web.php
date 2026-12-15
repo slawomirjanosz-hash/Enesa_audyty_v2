@@ -21,8 +21,10 @@ use App\Http\Controllers\Client\OfferRequestController as ClientOfferRequestCont
 use App\Http\Controllers\Client\RegistrationController;
 use App\Http\Controllers\Client\UserController as ClientUserController;
 use App\Http\Controllers\ClientZoneController;
+use App\Http\Controllers\CompanyContractController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\CrmController;
+use App\Http\Controllers\CrmTaskBulkController;
 use App\Http\Controllers\CylinderController;
 use App\Http\Controllers\CylinderImportController;
 use App\Http\Controllers\CylinderInspectionSeriesController;
@@ -32,6 +34,7 @@ use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentLinkController;
 use App\Http\Controllers\EnergyPassportController;
 use App\Http\Controllers\FormDraftController;
+use App\Http\Controllers\GoogleCalendarController;
 use App\Http\Controllers\HrAttendanceController;
 use App\Http\Controllers\HrController;
 use App\Http\Controllers\HrLeaveController;
@@ -206,11 +209,23 @@ Route::get('/calendar', [CalendarController::class, 'index'])
 Route::post('/calendar/entries', [CalendarController::class, 'store'])
     ->middleware(['auth', 'staff.role', 'app.module:calendar', 'app.permission:calendar.view'])
     ->name('calendar.store');
+
+Route::middleware(['auth', 'staff.role', 'app.module:calendar', 'app.permission:calendar.view'])->prefix('calendar/google')->name('calendar.google.')->group(function () {
+    Route::get('/', [GoogleCalendarController::class, 'index'])->name('index');
+    Route::post('/connect', [GoogleCalendarController::class, 'connect'])->middleware('throttle:10,1')->name('connect');
+    Route::get('/callback', [GoogleCalendarController::class, 'callback'])->middleware('throttle:10,1')->name('callback');
+    Route::post('/items', [GoogleCalendarController::class, 'select'])->name('select');
+    Route::post('/sync', [GoogleCalendarController::class, 'sync'])->middleware('throttle:3,1')->name('sync');
+    Route::delete('/', [GoogleCalendarController::class, 'disconnect'])->name('disconnect');
+});
 Route::get('/lista-zmian', [ActivityLogController::class, 'index'])
     ->middleware(['auth', 'staff.role', 'app.permission:activity_log.view'])
     ->name('activity-log.index');
 
 Route::prefix('client')->name('client.')->middleware(['auth', 'client.role', 'app.module:client_zone'])->group(function () {
+    Route::get('/my-board', [App\Http\Controllers\Client\ProjectController::class, 'board'])->middleware('app.module:projects')->name('board');
+    Route::get('/projects', [App\Http\Controllers\Client\ProjectController::class, 'index'])->middleware('app.module:projects')->name('projects.index');
+    Route::get('/projects/{project}', [App\Http\Controllers\Client\ProjectController::class, 'show'])->middleware('app.module:projects')->name('projects.show');
     Route::get('/audits/{audit}/iso-context-review', [IsoContextReviewController::class, 'show'])->middleware('app.module:audits')->name('audits.iso-review.show');
     Route::post('/audits/{audit}/iso-context-review', [IsoContextReviewController::class, 'update'])->middleware('app.module:audits')->name('audits.iso-review.update');
     Route::post('/audits/{audit}/iso-context-review/export', [IsoContextReviewController::class, 'export'])->middleware(['app.module:audits', 'throttle:10,1'])->name('audits.iso-review.export');
@@ -280,6 +295,8 @@ Route::get('audit-types/versions/{version}/preview', [AuditTypeController::class
 Route::middleware(['auth', 'staff.role'])->group(function () {
     Route::middleware('app.module:crm')->group(function () {
         Route::get('/companies/{company}', [CompanyController::class, 'show'])->name('companies.show');
+        Route::post('/companies/{company}/contracts', [CompanyContractController::class, 'store'])->middleware(['app.module:documents', 'app.permission:documents.upload'])->name('companies.contracts.store');
+        Route::post('/companies/{company}/contracts/nda', [CompanyContractController::class, 'generate'])->middleware(['app.module:documents', 'app.permission:documents.upload'])->name('companies.contracts.generate');
         Route::post('/companies/{company}/document-links', [DocumentLinkController::class, 'storeCompany'])->middleware('app.permission:crm.companies.manage')->name('companies.document-links.store');
         Route::delete('/companies/{company}/document-links/{link}', [DocumentLinkController::class, 'destroyCompany'])->middleware('app.permission:crm.companies.manage')->name('companies.document-links.destroy');
         Route::put('/companies/{company}', [CompanyController::class, 'update'])->middleware('app.permission:crm.companies.manage')->name('companies.update');
@@ -309,6 +326,7 @@ Route::middleware(['auth', 'staff.role'])->group(function () {
         Route::put('/{audit}', [AuditController::class, 'update'])->middleware('app.permission:audits.manage')->name('update');
         Route::post('/{audit}/tasks', [AuditController::class, 'storeTask'])->middleware('app.permission:audits.manage,audits.schedule.manage')->name('tasks.store');
         Route::post('/{audit}/tasks/reorder', [AuditController::class, 'reorderTasks'])->middleware('app.permission:audits.manage,audits.schedule.manage')->name('tasks.reorder');
+        Route::post('/{audit}/gantt/undo', [AuditController::class, 'undoGantt'])->middleware('app.permission:audits.manage,audits.schedule.manage')->name('gantt.undo');
         Route::delete('/{audit}/tasks/bulk', [AuditController::class, 'bulkDestroyTasks'])->middleware('app.permission:audits.manage,audits.schedule.manage')->name('tasks.bulk-destroy');
         Route::get('/{audit}/gantt/export', [AuditController::class, 'exportGantt'])->name('gantt.export');
         Route::post('/{audit}/gantt/import', [AuditController::class, 'importGantt'])->middleware('app.permission:audits.manage,audits.schedule.manage')->name('gantt.import');
@@ -501,6 +519,7 @@ Route::prefix('crm')->name('crm.')->middleware(['auth', 'staff.role', 'app.modul
     Route::post('/opportunities/{opportunity}/attach-offer', [CrmController::class, 'attachOffer'])->name('opportunities.attach-offer');
     Route::delete('/opportunities/{opportunity}', [CrmController::class, 'destroyOpportunity'])->name('opportunities.destroy');
     Route::post('/tasks', [CrmController::class, 'storeTask'])->name('tasks.store');
+    Route::post('/tasks/bulk-actions', CrmTaskBulkController::class)->name('tasks.bulk-actions');
     Route::put('/tasks/{task}', [CrmController::class, 'updateTask'])->name('tasks.update');
     Route::delete('/tasks/{task}', [CrmController::class, 'destroyTask'])->name('tasks.destroy');
     Route::patch('/tasks/{taskId}/restore', [CrmController::class, 'restoreTask'])->name('tasks.restore');
@@ -544,6 +563,7 @@ Route::prefix('projects')->name('projects.')->middleware(['auth', 'staff.role', 
     Route::delete('/{project}', [ProjectController::class, 'destroy'])->name('destroy');
     Route::post('/{project}/tasks', [ProjectScheduleController::class, 'storeTask'])->middleware('app.permission:projects.schedule.manage')->name('tasks.store');
     Route::post('/{project}/tasks/reorder', [ProjectScheduleController::class, 'reorderTasks'])->middleware('app.permission:projects.schedule.manage')->name('tasks.reorder');
+    Route::post('/{project}/gantt/undo', [ProjectScheduleController::class, 'undoGantt'])->middleware('app.permission:projects.schedule.manage')->name('gantt.undo');
     Route::delete('/{project}/tasks/bulk', [ProjectScheduleController::class, 'bulkDestroyTasks'])->middleware('app.permission:projects.schedule.manage')->name('tasks.bulk-destroy');
     Route::get('/{project}/gantt/export', [ProjectScheduleController::class, 'exportGantt'])->middleware('app.permission:projects.schedule.view')->name('gantt.export');
     Route::post('/{project}/gantt/import', [ProjectScheduleController::class, 'importGantt'])->middleware('app.permission:projects.schedule.manage')->name('gantt.import');
@@ -560,6 +580,8 @@ Route::prefix('projects')->name('projects.')->middleware(['auth', 'staff.role', 
     Route::delete('/{project}/finances/{entry}', [ProjectFinanceController::class, 'destroyFinancialEntry'])->middleware('app.permission:projects.finances.manage')->name('finances.destroy');
     Route::post('/{project}/finance-groups', [ProjectFinanceController::class, 'storeFinanceGroup'])->middleware('app.permission:projects.finances.manage')->name('finance-groups.store');
     Route::delete('/{project}/finance-groups/{group}', [ProjectFinanceController::class, 'destroyFinanceGroup'])->middleware('app.permission:projects.finances.manage')->name('finance-groups.destroy');
+    Route::post('/{project}/requirements/{requirement}/warehouse', [ProjectRequirementController::class, 'addToWarehouse'])->middleware(['app.permission:projects.requirements.manage', 'app.module:warehouse', 'app.permission:warehouse.manage'])->name('requirements.warehouse');
+    Route::get('/{project}/requirements/warehouse-catalog', [ProjectRequirementController::class, 'warehouseCatalog'])->middleware(['app.permission:projects.requirements.manage', 'app.module:warehouse'])->name('requirements.warehouse-catalog');
     Route::post('/{project}/requirements', [ProjectRequirementController::class, 'storeRequirement'])->middleware('app.permission:projects.requirements.manage')->name('requirements.store');
     Route::get('/{project}/requirements/from-offer', [ProjectOfferRequirementController::class, 'create'])->middleware('app.permission:projects.requirements.manage')->name('requirements.from-offer');
     Route::post('/{project}/requirements/from-offer', [ProjectOfferRequirementController::class, 'store'])->middleware('app.permission:projects.requirements.manage')->name('requirements.from-offer.store');
@@ -594,8 +616,9 @@ Route::get('/session-check', function () {
 
 require __DIR__.'/auth.php';
 
+Route::get('/my-board', [BoardController::class, 'index'])->middleware('auth')->name('board.mine');
 Route::middleware(['auth', 'staff.role'])->group(function () {
-    Route::get('/my-board', [BoardController::class, 'index'])->name('board.mine');
+    Route::get('/my-board/open/{kind}/{id}', [BoardController::class, 'open'])->whereIn('kind', ['task', 'meeting'])->whereNumber('id')->name('board.open');
     Route::delete('/my-board/{kind}/{id}', [TaskDeletionController::class, 'destroy'])->name('board.permanent-delete');
     Route::patch('/my-board/{kind}/{id}/archive', [TaskArchiveController::class, 'update'])->name('board.archive');
     Route::put('/my-board/{kind}/{id}/participants', [BoardCollaborationController::class, 'participants'])->name('board.participants');

@@ -3,7 +3,7 @@
 @foreach($users->diff($selectableMembers) as $person)
     @if(in_array((int)$person->id, $selectedMembers, true))<input type="hidden" name="{{ $pickerInputName ?? 'member_ids[]' }}" value="{{$person->id}}">@endif
 @endforeach
-<details @isset($pickerId) id="{{ $pickerId }}" @endisset class="project-member-picker @if($pickerAsField ?? false) member-picker-as-field @endif" data-member-picker>
+<details @isset($pickerId) id="{{ $pickerId }}" @endisset class="project-member-picker @if($pickerAsField ?? false) member-picker-as-field @endif" data-member-picker @if($pickerOverlay ?? false) data-member-overlay @endif>
     @if($pickerAsField ?? false)
         <summary class="field-input" aria-labelledby="{{ $pickerLabelId ?? 'offer-members-label' }} {{ $pickerId ?? 'offer-members' }}-count">
             <span id="{{ $pickerId ?? 'offer-members' }}-count" data-member-count>Wybrano: {{$selectableMembers->whereIn('id', $selectedMembers)->count()}}</span>
@@ -12,7 +12,7 @@
     @else
         <summary>{{ $pickerLabel ?? 'Kto może widzieć projekt' }} <span data-member-count>Wybrano: {{$selectableMembers->whereIn('id', $selectedMembers)->count()}}</span></summary>
     @endif
-    <div class="project-member-panel">
+    <div class="project-member-panel" @if($pickerOverlay ?? false) popover="manual" @endif>
         <input type="search" data-member-search aria-label="Szukaj użytkownika" placeholder="Szukaj po imieniu lub nazwisku…" autocomplete="off">
         <div class="project-member-options">
             @foreach($selectableMembers as $user)

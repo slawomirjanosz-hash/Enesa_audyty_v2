@@ -19,7 +19,8 @@ class CompanyDataLookup
                 // Never log provider payloads, API keys or sessions. The fallback is labelled explicitly.
             }
         }
-        $response = Http::connectTimeout(3)->timeout(10)->get("https://wl-api.mf.gov.pl/api/search/nip/{$nip}", ['date' => now()->format('Y-m-d')]);
+        $url = rtrim((string) config('services.mf.vat_api_base_url'), '/').'/search/nip/'.$nip;
+        $response = Http::connectTimeout(3)->timeout(10)->get($url, ['date' => now()->format('Y-m-d')]);
         if ($response->serverError() || $response->status() === 429) {
             throw new RuntimeException('Registry unavailable.');
         }

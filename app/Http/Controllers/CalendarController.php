@@ -14,12 +14,14 @@ use App\Models\Task;
 use App\Models\User;
 use App\Services\AuditorAccessService;
 use App\Services\CrmTaskCreator;
+use App\Services\GoogleCalendarTaskService;
 use App\Services\HrAttendanceService;
 use App\Services\ProjectScheduleDelayService;
 use App\Support\HrAccess;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -34,15 +36,21 @@ class CalendarController extends Controller
             'due_date' => ['required', 'date_format:Y-m-d'],
             'scheduled_time' => ['required', 'date_format:H:i'],
             'calendar_kind' => ['required', 'in:task,meeting'],
+            'google_calendar_sync' => ['sometimes', 'boolean'],
         ]);
         if ($data['calendar_kind'] === 'task') {
             abort_unless(CompanySettings::moduleIsEnabled('crm'), 403);
             $request->mergeIfMissing(['status' => 'todo', 'priority' => 'medium', 'assigned_to' => $request->user()->id]);
             app(CrmTaskCreator::class)->create($request, 'default');
         } else {
-            $card = new BoardTask;
-            $card->forceFill($data + ['assigned_to' => $request->user()->id, 'created_by' => $request->user()->id, 'status' => 'todo', 'revision' => 1]);
-            $card->save();
+            DB::transaction(function () use ($data, $request) {
+                $googleSync = (bool) ($data['google_calendar_sync'] ?? false);
+                unset($data['google_calendar_sync']);
+                $card = new BoardTask;
+                $card->forceFill($data + ['assigned_to' => $request->user()->id, 'created_by' => $request->user()->id, 'status' => 'todo', 'revision' => 1]);
+                $card->save();
+                app(GoogleCalendarTaskService::class)->assign($card, $request->user(), $googleSync);
+            });
         }
 
         return redirect()->route('calendar.index', ['month' => substr($data['due_date'], 0, 7)])

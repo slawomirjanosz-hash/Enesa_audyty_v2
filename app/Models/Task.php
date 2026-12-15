@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\TracksTaskCompletion;
 use App\Services\BoardTaskService;
 use App\Services\ProjectScheduleDelayService;
 use App\Services\ScheduleTaskAssignment;
@@ -18,12 +19,13 @@ use Illuminate\Support\Facades\Schema;
 class Task extends Model
 {
     use SoftDeletes;
+    use TracksTaskCompletion;
 
     public function save(array $options = [])
     {
         return DB::transaction(function () use ($options) {
-            if ($this->project_id) {
-                DB::table('projects')->where('id', $this->project_id)->lockForUpdate()->first();
+            if ($this->project_id || $this->audit_id) {
+                DB::table($this->project_id ? 'projects' : 'audits')->where('id', $this->project_id ?: $this->audit_id)->lockForUpdate()->first();
             }
 
             return parent::save($options);
@@ -33,12 +35,12 @@ class Task extends Model
     protected static function booted(): void
     {
         static::saving(function (Task $task): void {
-            if (! $task->project_id) {
+            if (! $task->project_id && ! $task->audit_id) {
                 return;
             }
             if (! $task->exists || $task->isDirty('depends_on_task_id')) {
                 $task->schedule_dependency_anchor = $task->depends_on_task_id
-                    ? self::where('project_id', $task->project_id)->find($task->depends_on_task_id)?->due_date
+                    ? self::where($task->project_id ? 'project_id' : 'audit_id', $task->project_id ?: $task->audit_id)->whereNull($task->project_id ? 'audit_id' : 'project_id')->find($task->depends_on_task_id)?->due_date
                     : null;
                 $task->schedule_dependency_shift = 0;
             }
@@ -56,8 +58,9 @@ class Task extends Model
             app(ScheduleTaskAssignment::class)->sync($task);
         });
         static::saved(function (Task $task): void {
-            if ($task->project_id && ($task->wasRecentlyCreated || $task->wasChanged(['start_date', 'due_date', 'progress', 'status', 'depends_on_task_id']))) {
-                app(ProjectScheduleDelayService::class)->syncProject($task->project_id);
+            if (($task->project_id || $task->audit_id) && ($task->wasRecentlyCreated || $task->wasChanged(['start_date', 'due_date', 'progress', 'status', 'depends_on_task_id']))) {
+                $delays = app(ProjectScheduleDelayService::class);
+                $task->project_id ? $delays->syncProject($task->project_id) : $delays->syncAudit($task->audit_id);
                 $task->refresh();
             }
         });
@@ -76,7 +79,7 @@ class Task extends Model
     ];
 
     protected $casts = [
-        'completion_confirmations' => 'array',
+        'completed_at' => 'datetime', 'completion_confirmations' => 'array',
         'due_date' => 'date',
         'start_date' => 'date',
         'progress' => 'integer',

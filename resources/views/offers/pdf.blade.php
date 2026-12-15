@@ -495,12 +495,20 @@ Pozostało: {{ number_format(($workOrder->net_cents+$workOrder->vat_cents-$workO
         {{ $offer->validityStatement() }} Wszystkie ceny podano w kwotach netto.
     </td>
     <td class="sign-cell">
-        @if(!empty($signature))
-            <img src="{{ $signature['source'] }}" width="{{ $signature['width'] }}" height="{{ $signature['height'] }}" alt="Podpis">
-        @else
-            <div class="sign-line-div"></div>
-        @endif
-        <div class="sign-label">{{ $signature['name'] ?? $offer->assignedUser->name ?? 'Przedstawiciel firmy' }}<br>Podpis i pieczęć</div>
+        <table style="width:100%;border:0;border-collapse:collapse;">
+            <tr><td class="sign-label" style="padding:0;text-align:right;">
+                {{ $signature['name'] ?? $offer->signatureUser?->name ?? $offer->assignedUser?->name ?? 'Przedstawiciel firmy' }}
+                @if($jobTitle = app(\App\Services\OfferContentService::class)->jobTitleFor($offer))<br>{{ $jobTitle }}@endif
+            </td></tr>
+            <tr><td style="padding:4px 0;text-align:right;">
+                @if(!empty($signature))
+                    <img src="{{ $signature['source'] }}" width="{{ $signature['width'] }}" height="{{ $signature['height'] }}" alt="Podpis">
+                @else
+                    <div class="sign-line-div"></div>
+                @endif
+            </td></tr>
+            <tr><td class="sign-label" style="padding:0;text-align:right;">Podpis i pieczęć</td></tr>
+        </table>
     </td>
 </tr>
 </table>

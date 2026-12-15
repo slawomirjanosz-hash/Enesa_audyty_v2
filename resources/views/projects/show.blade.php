@@ -7,6 +7,10 @@
 @php
     $canEdit = auth()->user()->can('update', $project);
     $canManageFinanceEntries = $canEdit && (app(\App\Services\AuditorAccessService::class)->hasFullAccess(auth()->user()) || auth()->user()->can('projects.finances.manage'));
+    $warehouseEnabled = \App\Models\CompanySettings::moduleIsEnabled('warehouse');
+    $warehouseFull = app(\App\Services\AuditorAccessService::class)->hasFullAccess(auth()->user());
+    $canUseWarehouse = $canEdit && $warehouseEnabled && ($warehouseFull || auth()->user()->can('warehouse.view')) && ($warehouseFull || auth()->user()->can('projects.requirements.manage'));
+    $canAddToWarehouse = $canUseWarehouse && ($warehouseFull || auth()->user()->can('warehouse.manage'));
     $projectTeam = collect([$project->manager])->filter()->merge($project->members)->unique('id')->values();
     $statusLabels = ['planned'=>'Planowany','active'=>'Aktywny','on_hold'=>'Wstrzymany','completed'=>'Zakończony','cancelled'=>'Anulowany'];
     $requirementStatusLabels = ['planned'=>'Planowane','requested'=>'Zapotrzebowanie','ordered'=>'Zamówione','in_progress'=>'W realizacji','purchased'=>'Kupione','completed'=>'Zrealizowane','cancelled'=>'Anulowane'];
@@ -87,13 +91,14 @@
     .gantt-list-table{min-width:1020px}.gantt-list-table tr.done-row{background:#f2fbf5}.gantt-list-table tr.overdue-row{background:#fff1f1}.gantt-select-cell{width:38px;text-align:center}.gantt-task-check,.gantt-check-all{width:16px;height:16px;accent-color:var(--green);cursor:pointer}.gantt-bulk-toolbar{display:flex;justify-content:flex-end;align-items:center;gap:9px;margin-bottom:10px}.gantt-bulk-count{font-size:11px;color:#66736b;font-weight:700}.gantt-bulk-delete{border:0;border-radius:7px;padding:7px 10px;background:#b91c1c;color:#fff;font-size:11px;font-weight:800;cursor:pointer}.gantt-bulk-delete:disabled{opacity:.4;cursor:not-allowed}.progress-wrap{display:flex;align-items:center;gap:7px;min-width:190px}.progress-wrap input[type=range]{width:150px;height:6px;accent-color:#2563eb;cursor:pointer}.progress-wrap strong{min-width:36px;font-size:11px}.task-status{display:inline-flex;padding:4px 8px;border-radius:999px;font-size:10px;font-weight:800;white-space:nowrap}.task-status.done{background:#d1fae5;color:#047857}.task-status.overdue{background:#fee2e2;color:#b91c1c}.task-status.active{background:#dbeafe;color:#1d4ed8}.days-value{font-size:11px;font-weight:800}.days-value.late{color:#dc2626}.days-value.ok{color:#15803d}.mini-actions{display:flex;gap:4px;justify-content:flex-end}.mini-btn{width:27px;height:25px;border:0;border-radius:5px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;cursor:pointer;color:#fff}.mini-btn.edit{background:#2563eb}.mini-btn.delete{background:#dc2626}.mini-btn.move{background:#93c5fd}.mini-btn:disabled{opacity:.35;cursor:not-allowed}
     .frappe-gantt-wrap .today-highlight{fill:#ef4444!important;opacity:.16!important}.frappe-gantt-wrap .bar-wrapper.project-range-row{pointer-events:none}.frappe-gantt-wrap .bar-wrapper.project-range-row .bar{fill:#cbd5e1}.frappe-gantt-wrap .bar-wrapper.project-range-row .bar-progress{fill:#64748b}.frappe-gantt-wrap .bar-wrapper.project-range-row .handle{display:none}.frappe-gantt-wrap .bar-wrapper.milestone-row .bar{fill:#f59e0b;stroke:#b45309;stroke-width:1;transform:rotate(45deg) scale(.72);transform-box:fill-box;transform-origin:center;rx:0;ry:0}.frappe-gantt-wrap .bar-wrapper.milestone-row .bar-progress,.frappe-gantt-wrap .bar-wrapper.milestone-row .handle{display:none}.frappe-gantt-wrap .bar-wrapper.milestone-row.done-milestone .bar{fill:#16a34a;stroke:#15803d}.project-date-marker{pointer-events:none}.project-date-marker line{stroke-width:2}.project-date-marker.today line{stroke:#ef4444;stroke-dasharray:5 4}.project-date-marker.deadline line{stroke:#111827;stroke-dasharray:8 4}.project-date-marker text{font-size:10px;font-weight:800;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round}.project-date-marker.today text{fill:#dc2626}.project-date-marker.deadline text{fill:#111827}.milestone-badge{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:3px 7px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:9px;font-weight:800}.milestone-note{padding:9px 11px;border-radius:7px;background:#fffbeb;color:#92400e;font-size:11px}.field-hidden{display:none!important}
     .finance-section{background:#fff;border:1px solid #e5e1d8;border-radius:11px;margin-bottom:14px;overflow:hidden}.finance-section>summary{display:flex;align-items:center;gap:10px;padding:15px 18px;cursor:pointer;font-size:15px;font-weight:800;list-style:none}.finance-section>summary::-webkit-details-marker{display:none}.finance-section>summary:before{content:'›';font-size:22px;line-height:1;transition:transform .18s}.finance-section[open]>summary:before{transform:rotate(90deg)}.finance-section>summary small{margin-left:auto;color:#77827b;font-size:10px;font-weight:700}.finance-section-body{border-top:1px solid #eee;padding:18px}.finance-import-note{font-size:11px;color:#66736b;line-height:1.5;background:#f7f8f5;border-radius:7px;padding:10px;margin-bottom:13px}.import-report{border:1px solid #bae6c6;background:#f0fdf4;border-radius:9px;padding:14px;margin-bottom:14px}.report-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.report-value{background:#fff;border-radius:7px;padding:9px}.report-value small{display:block;color:#66736b;font-size:9px;text-transform:uppercase}.report-value strong{font-size:15px}.finance-groups{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}.finance-group-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;background:#f0f5f1;border-radius:999px;font-size:11px}.finance-group-chip form{display:inline}.finance-group-chip button{border:0;background:none;color:#b91c1c;cursor:pointer;padding:0}.finance-table{min-width:1050px}.finance-table .finance-name-column{width:17%;max-width:220px}.finance-table .finance-name-column strong,.finance-table .finance-name-column small{overflow-wrap:anywhere}.finance-table .finance-amount-column{width:155px;min-width:155px;white-space:nowrap}.finance-sort-button{display:inline-flex;align-items:center;gap:4px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-transform:inherit;cursor:pointer;text-align:left}.finance-sort-button:after{content:'↕';font-size:12px;color:#a0a7a2}.finance-sort-button[data-direction="asc"]:after{content:'↑';color:var(--green)}.finance-sort-button[data-direction="desc"]:after{content:'↓';color:var(--green)}.finance-sort-button.r{justify-content:flex-end}.finance-invoice-note{padding:10px 12px;border-radius:8px;background:#edf5ef;color:#285740;font-size:11px;font-weight:700}.source-badge{display:inline-block;border-radius:999px;background:#eef2ff;color:#4338ca;padding:3px 6px;font-size:9px;font-weight:800}.finance-edit{position:relative}.finance-edit>summary{list-style:none}.finance-edit-box{position:absolute;right:0;z-index:20;width:min(650px,80vw);background:#fff;border:1px solid #d8d3c8;border-radius:9px;padding:14px;box-shadow:0 12px 35px rgba(0,0,0,.16)}.chart-overview-shell{height:90px;margin-top:8px;position:relative;border-top:1px solid #eee;padding-top:7px}@media(max-width:700px){.report-grid{grid-template-columns:1fr 1fr}.finance-section-body{padding:12px}}
+    .requirement-actions .mini-btn:disabled{opacity:.4;cursor:not-allowed;background:#ecefeb;color:#78827b}
     .requirements-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.requirements-head h2{margin:0}.requirements-head p{margin:4px 0 0;color:#6b776f;font-size:12px}.requirements-head-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.requirement-import{border:1px solid #dfe5df;border-radius:9px;background:#f8faf7;margin-bottom:14px}.requirement-import>summary{list-style:none;cursor:pointer;padding:11px 13px;font-size:12px;font-weight:800;color:var(--green)}.requirement-import>summary::-webkit-details-marker{display:none}.requirement-import>summary:before{content:'›';display:inline-block;margin-right:7px;font-size:18px;vertical-align:-1px;transition:transform .15s}.requirement-import[open]>summary:before{transform:rotate(90deg)}.requirement-import-body{border-top:1px solid #e4e8e3;padding:13px}.requirement-import-form{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.requirement-import-form input{flex:1;min-width:230px;border:1px solid #d8d3c8;border-radius:7px;background:#fff;padding:8px}.requirement-import-help{font-size:11px;line-height:1.55;color:#657169;margin:0 0 11px}.requirement-search{display:flex;align-items:center;gap:9px;margin:0 0 12px;padding:10px 12px;border:1px solid #dfe5df;border-radius:9px;background:#fff}.requirement-search i{color:#66736b;font-size:18px}.requirement-search input{flex:1;min-width:180px;border:0;outline:0;background:transparent;font:inherit}.requirement-search-count{font-size:11px;font-weight:700;color:#66736b;white-space:nowrap}.requirement-search-empty{padding:22px;text-align:center;color:#66736b;background:#f8faf7;border-radius:8px;margin-top:10px}.requirement-search-empty[hidden]{display:none}.requirement-bulk-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px;margin:0 0 12px;border:1px solid #dfe5df;border-radius:9px;background:#f8faf7}.requirement-bulk-toolbar select,.requirement-bulk-toolbar input{min-width:180px;padding:7px 9px;border:1px solid #d8d3c8;border-radius:7px;background:#fff}.requirement-bulk-value[hidden]{display:none}.requirement-selected-count{font-size:11px;font-weight:700;color:#66736b}.requirements-table-wrap{overflow-x:auto}.requirements-table{width:100%;table-layout:auto}.requirements-table th,.requirements-table td{padding:9px 8px;vertical-align:middle}.requirement-name{display:block;line-height:1.3}.requirement-meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px;color:#758078}.requirement-type{padding:3px 6px;border-radius:999px;background:#eef4ef;color:#285740;font-size:9px;font-weight:800}.requirement-description{display:block;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.requirement-qty{font-size:13px;font-weight:800;white-space:nowrap}.requirement-cost{font-weight:800;white-space:nowrap}.requirement-status{display:inline-flex;padding:4px 8px;border-radius:999px;font-size:9px;font-weight:800;white-space:nowrap}.requirement-status.planned{background:#ede9fe;color:#6d28d9}.requirement-status.requested{background:#f1f5f9;color:#475569}.requirement-status.ordered{background:#fef3c7;color:#92400e}.requirement-status.in_progress{background:#dbeafe;color:#1d4ed8}.requirement-status.purchased,.requirement-status.completed{background:#d1fae5;color:#047857}.requirement-status.cancelled{background:#fee2e2;color:#b91c1c}.requirement-actions{display:flex;justify-content:flex-end;gap:5px}.requirement-modal-box{width:min(760px,100%)}@media(max-width:700px){.requirements-head{align-items:flex-start;flex-direction:column}.requirement-import-form{align-items:stretch;flex-direction:column}.requirement-import-form input{width:100%;min-width:0}.requirement-bulk-toolbar{align-items:stretch;flex-direction:column}.requirement-bulk-toolbar select,.requirement-bulk-toolbar input,.requirement-bulk-toolbar button{width:100%}}
     .requirements-table td:last-child{min-width:66px;padding-left:4px;padding-right:4px}.requirements-table .requirement-actions{min-width:58px;justify-content:flex-end}.requirements-table .requirement-status{width:112px;max-width:112px}.requirements-table .requirement-qty{white-space:nowrap}
     .requirement-export-statuses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px;padding:10px;border:1px solid #d8d3c8;border-radius:8px;background:#fafaf7}.requirement-export-status{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;font-size:12px!important;font-weight:600!important}.requirement-export-status input{width:16px;height:16px;accent-color:var(--green)}.requirement-export-note{padding:10px 12px;border-radius:8px;background:#f3f7f4;color:#536158;font-size:11px;line-height:1.5}@media(max-width:700px){.requirement-export-statuses{grid-template-columns:1fr}}
     .requirement-summary-kpi{cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s}.requirement-summary-kpi:hover,.requirement-summary-kpi:focus{outline:0;border-color:var(--green);box-shadow:0 4px 14px rgba(26,77,58,.14);transform:translateY(-1px)}.requirement-summary-kpi.active{background:#edf5ef;border-color:var(--green);box-shadow:0 0 0 2px rgba(26,77,58,.12)}.requirement-filter-state{display:flex;align-items:center;gap:8px;margin:-3px 0 10px;padding:8px 10px;border-radius:8px;background:#edf5ef;color:#285740;font-size:11px;font-weight:700}.requirement-filter-state button{margin-left:auto;border:0;background:none;color:#285740;font:inherit;text-decoration:underline;cursor:pointer}
 .frappe-gantt-wrap .bar-wrapper.progress-0-10 .bar{fill:#8b5cf6}.frappe-gantt-wrap .bar-wrapper.progress-0-10 .bar-progress{fill:#6d28d9}.frappe-gantt-wrap .bar-wrapper.progress-11-25 .bar{fill:#facc15}.frappe-gantt-wrap .bar-wrapper.progress-11-25 .bar-progress{fill:#eab308}.frappe-gantt-wrap .bar-wrapper.progress-26-50 .bar{fill:#fb923c}.frappe-gantt-wrap .bar-wrapper.progress-26-50 .bar-progress{fill:#ea580c}.frappe-gantt-wrap .bar-wrapper.progress-51-75 .bar{fill:#1d4ed8}.frappe-gantt-wrap .bar-wrapper.progress-51-75 .bar-progress{fill:#1e3a8a}.frappe-gantt-wrap .bar-wrapper.progress-76-99 .bar{fill:#60a5fa}.frappe-gantt-wrap .bar-wrapper.progress-76-99 .bar-progress{fill:#3b82f6}.frappe-gantt-wrap .bar-wrapper.progress-100 .bar{fill:#22c55e}.frappe-gantt-wrap .bar-wrapper.progress-100 .bar-progress{fill:#15803d}
 .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2>.field{min-width:0}.grid2>.field input,.grid2>.field select,.grid2>.field textarea{box-sizing:border-box;max-width:100%;width:100%}#gantt-task-modal .project-modal-box{width:min(820px,calc(100vw - 32px));overflow-x:hidden;overflow-y:auto}@media(max-width:850px){.grid2{grid-template-columns:1fr}}
-.gantt-progress-legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px;padding:8px 10px;border-radius:8px;background:#f7f8f5;color:#59675f;font-size:10px;font-weight:700}.gantt-progress-legend strong{color:#34433a}.gantt-progress-legend i{display:inline-block;width:12px;height:8px;border-radius:3px;margin-right:4px}
+
 .document-sort-button{display:inline-flex;align-items:center;gap:4px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-transform:inherit;text-align:left;cursor:pointer}.document-sort-button:after{content:'↕';font-size:12px;color:#a0a7a2}.document-sort-button[data-direction="asc"]:after{content:'↑';color:var(--green)}.document-sort-button[data-direction="desc"]:after{content:'↓';color:var(--green)}
 </style>
 
@@ -131,7 +136,7 @@
                 <div class="field"><label>Data rozpoczęcia</label><input type="date" name="start_date" value="{{ old('start_date',$project->start_date?->format('Y-m-d')) }}"></div>
                 <div class="field"><label>Data zakończenia</label><input type="date" name="end_date" value="{{ old('end_date',$project->end_date?->format('Y-m-d')) }}"></div>
                 @if($canViewFinances)<div class="field"><label>Wartość kontraktu netto</label><input type="number" step="0.01" min="0" name="contract_value" value="{{ old('contract_value',$project->contract_value) }}" required></div>@endif
-                <div class="field full">@include('projects.partials.member-picker', ['selectedMembers'=>old('member_ids', $project->members->pluck('id')->all())])<small style="color:#718078">Administratorzy widzą wszystkie projekty. Pozostali użytkownicy zobaczą ten projekt tylko po zaznaczeniu ich na tej liście. Kierownik projektu otrzymuje dostęp automatycznie.</small></div>
+                <div class="field full">@include('projects.partials.member-picker', ['users'=>$memberUsers, 'selectedMembers'=>old('member_ids', $project->members->pluck('id')->all())])<small style="color:#718078">Klient musi należeć do firmy projektu. Administrator może przydzielić mu wyłącznie podgląd harmonogramu. Kierownik projektu otrzymuje dostęp automatycznie.</small></div>
                 <div class="field full"><label>Opis</label><textarea name="description" rows="4">{{ old('description',$project->description) }}</textarea></div>
             </div>
             <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button type="button" class="btn btn-soft" onclick="document.getElementById('project-edit-modal').classList.remove('open')">Anuluj</button><button class="btn">Zapisz zmiany</button></div>
@@ -187,6 +192,7 @@
     @endif
     <div class="card"><h2>Interaktywny wykres Gantta</h2>
         <div class="gantt-toolbar">
+            @if($canManageSchedule) @include('partials.schedule-undo-button') @endif
             @if($canManageSchedule)<button type="button" class="tool-btn primary" id="gantt-add-task"><i class="ti ti-plus"></i> Dodaj etap</button><button type="button" class="tool-btn" id="gantt-add-milestone"><i class="ti ti-diamond"></i> Dodaj kamień milowy</button>@endif
             <a class="tool-btn" style="text-decoration:none" href="{{route('projects.gantt.export',$project)}}"><i class="ti ti-file-spreadsheet"></i> Eksport Excel</a>
             @if($canManageSchedule)<button type="button" class="tool-btn" onclick="document.getElementById('gantt-import-modal').classList.add('open')"><i class="ti ti-file-upload"></i> Import Excel</button>@endif
@@ -196,8 +202,8 @@
             <button type="button" class="tool-btn" id="gantt-today"><i class="ti ti-calendar-event"></i> Dzisiaj</button>
             <span class="legend" style="margin:0 0 0 auto"><span><i class="dot" style="background:#7C3AED"></i>Zadania</span><span><i class="dot" style="background:#f59e0b;transform:rotate(45deg);border-radius:1px"></i>Kamienie milowe</span><span>Linie: dziś i koniec projektu {{ $project->end_date?->format('d.m.Y') ?? '—' }}</span></span>
         </div>
-        <div class="gantt-progress-legend"><strong>Kolor według postępu:</strong><span><i style="background:#8b5cf6"></i>0–10%</span><span><i style="background:#facc15"></i>11–25%</span><span><i style="background:#fb923c"></i>26–50%</span><span><i style="background:#1d4ed8"></i>51–75%</span><span><i style="background:#60a5fa"></i>76–99%</span><span><i style="background:#22c55e"></i>100%</span><span><i style="background:#ef4444"></i>Przekroczenie terminu</span></div>
-        @if($canManageSchedule)<div class="gantt-help"><strong>Obsługa:</strong> przeciągnij pasek w pionie, aby zmienić kolejność, lub w poziomie, aby przesunąć termin; przeciągnij jego krawędź, aby zmienić czas trwania; przeciągnij uchwyt postępu, aby zapisać procent wykonania.</div>@endif
+        @include('partials.schedule-legend')
+        @if($canManageSchedule)<div class="gantt-help"><strong>Obsługa:</strong> Ctrl+Z lub „Cofnij” przywraca ostatnią zmianę; złap puste pole, aby przesunąć widok w dowolnym kierunku; przeciągnij pasek w pionie, aby zmienić kolejność, lub w poziomie, aby przesunąć termin; przeciągnij jego krawędź, aby zmienić czas trwania; przeciągnij uchwyt postępu, aby zapisać procent wykonania.</div>@endif
         <div id="project-frappe-gantt" class="frappe-gantt-wrap"></div>
     </div>
     <div class="card"><h2>Lista zadań i kamieni milowych <small style="font-weight:500;color:#78827b">(kolejność jak na Gantcie)</small></h2><div id="gantt-task-list"></div></div>
@@ -367,7 +373,7 @@
     .requirements-table .requirement-description{max-width:220px}
     .requirements-table .requirement-price-cell{text-align:right;white-space:nowrap;overflow-wrap:normal}
     .requirements-table .requirement-total{display:inline-block;white-space:nowrap;color:#657169;font-size:11px}
-    .requirements-table .requirement-actions{min-width:106px;flex-wrap:nowrap}
+    .requirements-table .requirement-actions{min-width:142px;flex-wrap:nowrap}
     .requirements-table .requirement-actions>*{flex-shrink:0}
     .requirements-table .requirement-qty{font-size:12px}
 .mini-btn.copy{background:#bbf7d0;color:#166534}.mini-btn.copy:hover{background:#86efac}</style>
@@ -467,7 +473,7 @@
                     <td>@if($req->supplierCompany)<a href="{{route('suppliers.show',$req->supplierCompany)}}" style="color:var(--green);font-weight:700">{{$req->supplierCompany->name}}</a>@else{{$req->supplier ?: '—'}}@endif</td>
                     <td>@if($canEdit)<select class="status-select requirement-status {{$req->status}} project-async-status" data-kind="requirement" data-id="{{$req->id}}" data-current="{{$req->status}}" data-url="{{route('projects.requirements.status',[$project,$req])}}" aria-label="Status {{$req->name}}">@foreach($requirementStatusLabels as $value=>$label)<option value="{{$value}}" {{$req->status===$value?'selected':''}}>{{$label}}</option>@endforeach</select>@else<span class="requirement-status {{$req->status}}">{{$requirementStatusLabels[$req->status]??$req->status}}</span>@endif</td>
                     @if($canViewMaterialPrices || $canViewServicePrices)<td class="requirement-price-cell" data-sort-value="{{($req->type === 'service' ? $canViewServicePrices : $canViewMaterialPrices) ? $req->unitCost() : ''}}">@if($req->type === 'service' ? $canViewServicePrices : $canViewMaterialPrices) @if($req->unitCost()!==null)<span class="requirement-cost">{{number_format($req->unitCost(),2,',',' ')}} zł / {{$req->displayUnit()}}</span><br><small class="requirement-total">Wartość: {{number_format((float)$req->estimated_cost,2,',',' ')}} zł</small>@else<span class="requirement-cost">—</span>@endif @else<span style="color:#999">Brak dostępu</span>@endif</td>@endif
-                    <td>@if($canEdit)<div class="requirement-actions"><button type="button" class="mini-btn copy" title="Kopiuj jako nową pozycję" onclick="openRequirementModal({{$req->id}},true)"><i class="ti ti-copy"></i></button><button type="button" class="mini-btn edit" title="Edytuj" onclick="openRequirementModal({{$req->id}})">✎</button><form method="POST" action="{{route('projects.requirements.destroy',[$project,$req])}}" onsubmit="return confirm('Usunąć tę pozycję?')">@csrf @method('DELETE')<button class="mini-btn delete" title="Usuń">×</button></form></div>@endif</td>
+                    <td>@if($canEdit)<div class="requirement-actions">@if($req->warehouse_item_id)<button type="button" class="mini-btn warehouse" disabled title="Już dodano do magazynu" aria-label="Już dodano do magazynu"><i class="ti ti-building-warehouse"></i></button>@elseif($canAddToWarehouse && ($req->estimated_cost === null || ($req->type === 'service' ? $canViewServicePrices : $canViewMaterialPrices)))<form method="POST" action="{{route('projects.requirements.warehouse',[$project,$req])}}">@csrf<button class="mini-btn warehouse" title="Dodaj do magazynu" aria-label="Dodaj do magazynu"><i class="ti ti-building-warehouse"></i></button></form>@endif<button type="button" class="mini-btn copy" title="Kopiuj jako nową pozycję" onclick="openRequirementModal({{$req->id}},true)"><i class="ti ti-copy"></i></button><button type="button" class="mini-btn edit" title="Edytuj" onclick="openRequirementModal({{$req->id}})">✎</button><form method="POST" action="{{route('projects.requirements.destroy',[$project,$req])}}" onsubmit="return confirm('Usunąć tę pozycję?')">@csrf @method('DELETE')<button class="mini-btn delete" title="Usuń">×</button></form></div>@endif</td>
                 </tr>
             @endforeach
             </tbody></table></div>
@@ -520,6 +526,18 @@
     <div class="project-modal-box requirement-modal-box">
         <div class="modal-head"><h2 id="requirement-modal-title">Dodaj materiał lub usługę</h2><button type="button" class="modal-close" onclick="closeRequirementModal()">×</button></div>
         <form id="requirement-form" method="POST" action="{{route('projects.requirements.store',$project)}}">@csrf<input type="hidden" name="_method" id="requirement-method" value="POST">
+            <input type="hidden" name="warehouse_item_id" id="requirement-warehouse-id">
+            @if($canUseWarehouse)
+            <details class="requirement-import" id="requirement-warehouse-picker" data-catalog-url="{{route('projects.requirements.warehouse-catalog',$project)}}">
+                <summary>Uzupełnij z magazynu</summary>
+                <div class="requirement-import-body">
+                    <div class="field"><label for="requirement-warehouse-search">Szukaj w bazie materiałów i usług</label><input id="requirement-warehouse-search" type="search" maxlength="200" placeholder="Nazwa, kod lub grupa" autocomplete="off"></div>
+                    <div class="field"><label for="requirement-warehouse-select">Pozycja z magazynu</label><select id="requirement-warehouse-select"><option value="">Wybierz pozycję</option></select></div>
+                    <p id="requirement-warehouse-message" role="status" class="requirement-import-help"></p>
+                    <button class="btn btn-soft" type="button" id="requirement-warehouse-use" disabled>Użyj pozycji</button>
+                </div>
+            </details>
+            @endif
             <div class="grid2">
                 <div class="field"><label>Rodzaj *</label><select name="type" id="requirement-type"><option value="material">Materiał</option><option value="service">Usługa</option></select></div>
                 <div class="field"><label>Nazwa *</label><input name="name" id="requirement-name" required></div>
@@ -580,6 +598,7 @@
     <div class="project-modal-box">
         <div class="modal-head"><h2 id="gantt-modal-title">Dodaj etap</h2><button type="button" class="modal-close" onclick="closeGanttTaskModal()">×</button></div>
         <form id="gantt-task-form">
+            @include('partials.google-calendar-assignment', ['googleAssigneeSelector' => '#gantt-task-assignee'])
             <input type="hidden" id="gantt-task-id">
             <div class="grid2">
                 <div class="field full"><label>Nazwa zadania *</label><input id="gantt-task-title" required></div>
@@ -627,6 +646,9 @@
 @if($errors->ganttImport->any())<script>document.addEventListener('DOMContentLoaded',()=>document.getElementById('gantt-import-modal')?.classList.add('open'));</script>@endif
 @endif
 
+@include('partials.gantt-pan')
+<script src="/js/project-gantt-undo.js?v=1"></script>
+<script src="{{asset('js/project-requirement-warehouse.js')}}?v=1" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.0/dist/frappe-gantt.min.js"></script>
 <script src="{{asset('js/project-gantt-colors.js')}}?v=1"></script>
 <script src="{{asset('js/project-gantt-delays.js')}}?v=1"></script>
@@ -684,7 +706,6 @@ const projectRequirementItems = @json($requirementItems);
 const canViewMaterialPrices = @json($canViewMaterialPrices);
 const canViewServicePrices = @json($canViewServicePrices);
 let projectGantt = null;
-let projectGanttScrollLeft = null;
 let projectCashflowChart = null;
 let projectCashflowOverview = null;
 let projectGanttMode = 'Week';
@@ -708,7 +729,7 @@ function escapeProjectHtml(value) {
 
 function openRequirementModal(requirementId = null, copy = false) {
     const modal=document.getElementById('requirement-modal'),form=document.getElementById('requirement-form');if(!modal||!form)return;
-    form.reset();form.action=requirementStoreUrl;document.getElementById('requirement-method').value='POST';
+    form.reset();document.getElementById('requirement-warehouse-id').value='';const warehousePicker=document.getElementById('requirement-warehouse-picker');if(warehousePicker){warehousePicker.open=false;warehousePicker.hidden=!!requirementId&&!copy;}form.action=requirementStoreUrl;document.getElementById('requirement-method').value='POST';
     const requirement=requirementId?projectRequirementItems.find(item=>item.id===Number(requirementId)):null;
     document.getElementById('requirement-modal-title').textContent=copy?'Kopiuj materiał lub usługę':(requirement?'Edytuj materiał lub usługę':'Dodaj materiał lub usługę');
     document.getElementById('requirement-type').value=requirement?.type||'material';
@@ -849,54 +870,9 @@ async function saveProjectStatus(select) {
 }
 document.querySelectorAll('.project-async-status').forEach(select => select.addEventListener('change', () => saveProjectStatus(select)));
 
-async function saveGanttChange(task, start, end, progress) {
-    if (!projectCanEdit) return;
-    const source = projectTimelineItems.find(item => item.id === task.id);
-    if (!source) return;
-    const payload = { progress: Math.round(progress ?? task.progress ?? 0) };
-    payload.start_date = localDate(start);
-    payload.due_date = source.is_milestone ? payload.start_date : localDate(end);
-    const response = await fetch(source.update_url, {
-        method: 'PATCH',
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': projectCsrfToken},
-        body: JSON.stringify(payload),
-    });
-    if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.message || 'Nie udało się zapisać zmiany harmonogramu.');
-    }
-    const responseData = await response.json();
-    source.start = payload.start_date;
-    source.end = payload.end_date || payload.due_date;
-    source.progress = payload.progress;
-    if (Array.isArray(responseData.project_tasks)) {
-        responseData.project_tasks.forEach(updated => {
-            const index = projectTimelineItems.findIndex(item => item.id === updated.id);
-            if (index >= 0) projectTimelineItems[index] = updated;
-        });
-        renderProjectGantt();
-    }
-}
+@include('partials.schedule-undo', ['scheduleUndoUrl'=>route('projects.gantt.undo',$project)])
 
-function captureProjectGanttScroll() {
-    const container = document.getElementById('project-frappe-gantt');
-    if (container?.clientWidth && container.querySelector('svg.gantt')) projectGanttScrollLeft = container.scrollLeft;
-}
-function restoreProjectGanttScroll() {
-    const container = document.getElementById('project-frappe-gantt');
-    if (!container?.clientWidth || !container.querySelector('svg.gantt')) return;
-    if (projectGanttScrollLeft === null) {
-        const starts = [...container.querySelectorAll('.bar-wrapper.task-row .bar, .bar-wrapper.milestone-row .bar')]
-            .map(bar => Number(bar.getAttribute('x'))).filter(Number.isFinite);
-        if (!starts.length) return;
-        projectGanttScrollLeft = Math.max(0, Math.min(...starts) - 16);
-    }
-    // The outer wrapper is the actual scroll area; the library's inner one is overflow:visible.
-    const inner = container.querySelector('.gantt-container');
-    if (inner) inner.scrollLeft = 0;
-    container.scrollLeft = projectGanttScrollLeft;
-    projectGanttScrollLeft = container.scrollLeft;
-}
+@include('partials.schedule-scroll')
 function renderProjectGantt() {
     const container = document.getElementById('project-frappe-gantt');
     if (!container) return;
@@ -941,8 +917,8 @@ function initProjectGantt() {
         language: 'en',
         popup_trigger: 'click',
         on_click: task => { if (projectCanEdit && task.id?.startsWith('task-')) openGanttTaskModal(task.id); },
-        on_date_change: (task, start, end) => saveGanttChange(task, start, end, task.progress).catch(error => { alert(error.message); window.location.reload(); }),
-        on_progress_change: (task, progress) => saveGanttChange(task, task._start || task.start, task._end || task.end, progress).catch(error => { alert(error.message); window.location.reload(); }),
+        on_date_change: (task, start, end) => saveGanttChange(task, start, end, task.progress).catch(handleGanttChangeError),
+        on_progress_change: (task, progress) => saveGanttChange(task, task._start || task.start, task._end || task.end, progress).catch(handleGanttChangeError),
         custom_popup_html: task => {
             const source = projectTimelineItems.find(item => item.id === task.id);
             const kind = source?.is_milestone ? 'Kamień milowy — etap projektu' : 'Zadanie harmonogramu';
@@ -1073,33 +1049,7 @@ function ganttTaskTiming(task) {
     if (days < 0) return {status:'overdue',label:task.is_milestone?'Etap po terminie':'Po terminie',days,daysLabel:String(days)};
     return {status:'active',label:task.is_milestone?'Etap w terminie':'W realizacji',days,daysLabel:'+' + days};
 }
-function renderGanttTaskList() {
-    const container = document.getElementById('gantt-task-list');
-    if (!container) return;
-    if (!projectTimelineItems.length) {container.innerHTML='<div class="empty">Brak zadań w harmonogramie.</div>';return;}
-    const currency = new Intl.NumberFormat('pl-PL', {style:'currency',currency:'PLN'});
-    const cents = task => task.schedule_cost == null ? null : Math.round(Number(task.schedule_cost)*100);
-    const total = projectTimelineItems.reduce((sum,task) => sum + (cents(task) ?? 0),0);
-    const rows = projectTimelineItems.map((task,index) => {
-        const timing=ganttTaskTiming(task), dependency=task.dependencies ? projectTimelineItems.find(item=>item.id===task.dependencies)?.name || '—' : '—';
-        const actions=projectCanEdit ? '<div class="mini-actions"><button class="mini-btn edit list-edit" data-index="'+index+'" title="Edytuj">✎</button><button class="mini-btn delete list-delete" data-index="'+index+'" title="Usuń">×</button><button class="mini-btn move list-up" data-index="'+index+'" title="Przesuń wyżej" '+(index===0?'disabled':'')+'>↑</button><button class="mini-btn move list-down" data-index="'+index+'" title="Przesuń niżej" '+(index===projectTimelineItems.length-1?'disabled':'')+'>↓</button></div>' : '';
-        const slider=projectCanEdit ? '<div class="progress-wrap"><input class="list-progress" data-index="'+index+'" type="range" min="0" max="100" value="'+task.progress+'"><strong>'+task.progress+'%</strong></div>' : task.progress+'%';
-        const checkbox=projectCanEdit ? '<td class="gantt-select-cell"><input class="gantt-task-check" type="checkbox" value="'+task.db_id+'" aria-label="Zaznacz zadanie '+escapeProjectHtml(task.name)+'"></td>' : '';
-        const milestoneBadge=task.is_milestone?'<span class="milestone-badge">◆ Kamień milowy</span>':'';
-        return '<tr class="'+(timing.status==='done'?'done-row':timing.status==='overdue'?'overdue-row':'')+'">'+checkbox+'<td><strong>'+escapeProjectHtml(task.name)+'</strong>'+milestoneBadge+'<br><small>Zależne od: '+escapeProjectHtml(dependency)+'</small></td><td>'+escapeProjectHtml(task.assignee||'—')+'</td><td>'+escapeProjectHtml((task.participant_names||[]).join(', ')||'—')+'</td><td data-sort-value="'+(cents(task) ?? '')+'">'+(cents(task) == null?'—':currency.format(cents(task)/100))+'</td><td title="'+escapeProjectHtml(task.description||'')+'">'+escapeProjectHtml(task.description ? (task.description.length>55?task.description.slice(0,55)+'…':task.description) : '—')+'</td><td>'+localDate(task.end)+'</td><td>'+slider+'</td><td><span class="task-status '+timing.status+'">'+timing.label+'</span></td><td><span class="days-value '+(timing.days<0?'late':'ok')+'">'+timing.daysLabel+'</span></td><td>'+actions+'</td></tr>';
-    }).join('');
-    const bulkToolbar=projectCanEdit ? '<div class="gantt-bulk-toolbar"><span class="gantt-bulk-count">Nie zaznaczono zadań</span><button type="button" class="gantt-bulk-delete" disabled><i class="ti ti-trash"></i> Usuń zaznaczone</button></div>' : '';
-    const selectAllHeader=projectCanEdit ? '<th class="gantt-select-cell"><input class="gantt-check-all" type="checkbox" aria-label="Zaznacz wszystkie zadania" title="Zaznacz wszystkie"></th>' : '';
-    container.innerHTML=bulkToolbar+'<div style="overflow-x:auto"><table class="gantt-list-table"><thead><tr>'+selectAllHeader+'<th>Zadanie</th><th>Osoba odpowiedzialna</th><th>Osoby zaangażowane</th><th>Koszt</th><th>Opis</th><th>Termin</th><th>Wykonanie</th><th>Status</th><th>Dni</th><th style="text-align:right">Akcje</th></tr></thead><tbody>'+rows+'</tbody><tfoot><tr><th scope="row" colspan="'+(projectCanEdit?4:3)+'">Suma kosztów</th><td><strong>'+currency.format(total/100)+'</strong></td><td colspan="6"></td></tr></tfoot></table></div>';
-    container.querySelector('.gantt-check-all')?.addEventListener('change',event=>{container.querySelectorAll('.gantt-task-check').forEach(checkbox=>checkbox.checked=event.target.checked);updateGanttBulkControls();});
-    container.querySelectorAll('.gantt-task-check').forEach(checkbox=>checkbox.addEventListener('change',updateGanttBulkControls));
-    container.querySelector('.gantt-bulk-delete')?.addEventListener('click',deleteSelectedGanttTasks);
-    container.querySelectorAll('.list-edit').forEach(button=>button.addEventListener('click',()=>openGanttTaskModal(projectTimelineItems[Number(button.dataset.index)].id)));
-    container.querySelectorAll('.list-delete').forEach(button=>button.addEventListener('click',()=>deleteGanttTask(Number(button.dataset.index))));
-    container.querySelectorAll('.list-up').forEach(button=>button.addEventListener('click',()=>moveGanttTask(Number(button.dataset.index),-1)));
-    container.querySelectorAll('.list-down').forEach(button=>button.addEventListener('click',()=>moveGanttTask(Number(button.dataset.index),1)));
-    container.querySelectorAll('.list-progress').forEach(slider=>slider.addEventListener('change',()=>{const task=projectTimelineItems[Number(slider.dataset.index)];saveGanttChange(task,task.start,task.end,Number(slider.value)).then(()=>renderGanttTaskList()).catch(error=>alert(error.message));}));
-}
+@include('partials.schedule-task-table', ['scheduleCostsVisible'=>true,'scheduleTaskPrefix'=>'project'])
 function selectedGanttTaskIds() {
     return Array.from(document.querySelectorAll('#gantt-task-list .gantt-task-check:checked')).map(checkbox=>Number(checkbox.value));
 }
@@ -1125,26 +1075,30 @@ async function deleteSelectedGanttTasks() {
 }
 async function persistGanttOrder() {
     const response=await fetch(@json(route('projects.tasks.reorder',$project)),{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRF-TOKEN':projectCsrfToken},body:JSON.stringify({order:projectTimelineItems.map(item=>item.db_id)})});
-    if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.message||'Nie udało się zapisać kolejności.');}
+    const result=await response.json();
+    if(!response.ok){throw new Error(result.message||'Nie udało się zapisać kolejności.');}
+    ganttHistory.remember(result.gantt_undo_token);
 }
 let ganttOrderSaving = false;
 async function moveGanttTask(index,direction) {
     const target=index+direction;
     if(ganttOrderSaving || index<0 || target<0 || target>=projectTimelineItems.length || direction===0)return;
-    ganttOrderSaving = true;
-    const [item] = projectTimelineItems.splice(index,1);
-    projectTimelineItems.splice(target,0,item);
-    try {
-        await persistGanttOrder();
-        renderProjectGantt();
-    } catch(error) {
-        projectTimelineItems.splice(target,1);
-        projectTimelineItems.splice(index,0,item);
-        alert(error.message);
-        renderProjectGantt();
-    } finally {
-        ganttOrderSaving = false;
-    }
+    return ganttHistory.run(async () => {
+        ganttOrderSaving = true;
+        const [item] = projectTimelineItems.splice(index,1);
+        projectTimelineItems.splice(target,0,item);
+        try {
+            await persistGanttOrder();
+            renderProjectGantt();
+        } catch(error) {
+            projectTimelineItems.splice(target,1);
+            projectTimelineItems.splice(index,0,item);
+            alert(error.message);
+            renderProjectGantt();
+        } finally {
+            ganttOrderSaving = false;
+        }
+    });
 }
 if(projectCanEdit) {
     import(@json(asset('js/project-gantt-reorder.js').'?v='.filemtime(public_path('js/project-gantt-reorder.js')))).then(({bindProjectGanttReorder}) => {
@@ -1206,6 +1160,7 @@ document.getElementById('gantt-task-form')?.addEventListener('submit', async eve
         status: progress >= 100 ? 'done' : (progress > 0 ? 'in_progress' : 'todo'),
         priority: document.getElementById('gantt-task-priority').value,
         assigned_to: document.getElementById('gantt-task-assignee').value || null,
+        google_calendar_sync: !!document.querySelector('#gantt-task-form [name="google_calendar_sync"]:checked:not(:disabled)'),
         schedule_cost: document.getElementById('gantt-task-cost').value || null,
         participant_ids: Array.from(document.querySelectorAll('#gantt-participants input[type=checkbox]:checked'), input => Number(input.value)),
         depends_on_task_id: dependency ? Number(dependency.replace('task-', '')) : null,

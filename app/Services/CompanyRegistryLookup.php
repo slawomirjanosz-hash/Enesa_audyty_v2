@@ -25,12 +25,12 @@ class CompanyRegistryLookup
         $result = ['checked_at' => now()->toIso8601String(), 'nip' => $nip,
             'vat' => ['state' => 'unavailable'], 'krs' => ['state' => 'unavailable']];
         if (preg_match('/^\d{10}$/', (string) $nip)) {
-            $vat = $this->fetch('https://wl-api.mf.gov.pl/api/search/nip/'.$nip, ['date' => now()->format('Y-m-d')]);
+            $vat = $this->fetch(rtrim((string) config('services.mf.vat_api_base_url'), '/').'/search/nip/'.$nip, ['date' => now()->format('Y-m-d')]);
             $subject = data_get($vat, 'result.subject');
             if (is_array($subject) && Company::normalizeNip($subject['nip'] ?? null) === $nip) {
                 $result['vat'] = ['state' => 'checked', 'name' => $subject['name'] ?? '',
                     'status' => $subject['statusVat'] ?? 'Brak danych', 'krs' => $subject['krs'] ?? null,
-                    'request_id' => data_get($vat, 'result.requestId'), 'source' => 'https://www.podatki.gov.pl/wykaz-podatnikow-vat-wyszukiwarka/'];
+                    'request_id' => data_get($vat, 'result.requestId'), 'source' => (string) config('services.mf.vat_api_base_url')];
                 $krs = $krs ?: ($subject['krs'] ?? null);
             }
         }

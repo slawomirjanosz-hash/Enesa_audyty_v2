@@ -9,6 +9,9 @@ stop() {
 trap stop TERM INT
 echo 'Task reminder worker started (Europe/Warsaw, 08:00–08:59).'
 while true; do
+    php artisan hr:rollover-leave --scheduled &
+    child=$!
+    wait "$child" || echo 'HR leave rollover failed.' >&2
     php artisan hr:sync-attendance --scheduled &
     child=$!
     wait "$child" || echo 'HR attendance synchronization failed.' >&2

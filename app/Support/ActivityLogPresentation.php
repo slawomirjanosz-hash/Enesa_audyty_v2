@@ -136,7 +136,7 @@ class ActivityLogPresentation
             return ['low' => 'Niski', 'medium' => 'Średni', 'high' => 'Wysoki', 'urgent' => 'Pilny'][$value] ?? (string) $value;
         }
         if ($field === 'status') {
-            return ['todo' => 'Do zrobienia', 'in_progress' => 'W trakcie', 'done' => 'Zrobione', 'active' => 'Aktywny', 'cancelled' => 'Anulowane', 'completed' => 'Zakończone', 'draft' => 'W przygotowaniu'][$value] ?? (string) $value;
+            return ['todo' => 'To Do', 'in_progress' => 'W trakcie', 'done' => 'Zrobione', 'active' => 'Aktywny', 'cancelled' => 'Anulowane', 'completed' => 'Zakończone', 'draft' => 'W przygotowaniu'][$value] ?? (string) $value;
         }
 
         return (string) $value;

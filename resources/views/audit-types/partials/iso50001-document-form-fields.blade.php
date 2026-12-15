@@ -4,4 +4,4 @@
     <input name="version_number" value="1.0" maxlength="40" required aria-label="Numer wersji" placeholder="Wersja">
 </div>
 <textarea name="description" rows="2" maxlength="2000" placeholder="Krótki opis dokumentu lub zmian w tej wersji (opcjonalnie)"></textarea>
-<input class="iso-doc-file" type="file" name="files[]" multiple required accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.csv,.txt,.jpg,.jpeg,.png,.zip">
+<input class="iso-doc-file" type="file" name="files[]" multiple required>

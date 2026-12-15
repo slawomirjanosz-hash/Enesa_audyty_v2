@@ -621,6 +621,10 @@
 @endpush
 
 @section('content')
+@if(session('new_client_credentials'))
+<div class="alert alert-success"><strong>Dane nowego konta — zapisz je teraz:</strong><br>
+Login: {{ session('new_client_credentials.login') }}<br>Hasło: <code style="white-space:pre-wrap">{{ session('new_client_credentials.password') }}</code></div>
+@endif
 @php
     $crmStageLabels = ['new_lead' => 'Nowy lead', 'contact' => 'Kontakt', 'offer' => 'Oferta', 'negotiation' => 'Negocjacje', 'realization' => 'Realizacja', 'won' => 'Wygrana', 'lost' => 'Przegrana', 'rejected' => 'Odrzucona'];
     $offerStatusLabels = ['w_toku' => 'W toku', 'wygrana' => 'Wygrana', 'przegrana' => 'Przegrana', 'zarchiwizowana' => 'Archiwalna'];
@@ -647,7 +651,7 @@
             'title' => $task->title,
             'assigned' => $task->assignedUser?->name,
             'due_date' => $task->due_date?->format('d.m.Y'),
-            'status' => ['todo' => 'Do zrobienia', 'in_progress' => 'W trakcie', 'done' => 'Zrobione'][$task->status] ?? $task->status,
+            'status' => ['todo' => 'To Do', 'in_progress' => 'W trakcie', 'done' => 'Zrobione'][$task->status] ?? $task->status,
         ])->values(),
         'related_user_ids' => $opportunity->relatedUsers->pluck('id')->values(),
         'related_user_names' => $opportunity->relatedUsers->pluck('name')->values(),
@@ -1347,7 +1351,7 @@
                 <div style="font-size:12px;color:#999;padding:12px 0;">Brak zadań CRM powiązanych z tym klientem.</div>
             @else
                 @php
-                    $crmTaskStatuses = ['todo' => ['Do zrobienia', 'background:#F3F4F6;color:#4B5563;'], 'in_progress' => ['W trakcie', 'background:#DBEAFE;color:#1D4ED8;'], 'done' => ['Wykonane', 'background:#D1FAE5;color:#065F46;']];
+                    $crmTaskStatuses = ['todo' => ['To Do', 'background:#F3F4F6;color:#4B5563;'], 'in_progress' => ['W trakcie', 'background:#DBEAFE;color:#1D4ED8;'], 'done' => ['Wykonane', 'background:#D1FAE5;color:#065F46;']];
                     $crmTaskPriorities = ['low' => 'Niski', 'medium' => 'Średni', 'high' => 'Wysoki'];
                 @endphp
                 <table class="data-table">
@@ -1355,15 +1359,16 @@
                     <tbody>
                         @foreach($crmTasks as $task)
                             @php
-                                $taskOverdue = $task->due_date && $task->due_date->isPast() && $task->status !== 'done';
+                                $taskOverdue = $task->due_date && $task->due_date->isBefore(today()) && $task->status !== 'done';
                             @endphp
                             <tr>
-                                <td>
+                                <td data-sort-value="{{ $task->title }}">
                                     @if($canManageCrm)
                                         <button type="button" onclick="openCompanyTaskEditModal({{ $task->id }}, @js($task->title), @js($task->description), {{ $task->crm_opportunity_id ?? 'null' }}, {{ $task->assigned_to ?? 'null' }}, @js($task->due_date?->format('Y-m-d')), @js($task->priority), @js($task->status))" style="padding:0;border:0;background:none;font:inherit;font-weight:700;color:#1e1e1e;cursor:pointer;text-align:left;">{{ $task->title }}</button>
                                     @else
                                         <div style="font-weight:700;color:#1e1e1e;">{{ $task->title }}</div>
                                     @endif
+                                    @include('partials.google-calendar-task', ['googleTask' => $task])
                                     @if($task->description)<div style="font-size:11px;color:#888;margin-top:2px;">{{ \Illuminate\Support\Str::limit($task->description, 100) }}</div>@endif
                                 </td>
                                 <td style="font-size:12px;color:#555;">{{ $task->crmOpportunity?->title ?? '—' }}</td>
@@ -1373,7 +1378,7 @@
                                     @if($taskOverdue)<span title="Po terminie"> ⚠</span>@endif
                                 </td>
                                 <td style="font-size:12px;">{{ $crmTaskPriorities[$task->priority] ?? $task->priority }}</td>
-                                <td><span style="display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700;{{ $crmTaskStatuses[$task->status][1] ?? 'background:#F3F4F6;color:#4B5563;' }}">{{ $crmTaskStatuses[$task->status][0] ?? $task->status }}</span></td>
+                                <td><span style="display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:700;{{ $taskOverdue ? 'background:#FEE2E2;color:#B91C1C;' : ($crmTaskStatuses[$task->status][1] ?? 'background:#F3F4F6;color:#4B5563;') }}">{{ $crmTaskStatuses[$task->status][0] ?? $task->status }}</span></td>
                                 <td>
                                     @if($task->offer)
                                         <a href="{{ route('offers.show', $task->offer) }}" style="font-size:11px;font-weight:700;color:#92400E;text-decoration:none;">{{ $task->offer->fullNumber() }}</a>
@@ -1760,30 +1765,26 @@
     </div>
 
     <div id="tab-documents" class="tab-panel">
-        @include('documents.external-links', ['owner' => $company, 'canManageLinks' => auth()->user()->can('update', $company)])
+        <x-document-tree :scope="'company-'.$company->id">
+        @include('documents.external-links', ['owner' => $company, 'canManageLinks' => auth()->user()->can('update', $company), 'compactHelp' => true])
         @if(app(\App\Services\CompanyReliabilityAccess::class)->allows(auth()->user(), 'view', $company))
             @include('companies.reliability.list', ['reports'=>$company->reliabilityReports()->with('author')->latest('id')->get()])
         @endif
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-            <div style="font-family:'Manrope',sans-serif;font-size:13px;color:#7a8a80;">
-                Dokumenty firmy — oferty PDF, audyty i pliki wgrane ręcznie.
+        @include('companies.contracts.folder')
+        @php($contractDocuments = $documents->filter(fn($document) => $document->isCompanyContract()))
+        @php($rootDocuments = $documents->filter(fn($document) => ! $document->isCompanyContract() && ! $document->project_id && ! $document->audit_id && ! $document->offer_id))
+        <x-document-folder title="Folder główny" :count="$rootDocuments->count()" :size="\App\Models\Document::formatBytes((int)$rootDocuments->sum('size'))" :folder-key="'company-'.$company->id.'-root'">
+            @if(app(\App\Services\AuditorAccessService::class)->hasFullAccess(auth()->user()))
+            <div class="document-folder-tools">
+                <button type="button" class="document-tree-button document-upload-button" onclick="document.getElementById('modal-upload-doc').style.display='flex'" title="Wgraj plik do folderu głównego" aria-label="Wgraj plik do folderu głównego"><i class="ti ti-upload" aria-hidden="true"></i></button>
             </div>
-            <button type="button" onclick="document.getElementById('modal-upload-doc').style.display='flex'"
-                    style="display:inline-flex;align-items:center;gap:6px;background:var(--green);color:#F5F0E8;border:none;border-radius:8px;padding:9px 16px;font-family:'Manrope',sans-serif;font-size:13px;font-weight:700;cursor:pointer;">
-                <i class="ti ti-upload"></i> Wgraj plik
-            </button>
-        </div>
-
-        @if($documents->isEmpty())
-            <div class="empty-tab">
-                <i class="ti ti-paperclip"></i>
-                <p>Brak dokumentów dla tej firmy.</p>
-            </div>
-        @else
-            <x-document-tree :scope="'company-'.$company->id">
-                @include('documents.grouped-tree',['treeDocuments'=>$documents,'treeKey'=>'company-'.$company->id])
-            </x-document-tree>
-        @endif
+            @endif
+            @if($rootDocuments->isEmpty())<div class="document-folder-empty">Folder główny jest pusty.</div>@else
+                @include('documents.file-table', ['documents' => $rootDocuments])
+            @endif
+        </x-document-folder>
+        @include('documents.grouped-tree',['treeDocuments'=>$documents->diff($rootDocuments)->diff($contractDocuments),'treeKey'=>'company-'.$company->id])
+        </x-document-tree>
     </div>
 
     </div>
@@ -1801,7 +1802,7 @@
             <div style="margin-bottom:16px;">
                 <input type="file" name="file" required
                        style="width:100%;font-family:'Manrope',sans-serif;font-size:13px;">
-                <div style="font-size:11px;color:#999;margin-top:6px;">Maks. 20 MB. PDF, Word, Excel, obrazy, ZIP.</div>
+                <div style="font-size:11px;color:#999;margin-top:6px;">Maks. 20 MB. Dokumenty i pliki projektowe, w tym DWG, DXF, IFC oraz Navisworks.</div>
             </div>
             <button type="submit" style="width:100%;background:var(--green);color:#F5F0E8;border:none;border-radius:8px;padding:11px;font-family:'Manrope',sans-serif;font-size:14px;font-weight:700;cursor:pointer;">
                 Wgraj
@@ -1967,7 +1968,7 @@
                 <div class="modal-field">
                     <label for="company-task-status">Status</label>
                     <select id="company-task-status" name="status">
-                        <option value="todo" {{ old('status', 'todo') === 'todo' ? 'selected' : '' }}>Do zrobienia</option>
+                        <option value="todo" {{ old('status', 'todo') === 'todo' ? 'selected' : '' }}>To Do</option>
                         <option value="in_progress" {{ old('status') === 'in_progress' ? 'selected' : '' }}>W trakcie</option>
                         <option value="done" {{ old('status') === 'done' ? 'selected' : '' }}>Wykonane</option>
                     </select>
@@ -1977,6 +1978,7 @@
                 <label for="company-task-description">Opis</label>
                 @include('partials.task-participant-picker')
                 <textarea id="company-task-description" name="description" rows="3" placeholder="Dodatkowe informacje o zadaniu">{{ old('description') }}</textarea>
+                @include('partials.google-calendar-assignment')
             </div>
             <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px;">
                 <button type="button" class="btn-action btn-secondary-action" style="border:1px solid #D0CCC0;cursor:pointer;" onclick="closeCompanyTaskModal()">Anuluj</button>
@@ -2056,8 +2058,9 @@
         </div>
 
         {{-- FORMULARZ DODAWANIA --}}
-        <form id="userCreateForm" method="POST" action="{{ route('companies.users.store', $company) }}" style="display:none;" onsubmit="return !this.elements.send_email.checked || confirm('Wysłać klientowi dane dostępowe mailem?');">
+        <form id="userCreateForm" method="POST" action="{{ route('companies.users.store', $company) }}" style="display:none;">
             @csrf
+            <input type="hidden" id="create-user-send-email" name="send_email" value="0">
 
             <div class="modal-grid">
                 <div class="modal-field">
@@ -2097,13 +2100,12 @@
 
             <div class="modal-field">
                 <label for="user-password">Hasło</label>
-                <input id="user-password" type="password" name="password" required>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                    <input id="user-password" type="password" name="password" minlength="8" autocomplete="new-password" style="flex:1;min-width:140px" placeholder="Pozostaw puste, aby wygenerować">
+                    <button type="button" class="btn-action btn-secondary-action" data-generate-password="user-password">Generuj hasło</button>
+                </div>
+                <small style="font-size:12px;color:#777">Możesz wpisać własne hasło lub wygenerować je automatycznie.</small>
             </div>
-
-            <label style="display:flex;align-items:center;gap:8px;margin:12px 0;font-size:13px;cursor:pointer;">
-                <input type="checkbox" name="send_email" value="1">
-                Wyślij klientowi mail z danymi dostępowymi
-            </label>
 
             <button type="submit" class="modal-submit">Utwórz użytkownika</button>
         </form>
@@ -2164,6 +2166,7 @@
 </div>
 
 {{-- MODAL: Edycja danych firmy --}}
+@include('partials.user-create-mail-dialog', ['primaryButtonClass' => 'btn-action btn-primary-action', 'secondaryButtonClass' => 'btn-action btn-secondary-action'])
 <div id="modal-edit-firm" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);align-items:center;justify-content:center;">
     <div style="background:#fff;border-radius:14px;width:100%;max-width:540px;box-shadow:0 8px 40px rgba(0,0,0,.18);overflow:hidden;">
         <div style="background:var(--green);padding:18px 24px;display:flex;align-items:center;justify-content:space-between;">
@@ -2328,6 +2331,8 @@ document.addEventListener('DOMContentLoaded', () => openEditModal());
 
 @include('partials.lead-notes-autogrow')
 @push('scripts')
+<script src="{{ asset('js/user-password.js') }}?v={{ filemtime(public_path('js/user-password.js')) }}" defer></script>
+<script src="{{ asset('js/user-create-mail.js') }}?v={{ filemtime(public_path('js/user-create-mail.js')) }}" defer></script>
 <script src="{{ asset('js/crm-opportunity-history.js') }}?v={{filemtime(public_path('js/crm-opportunity-history.js'))}}"></script>
 <script>document.addEventListener('DOMContentLoaded',()=>{if(new URLSearchParams(location.search).get('tab')==='audits'){document.getElementById('tab-btn-audits')?.click()}});</script>
 @if($errors->any())
@@ -2565,6 +2570,7 @@ document.addEventListener("DOMContentLoaded", function(){ openUserModal(); });
         document.getElementById('userCreateForm').style.display = 'block';
         document.getElementById('userEditForm').style.display = 'none';
         document.getElementById('userCreateForm').reset();
+        document.getElementById('user-password').type = 'password';
     }
 
     function closeUserModalOutside(event) {

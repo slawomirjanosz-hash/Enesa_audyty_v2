@@ -525,6 +525,7 @@ class OfferController extends Controller
             'show_unit_prices' => ['nullable'],
             'show_total' => ['sometimes', 'boolean'],
             'use_signature' => ['sometimes', 'boolean'],
+            'show_job_title' => ['sometimes', 'boolean'],
             'price_sections' => ['nullable', 'string'],
             'text_sections' => ['nullable', 'string'],
             'delegations' => ['nullable', 'string'],
@@ -581,6 +582,7 @@ class OfferController extends Controller
         $issuedOn = Carbon::parse($data['created_at'] ?? $this->safeEditorDate($offer, 'created_at') ?? now())->startOfDay();
         $attributes = [
             'signature_user_id' => $signatureUserId,
+            'show_job_title' => $request->boolean('show_job_title', $offer->show_job_title ?? true),
             'company_id' => $offer->is_template ? null : $data['company_id'],
             'offer_number' => $data['offer_number'],
             'offer_slug' => $data['offer_slug'] ?? null,
@@ -1154,13 +1156,25 @@ class OfferController extends Controller
         }
 
         // ── STOPKA ───────────────────────────────────────────────────────────
-        if ($signature = $this->offerContent->signatureFor($offer)) {
+        $signature = $this->offerContent->signatureFor($offer);
+        $jobTitle = $this->offerContent->jobTitleFor($offer);
+        if ($signature) {
+            $section->addText($signature['name'], ['size' => 9], ['alignment' => Jc::RIGHT]);
+        } elseif ($jobTitle) {
+            $section->addText($offer->signatureUser?->name ?? $offer->assignedUser?->name ?? 'Przedstawiciel firmy', ['size' => 9], ['alignment' => Jc::RIGHT]);
+        }
+        if ($jobTitle) {
+            $section->addText($jobTitle, ['size' => 9], ['alignment' => Jc::RIGHT]);
+        }
+        if ($signature) {
             $section->addImage($signature['bytes'], [
                 'width' => max(1, (int) round($signature['width'] * 0.75)),
                 'height' => max(1, (int) round($signature['height'] * 0.75)),
                 'alignment' => Jc::RIGHT,
             ]);
-            $section->addText($signature['name'], ['size' => 9], ['alignment' => Jc::RIGHT]);
+        }
+        if ($signature || $jobTitle) {
+            $section->addText('Podpis i pieczęć', ['size' => 9, 'color' => '888888'], ['alignment' => Jc::RIGHT]);
         }
 
         $footer = $section->addFooter();

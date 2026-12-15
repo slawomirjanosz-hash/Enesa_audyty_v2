@@ -14,6 +14,6 @@ test('deployment starts concurrent workers without reload and warms runtime cach
         ->toContain('php artisan config:cache', 'php artisan route:cache', 'php artisan view:cache')
         ->toContain('PHP_INI_SCAN_DIR="${PHP_INI_SCAN_DIR:-}:/app/deploy/php"')
         ->toContain('--port="${PORT:-8000}"')
-        ->toContain('bash deploy/task-reminder-worker.sh', 'wait -n', 'trap stop TERM INT EXIT');
+        ->toContain('bash deploy/task-reminder-worker.sh', 'bash deploy/google-calendar-worker.sh', 'wait -n', 'trap stop TERM INT EXIT');
     expect(strpos($script, 'php artisan migrate --force'))->toBeLessThan(strpos($script, 'bash deploy/task-reminder-worker.sh'));
 });

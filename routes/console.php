@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('tasks:send-overdue-reminders')->weekdays()->at('08:00')->timezone('Europe/Warsaw')->withoutOverlapping();
 Schedule::command('projects:sync-schedule-delays')->everyMinute()->withoutOverlapping();
+Schedule::command('calendar:sync-google')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('hr:send-leave-reminders')->dailyAt('08:00')->timezone('Europe/Warsaw')->withoutOverlapping();
 Schedule::command('hr:send-vehicle-reminders')->dailyAt('08:00')->timezone('Europe/Warsaw')->withoutOverlapping();
 
@@ -46,3 +47,5 @@ Artisan::command('accounts:unlock {email} {--force}', function () {
     ActivityLog::create(['action' => 'updated', 'auditable_type' => User::class, 'auditable_id' => $user->id, 'subject_label' => 'Odblokowanie konta z konsoli', 'route_name' => 'console.accounts.unlock', 'changes' => ['blokada' => ['old' => 'Zablokowane', 'new' => 'Odblokowane przez operatora hostingu']]]);
     $this->info('Konto odblokowane.');
 });
+
+Schedule::command('hr:rollover-leave')->dailyAt('00:05')->timezone('Europe/Warsaw')->withoutOverlapping();

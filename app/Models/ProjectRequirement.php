@@ -10,7 +10,7 @@ class ProjectRequirement extends Model
 {
     protected $fillable = [
         'project_id', 'type', 'name', 'group_name', 'technology', 'description', 'quantity', 'unit',
-        'estimated_cost', 'supplier', 'supplier_company_id', 'status', 'needed_by', 'responsible_id', 'created_by',
+        'estimated_cost', 'supplier', 'supplier_company_id', 'status', 'needed_by', 'responsible_id', 'created_by', 'warehouse_item_id',
     ];
 
     protected $casts = ['quantity' => 'decimal:2', 'estimated_cost' => 'decimal:2', 'needed_by' => 'date'];
@@ -30,6 +30,11 @@ class ProjectRequirement extends Model
 
             $requirement->financialEntry()->where('source', 'requirement')->delete();
         });
+    }
+
+    public function warehouseItem(): BelongsTo
+    {
+        return $this->belongsTo(WarehouseItem::class);
     }
 
     public function project(): BelongsTo

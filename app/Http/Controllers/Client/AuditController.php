@@ -9,6 +9,7 @@ use App\Models\Document;
 use App\Models\IsoPresentation;
 use App\Models\IsoSectionDocument;
 use App\Models\IsoTrainingVideo;
+use App\Services\ProjectScheduleDelayService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -37,10 +38,12 @@ class AuditController extends Controller
         $audit->load(['company', 'manager', 'members', 'tasks.assignedUser', 'documents.uploader', 'surveys.auditType', 'energyPassports.template', 'isoSectionDocuments' => fn ($query) => $query->metadata()->with('uploader'), 'isoImplementationResponses']);
         $audit->load(['documentFolders.documents.uploader', 'documentLinks']);
         $isIso50001 = $audit->surveys->contains(fn ($survey) => $survey->auditType?->slug === 'iso50001');
+        app(ProjectScheduleDelayService::class)->syncAudit($audit->id);
+        $audit->load(['tasks.assignedUser', 'tasks.participants']);
         $timelineItems = $audit->tasks->map(fn ($task) => [
             'kind' => $task->is_milestone ? 'milestone' : 'task', 'id' => 'task-'.$task->id, 'db_id' => $task->id,
             'name' => $task->title, 'start' => $task->start_date?->format('Y-m-d'), 'end' => $task->due_date?->format('Y-m-d'),
-            'progress' => $task->progress, 'status' => $task->status, 'priority' => $task->priority, 'description' => $task->description,
+            ...$task->scheduleDelayPayload(), 'participant_names' => $task->participants->pluck('name')->all(), 'progress' => $task->progress, 'status' => $task->status, 'priority' => $task->priority, 'description' => $task->description,
             'assigned_to' => $task->assigned_to, 'assignee' => $task->assignedUser?->name, 'is_milestone' => $task->is_milestone,
             'dependencies' => $task->depends_on_task_id ? 'task-'.$task->depends_on_task_id : '', 'position' => $task->project_position,
         ])->values();

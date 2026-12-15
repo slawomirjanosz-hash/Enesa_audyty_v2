@@ -1,0 +1,1 @@
+<td class="task-selection"><input type="checkbox" data-task-select value="{{ $task->id }}" data-revision="{{ $task->board_revision ?? 1 }}" aria-label="Zaznacz zadanie: {{ $task->title }}" @disabled(!auth()->user()->can('delete', $task) && !\App\Http\Controllers\TaskDeletionController::administrator(auth()->user()))></td>

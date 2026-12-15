@@ -2,6 +2,8 @@
     $brandName = $appBrand?->name ?: 'ENESA';
     $brandColor = $appBrand?->primaryColor() ?: '#1A4D3A';
     $brandLogo = $appBrand?->logoUrl() ?: asset('Logo2.png');
+    $brandCompany = \App\Models\Company::owner()->active()->first();
+    $brandCompanyAccessible = $brandCompany && auth()->user()?->can('view', $brandCompany);
 @endphp
 <!DOCTYPE html>
 <html lang="pl">
@@ -9,6 +11,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    @include('partials.quarter-hour-picker')
     <title>@yield('title', $brandName)   Panel</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -437,7 +440,7 @@
 {{-- =============== SIDEBAR =============== --}}
 <aside id="sidebar">
     <div class="sidebar-logo">
-        <a href="{{ route('home') }}" style="display:flex;align-items:center;gap:12px;text-decoration:none;">
+        <a href="{{ $brandCompanyAccessible ? route('companies.show', $brandCompany) : route('home') }}" @if($brandCompanyAccessible) title="Moja firma" aria-label="Moja firma: {{ $brandName }}" @endif style="display:flex;align-items:center;gap:12px;text-decoration:none;">
             <img src="{{ $brandLogo }}" alt="{{ $brandName }} logo">
             <span class="sidebar-logo-text">{{ $brandName }}</span>
         </a>
@@ -455,6 +458,10 @@
         $canAccessModule = fn (string $permission): bool => $layoutAvailablePermissionNames->contains($permission)
             && ($layoutHasFullAccess || $layoutPermissionNames->contains($permission));
     @endphp
+    @if($layoutUser->hasAnyRole(['client_admin', 'client_user']))
+        @include('layouts.partials.client-navigation')
+        <nav class="sidebar-nav"><ul><li class="nav-item"><a href="{{ route('profile.edit') }}" class="nav-link {{ request()->routeIs('profile.*') ? 'active' : '' }}"><i class="ti ti-user-circle"></i> Mój profil</a></li></ul></nav>
+    @else
     <nav class="sidebar-nav">
         <ul>
             @if($appModuleEnabled('projects') || $appModuleEnabled('audits') || ($appModuleEnabled('hr') && $canAccessModule('hr.leaves.view')))
@@ -645,6 +652,7 @@
         </ul>
     </nav>
 
+    @endif
     <div class="sidebar-footer">
         @auth
             <div class="avatar">

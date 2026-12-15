@@ -19,7 +19,7 @@ test('staff can fetch editable company data including postcode by nip', function
     $admin->assignRole('admin');
 
     Http::fake([
-        'wl-api.mf.gov.pl/*' => Http::response([
+        'wykazpodatnikowvat.mf.gov.pl/api/*' => Http::response([
             'result' => [
                 'subject' => [
                     'name' => 'PRZYKŁADOWA SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ',
@@ -39,7 +39,7 @@ test('staff can fetch editable company data including postcode by nip', function
             'source' => 'mf',
         ]);
 
-    Http::assertSent(fn ($request) => str_contains($request->url(), '/api/search/nip/1234567890'));
+    Http::assertSent(fn ($request) => str_starts_with($request->url(), 'https://wykazpodatnikowvat.mf.gov.pl/api/search/nip/1234567890?'));
 });
 
 test('company form keeps an untrimmed NIP and normalizes it when saved', function () {
@@ -84,7 +84,7 @@ test('company form keeps an untrimmed NIP and normalizes it when saved', functio
 test('MF addresses preserve locality and postcode without placeholder building numbers', function ($residence, $working, $address, $postcode, $city) {
     Role::findOrCreate('admin');
     $admin = User::factory()->create()->assignRole('admin');
-    Http::fake(['wl-api.mf.gov.pl/*' => Http::response(['result' => ['subject' => [
+    Http::fake(['wykazpodatnikowvat.mf.gov.pl/api/*' => Http::response(['result' => ['subject' => [
         'nip' => '6640000816', 'name' => 'Firma', 'residenceAddress' => $residence, 'workingAddress' => $working,
     ]]])]);
     $this->actingAs($admin)->postJson(route('companies.fetchGus'), ['nip' => '6640000816'])
@@ -123,7 +123,7 @@ test('GUS failure falls back to explicitly labelled MF data without exposing cre
     config(['services.gus.key' => 'fake-secret-test']);
     Http::fake([
         'wyszukiwarkaregon.stat.gov.pl/*' => Http::response('Bad response containing fake-secret-test', 503),
-        'wl-api.mf.gov.pl/*' => Http::response(['result' => ['subject' => ['name' => 'Firma', 'nip' => '6640000816', 'workingAddress' => 'ul. Testowa 1, 27-200 Zębiec']]]),
+        'wykazpodatnikowvat.mf.gov.pl/api/*' => Http::response(['result' => ['subject' => ['name' => 'Firma', 'nip' => '6640000816', 'workingAddress' => 'ul. Testowa 1, 27-200 Zębiec']]]),
     ]);
     Role::findOrCreate('admin');
     $admin = User::factory()->create()->assignRole('admin');
@@ -148,7 +148,7 @@ test('GUS rejects ambiguous companies and XML entities instead of filling incorr
 test('lookup rejects a different returned NIP and remains protected from client access', function () {
     Role::findOrCreate('admin');
     $admin = User::factory()->create()->assignRole('admin');
-    Http::fake(['wl-api.mf.gov.pl/*' => Http::response(['result' => ['subject' => ['name' => 'Wrong company', 'nip' => '1234567890']]])]);
+    Http::fake(['wykazpodatnikowvat.mf.gov.pl/api/*' => Http::response(['result' => ['subject' => ['name' => 'Wrong company', 'nip' => '1234567890']]])]);
     $this->actingAs($admin)->postJson(route('companies.fetchGus'), ['nip' => '6640000816'])->assertStatus(503)->assertDontSee('Wrong company');
     Role::findOrCreate('client');
     $client = User::factory()->create()->assignRole('client');
