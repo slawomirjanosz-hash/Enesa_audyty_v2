@@ -420,7 +420,6 @@
         <div class="topbar-section">@yield('page-title')</div>
     </div>
 
-    @include('partials.pwa-install-entry')
     <div class="topbar-right">
         <div class="topbar-datetime" id="topbar-clock"></div>
     </div>
@@ -490,6 +489,5 @@
 @include('partials.field-validation')
 @include('partials.form-drafts')
 @include('partials.pdf-preview')
-@include('partials.pwa-install-banner')
 </body>
 </html>

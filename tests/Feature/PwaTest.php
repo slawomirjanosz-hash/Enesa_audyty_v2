@@ -69,7 +69,9 @@ test('login and staff shell expose installation using the same company metadata'
     $admin = User::factory()->create();
     $admin->assignRole('admin');
     $dashboard = $this->actingAs($admin)->get(route('dashboard'))->assertOk()
-        ->assertSee('/app.webmanifest', false)->assertSee('/css/mobile-app.css', false)->assertSee('Zainstaluj aplikację')->assertSee('data-pwa-banner', false);
+        ->assertSee('/app.webmanifest', false)->assertSee('/css/mobile-app.css', false)->assertSee('Zainstaluj aplikację')->assertDontSee('data-pwa-banner', false);
     @$dom->loadHTML('<?xml encoding="UTF-8">'.$dashboard->getContent());
-    expect((new DOMXPath($dom))->query('//*[@id="topbar"]//a[@data-pwa-entry and @href="/install" and not(@hidden)]')->length)->toBe(1);
+    $xpath = new DOMXPath($dom);
+    expect($xpath->query('//*[@id="topbar"]//a[@data-pwa-entry]')->length)->toBe(0)
+        ->and($xpath->query('//*[@id="sidebar"]//a[@data-pwa-menu]')->length)->toBe(1);
 });
