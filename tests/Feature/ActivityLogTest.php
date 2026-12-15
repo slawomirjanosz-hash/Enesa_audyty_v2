@@ -85,12 +85,18 @@ test('login history uses compact polish pagination', function () {
         ]);
     }
 
-    $this->actingAs($admin)->get(route('activity-log.index', ['tab' => 'logins']))
+    $response = $this->actingAs($admin)->get(route('activity-log.index', ['tab' => 'logins']))
         ->assertOk()
         ->assertSee('Wyświetlanie 1–50 z 53 wyników')
         ->assertSee('Następna →')
-        ->assertDontSee('pagination.previous')
-        ->assertDontSee('<svg', false);
+        ->assertDontSee('pagination.previous');
+
+    $dom = new DOMDocument;
+    @$dom->loadHTML('<?xml encoding="UTF-8">'.$response->getContent());
+    $xpath = new DOMXPath($dom);
+    // The compact pager has text arrows; unrelated navigation icons may use SVG.
+    expect($xpath->query('//nav[@aria-label="Paginacja"]')->length)->toBe(1)
+        ->and($xpath->query('//nav[@aria-label="Paginacja"]//svg')->length)->toBe(0);
 });
 
 test('activity log is available only to administrators and explicitly selected roles', function () {
