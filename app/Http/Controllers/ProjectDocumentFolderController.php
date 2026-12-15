@@ -56,7 +56,7 @@ class ProjectDocumentFolderController extends Controller
         $this->authorize('update', $project);
         abort_unless($folder->project_id === $project->id, 404);
         $data = $request->validate([
-            'access_level' => ['required', Rule::in(['view', 'upload'])],
+            'access_level' => ['required', Rule::in(array_keys(ProjectDocumentShare::ACCESS_LEVELS))],
             'expires_at' => ['nullable', 'date', 'after:now'],
         ]);
         $folder->shares()->create($data + ['active' => true, 'created_by' => $request->user()->id]);
@@ -71,6 +71,16 @@ class ProjectDocumentFolderController extends Controller
         $share->update(['active' => false]);
 
         return $this->back($project, 'Link został wyłączony.');
+    }
+
+    public function updateAccess(Request $request, Project $project, ProjectDocumentFolder $folder, ProjectDocumentShare $share): RedirectResponse
+    {
+        $this->authorize('update', $project);
+        abort_unless($folder->project_id === $project->id && $share->project_document_folder_id === $folder->id, 404);
+        $data = $request->validate(['access_level' => ['required', Rule::in(array_keys(ProjectDocumentShare::ACCESS_LEVELS))]]);
+        $share->update($data);
+
+        return $this->back($project, 'Uprawnienia linku zostały zapisane. Adres linku pozostaje ten sam.');
     }
 
     private function back(Project $project, string $message, string $key = 'success'): RedirectResponse

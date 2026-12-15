@@ -604,6 +604,7 @@ Route::prefix('projects')->name('projects.')->middleware(['auth', 'staff.role', 
     Route::post('/{project}/document-folders', [ProjectDocumentFolderController::class, 'store'])->middleware('app.permission:projects.documents.manage')->name('document-folders.store');
     Route::delete('/{project}/document-folders/{folder}', [ProjectDocumentFolderController::class, 'destroy'])->middleware('app.permission:projects.documents.manage')->name('document-folders.destroy');
     Route::post('/{project}/document-folders/{folder}/shares', [ProjectDocumentFolderController::class, 'share'])->middleware('app.permission:projects.documents.manage')->name('document-folders.shares.store');
+    Route::patch('/{project}/document-folders/{folder}/shares/{share}', [ProjectDocumentFolderController::class, 'updateAccess'])->middleware('app.permission:projects.documents.manage')->name('document-folders.shares.update');
     Route::patch('/{project}/document-folders/{folder}/shares/{share}/revoke', [ProjectDocumentFolderController::class, 'revoke'])->middleware('app.permission:projects.documents.manage')->name('document-folders.shares.revoke');
 });
 

@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProjectDocumentShare extends Model
 {
+    public const ACCESS_LEVELS = ['view' => 'Tylko odczyt', 'upload' => 'Odczyt i edycja'];
+
     protected $fillable = ['project_document_folder_id', 'access_level', 'expires_at', 'active', 'created_by'];
 
     protected $casts = ['expires_at' => 'datetime', 'active' => 'boolean'];
@@ -26,5 +28,10 @@ class ProjectDocumentShare extends Model
     public function allowsUpload(): bool
     {
         return $this->access_level === 'upload';
+    }
+
+    public function accessLabel(): string
+    {
+        return self::ACCESS_LEVELS[$this->access_level] ?? self::ACCESS_LEVELS['view'];
     }
 }

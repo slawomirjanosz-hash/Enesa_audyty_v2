@@ -20,17 +20,18 @@
     <section class="card">
         <h1>{{ $share->folder->name }}</h1>
         <p class="lead">Udostępniony katalog projektu {{ $share->folder->project->name }}.</p>
+        <p class="muted">Uprawnienia: <strong>{{ $share->accessLabel() }}</strong>@if($share->allowsUpload()) — możesz pobierać i dodawać pliki do tego katalogu.@endif</p>
         @if($share->expires_at)<p class="muted">Link jest ważny do {{ $share->expires_at->format('d.m.Y H:i') }}.</p>@endif
     </section>
     @if($share->allowsUpload())
     <section class="card">
-        <h2 style="font-size:16px;margin-top:0">Dodaj plik</h2>
+        <h2 style="font-size:16px;margin-top:0">Prześlij pliki do projektu</h2>
         <form class="upload" method="POST" enctype="multipart/form-data" action="{{ URL::signedRoute('public.project-documents.upload', $share) }}">
             @csrf
-            <input type="file" name="files[]" multiple required>
+            <input aria-label="Pliki do przesłania" id="shared-project-files" type="file" name="files[]" multiple required>
             <button class="btn">Wgraj pliki</button>
         </form>
-        @error('file')<div style="color:#b91c1c;margin-top:8px;font-size:13px">{{ $message }}</div>@enderror
+        @if($errors->any())<div role="alert" style="color:#b91c1c;margin-top:8px;font-size:13px"><ul>@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul></div>@endif
         <p class="muted">Jednorazowo do 20 plików, maksymalnie 20 MB na plik. Dokumenty i pliki projektowe, w tym DWG, DXF, IFC oraz Navisworks. Pliki wykonywalne i skrypty są blokowane.</p>
     </section>
     @endif

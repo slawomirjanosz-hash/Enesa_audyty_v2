@@ -199,7 +199,7 @@ test('project folder can be securely shared for viewing and external uploads', f
     $this->get($showUrl)
         ->assertOk()
         ->assertSee('Dokumentacja projektantów')
-        ->assertSee('Dodaj plik')
+        ->assertSee('Prześlij pliki do projektu')
         ->assertSee('--brand:#24446A', false);
     $this->post($uploadUrl, [
         'files' => [
