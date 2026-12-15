@@ -39,6 +39,10 @@ return [
         'key' => env('GUS_API_KEY'),
     ],
 
+    'mf' => [
+        'vat_api_base_url' => 'https://wykazpodatnikowvat.mf.gov.pl/api',
+    ],
+
     'google' => [
         'maps_key' => env('GOOGLE_MAPS_API_KEY'),
     ],

@@ -10,7 +10,7 @@
 <p>{{($s['assessment_mode'] ?? 'manual') === 'automatic' ? 'Ocena automatyczna dostępnych danych, zatwierdzona do zapisu przez pracownika.' : 'Ocena pracownika na podstawie wskazanych źródeł.'}} Nie stanowi gwarancji wypłacalności ani decyzji kredytowej. Brak wpisów nie oznacza braku wszystkich długów. Ocena wymaga odświeżenia najpóźniej po 30 dniach.</p>
 <h2>Weryfikacja rejestrów online</h2>
 <p>Data sprawdzenia: {{data_get($s,'registry.checked_at','Nie wykonano aktualnego sprawdzenia')}}<br>VAT: {{data_get($s,'registry.vat.status','Brak potwierdzonego wyniku')}}<br>Identyfikator VAT: {{data_get($s,'registry.vat.request_id','-')}}<br>KRS: {{data_get($s,'registry.krs.number','Brak potwierdzonego wyniku')}}</p>
-<p class="muted">Źródła online: wl-api.mf.gov.pl (wykaz VAT), api-krs.ms.gov.pl (odpis aktualny KRS). Niedostępność źródła nie jest pozytywnym wynikiem kontroli.</p>
+<p class="muted">Źródła online: {{ config('services.mf.vat_api_base_url') }} (wykaz VAT), api-krs.ms.gov.pl (odpis aktualny KRS). Niedostępność źródła nie jest pozytywnym wynikiem kontroli.</p>
 @if(data_get($s,'registry.krs.registered_on'))<p>Rok rejestracji w KRS: <strong>{{substr(data_get($s,'registry.krs.registered_on'),0,4)}}</strong> · Data: {{\Carbon\Carbon::parse(data_get($s,'registry.krs.registered_on'))->format('d.m.Y')}}<br><span class="muted">Data rejestracji w KRS nie musi być datą powstania firmy.</span></p>@endif
 @if(isset($s['automatic']))
 <h2>Automatyczna analiza dostępnych źródeł</h2><p>{{$s['automatic']['summary']}}</p>
