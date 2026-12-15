@@ -204,6 +204,7 @@
         </div>
         @if($canCreateCrmTasks)
         <div data-crm-task-fields>
+            @include('partials.task-status-notification')
             <div class="board-form-grid">
                 <label>Przypisany<select name="assigned_to"><option value="">— brak —</option>@foreach($taskUsers as $person) @continue($person->hasRole('superadmin'))<option value="{{ $person->id }}" @selected((string)old('assigned_to',auth()->id())===(string)$person->id)>{{ $person->name }}</option>@endforeach</select></label>
                 <label>Firma<select name="company_id"><option value="">— bez firmy —</option>@foreach($taskCompanies as $company)<option value="{{ $company->id }}" @selected((string)old('company_id')===(string)$company->id)>{{ $company->name }}</option>@endforeach</select></label>

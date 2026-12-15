@@ -125,6 +125,7 @@ class BoardController extends Controller
             'participants' => ['sometimes', 'array', 'max:100'],
             'participants.*' => ['integer', 'distinct'],
             'google_calendar_sync' => ['sometimes', 'boolean'],
+            'notify_creator_on_status_change' => ['sometimes', 'boolean'],
             'revision' => [$editing ? 'required' : 'nullable', 'integer', 'min:1'],
         ]);
     }

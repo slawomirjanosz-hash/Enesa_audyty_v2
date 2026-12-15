@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\NotifiesTaskStatusChanges;
 use App\Models\Concerns\TracksTaskCompletion;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class BoardTask extends Model
 {
+    use NotifiesTaskStatusChanges;
     use SoftDeletes;
     use TracksTaskCompletion;
 
@@ -25,7 +27,7 @@ class BoardTask extends Model
 
     protected $fillable = ['source_stage_id', 'project_id', 'audit_id', 'stage_task_id', 'assigned_to', 'created_by', 'title', 'description', 'status', 'due_date', 'stage_offset_days', 'revision'];
 
-    protected $casts = ['completed_at' => 'datetime', 'completion_confirmations' => 'array', 'due_date' => 'date', 'stage_offset_days' => 'integer', 'revision' => 'integer', 'assigned_to' => 'integer'];
+    protected $casts = ['notify_creator_on_status_change' => 'boolean', 'completed_at' => 'datetime', 'completion_confirmations' => 'array', 'due_date' => 'date', 'stage_offset_days' => 'integer', 'revision' => 'integer', 'assigned_to' => 'integer'];
 
     public function project(): BelongsTo
     {

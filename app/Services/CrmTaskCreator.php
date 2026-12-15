@@ -53,9 +53,12 @@ class CrmTaskCreator
             'participants' => ['nullable', 'array', 'max:100'],
             'participants.*' => ['integer', 'distinct'],
             'google_calendar_sync' => ['sometimes', 'boolean'],
+            'notify_creator_on_status_change' => ['sometimes', 'boolean'],
         ]);
         $participants = $data['participants'] ?? [];
         unset($data['participants']);
+        $notify = (bool) ($data['notify_creator_on_status_change'] ?? false);
+        unset($data['notify_creator_on_status_change']);
         $googleSync = (bool) ($data['google_calendar_sync'] ?? false);
         unset($data['google_calendar_sync']);
         $candidates = BoardCollaborationController::candidates(new Task)->modelKeys();
@@ -73,12 +76,13 @@ class CrmTaskCreator
             ->whereKey($data['crm_opportunity_id'])->where('company_id', $data['company_id'] ?? null)->exists()) {
             throw ValidationException::withMessages(['crm_opportunity_id' => 'Wybrany lead nie należy do wskazanego klienta.'])->errorBag($errorBag);
         }
-        $task = DB::transaction(function () use ($data, $participants, $request, $googleSync, $errorBag) {
+        $task = DB::transaction(function () use ($data, $participants, $request, $googleSync, $errorBag, $notify) {
             $status = $data['status'];
             $task = Task::create(array_merge($data, ['status' => 'todo', 'created_by' => $request->user()->id]));
             $task->participants()->sync(array_values(array_diff($participants, [$task->assigned_to])));
             app(TaskCompletionService::class)->apply($task, ['status' => $status], $request->user());
             $task->save();
+            $task->forceFill(['notify_creator_on_status_change' => $notify])->saveQuietly();
             app(GoogleCalendarTaskService::class)->assign($task, $request->user(), $googleSync, $errorBag);
 
             return $task;

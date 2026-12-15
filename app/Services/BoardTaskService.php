@@ -59,6 +59,7 @@ class BoardTaskService
             $card->participants()->sync(array_values(array_diff($participants, [$card->assigned_to])));
             app(TaskCompletionService::class)->apply($card, ['status' => $status], $actor);
             $card->save();
+            $card->forceFill(['notify_creator_on_status_change' => (bool) ($data['notify_creator_on_status_change'] ?? false)])->saveQuietly();
 
             app(GoogleCalendarTaskService::class)->assign($card, $actor, (bool) ($data['google_calendar_sync'] ?? false));
 

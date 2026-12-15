@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\NotifiesTaskStatusChanges;
 use App\Models\Concerns\TracksTaskCompletion;
 use App\Services\BoardTaskService;
 use App\Services\ProjectScheduleDelayService;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\Schema;
 
 class Task extends Model
 {
+    use NotifiesTaskStatusChanges;
     use SoftDeletes;
     use TracksTaskCompletion;
 
@@ -79,7 +81,7 @@ class Task extends Model
     ];
 
     protected $casts = [
-        'completed_at' => 'datetime', 'completion_confirmations' => 'array',
+        'notify_creator_on_status_change' => 'boolean', 'completed_at' => 'datetime', 'completion_confirmations' => 'array',
         'due_date' => 'date',
         'start_date' => 'date',
         'progress' => 'integer',

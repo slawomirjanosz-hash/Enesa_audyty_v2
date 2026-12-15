@@ -1978,6 +1978,7 @@ Login: {{ session('new_client_credentials.login') }}<br>Hasło: <code style="whi
                 <label for="company-task-description">Opis</label>
                 @include('partials.task-participant-picker')
                 <textarea id="company-task-description" name="description" rows="3" placeholder="Dodatkowe informacje o zadaniu">{{ old('description') }}</textarea>
+                @include('partials.task-status-notification')
                 @include('partials.google-calendar-assignment')
             </div>
             <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px;">
@@ -2366,6 +2367,7 @@ document.addEventListener("DOMContentLoaded", function(){ openUserModal(); });
         const form = document.getElementById('companyTaskForm');
         if (!preserveValues) form.reset();
         form.querySelector('[data-task-participant-picker]').hidden = false;
+        form.querySelector('[data-task-status-notification]').hidden = false;
         form.action = @js(route('crm.tasks.store'));
         document.getElementById('company-task-method').disabled = true;
         document.getElementById('companyTaskModalTitle').textContent = 'Dodaj zadanie';
@@ -2380,6 +2382,7 @@ document.addEventListener("DOMContentLoaded", function(){ openUserModal(); });
         if (!modal || !form) return;
 
         form.querySelector('[data-task-participant-picker]').hidden = true;
+        form.querySelector('[data-task-status-notification]').hidden = true;
         form.action = @js(url('/crm/tasks')) + '/' + id;
         document.getElementById('company-task-method').disabled = false;
         document.getElementById('companyTaskModalTitle').textContent = 'Edytuj zadanie';
