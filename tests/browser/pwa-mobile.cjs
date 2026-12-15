@@ -28,7 +28,7 @@ const fixture = `<!doctype html><meta name="viewport" content="width=device-widt
             response.end(fs.readFileSync(file));
         } else {
             response.setHeader('Content-Type', 'text/html; charset=utf-8');
-            response.end(fixture);
+            response.end(fixture + (url.pathname === '/install' ? '<a href="#installation-guide" data-pwa-install>Zainstaluj aplikację</a><p data-pwa-install-status></p><section id="installation-guide" data-pwa-install-instructions tabindex="-1">Instrukcja dodania ikony na ekran telefonu</section>' : ''));
         }
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -50,6 +50,7 @@ const fixture = `<!doctype html><meta name="viewport" content="width=device-widt
         assert.equal(await page.locator('[data-pwa-entry]').isVisible(), true);
         await page.locator('[data-pwa-entry]').click();
         await page.waitForURL(origin + '/install');
+        await page.goto(origin);
         assert.equal(await page.locator('table').evaluate(el => el.parentElement.classList.contains('app-table-scroll')), true);
         assert.equal(await page.locator('table').evaluate(el => el.parentElement.scrollWidth > el.parentElement.clientWidth), true);
         for (const viewport of [{width: 390, height: 844}, {width: 844, height: 390}]) {
@@ -106,6 +107,25 @@ const fixture = `<!doctype html><meta name="viewport" content="width=device-widt
         await plain.locator('[data-pwa-entry]').click();
         await plain.waitForURL(origin + '/install');
         await noScripts.close();
+        const appWindow = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true});
+        await appWindow.addInitScript(() => {
+            const original = window.matchMedia.bind(window);
+            window.matchMedia = query => {
+                const result = original(query);
+                if (query === '(display-mode: standalone)') Object.defineProperty(result, 'matches', {value: true});
+                return result;
+            };
+        });
+        const appPage = await appWindow.newPage();
+        await appPage.goto(origin);
+        assert.equal(await appPage.locator('[data-pwa-entry]').isVisible(), true);
+        assert.equal(await appPage.locator('[data-pwa-banner]').isVisible(), false);
+        await appPage.locator('[data-pwa-entry]').click();
+        await appPage.waitForURL(origin + '/install');
+        assert.equal(await appPage.locator('a[href="#installation-guide"]').isVisible(), true);
+        assert.equal(await appPage.locator('[data-pwa-install-instructions]').isVisible(), true);
+        assert.match(await appPage.locator('[data-pwa-install-status]').textContent(), /otwarta w trybie aplikacji/);
+        await appWindow.close();
         console.log('PASS phone/landscape dialogs, reduced keyboard viewport, independent table scroll, offline recovery, no cached business data and desktop navigation');
     } finally {
         await browser.close();

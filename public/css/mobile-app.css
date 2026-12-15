@@ -88,4 +88,4 @@
 }
 @media screen and (min-width:601px){.calendar-mobile-label{display:none}}
 @media(prefers-reduced-motion:reduce){#sidebar{transition:none}}
-@media print{.pwa-install-link,.calendar-mobile-label{display:none!important}}
+@media print{.pwa-install-link,.pwa-install-entry,.calendar-mobile-label{display:none!important}}

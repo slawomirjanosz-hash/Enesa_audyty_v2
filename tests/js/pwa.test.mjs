@@ -60,7 +60,7 @@ test('PWA does not intercept writes, API calls, OAuth callbacks, PDF or other or
     }
 });
 
-test('installation is offered only on request and the installed window hides installation controls', async () => {
+test('installation is offered only on request and app mode preserves instructions and permanent links', async () => {
     const script = fs.readFileSync('public/js/pwa.js', 'utf8');
     const events = {}, clicks = {}, button = {hidden: true}, status = {}, instructions = {}, link = {}, banner = {};
     let installed = false, prompts = 0;
@@ -78,12 +78,14 @@ test('installation is offered only on request and the installed window hides ins
     assert.equal(button.hidden, false);
     await clicks.click({preventDefault() {}, target: {closest: selector => selector === '[data-pwa-install]' ? button : null}});
     assert.equal(prompts, 1);
-    assert.equal(button.hidden, true);
+    assert.equal(button.hidden, false);
     assert.match(status.textContent, /zatwierdzona/);
     installed = true;
     events.appinstalled();
-    assert.equal(instructions.hidden, true);
-    assert.equal(link.hidden, true);
+    assert.equal(instructions.hidden, false);
+    assert.equal(link.hidden, false);
+    assert.match(status.textContent, /otwarta w trybie aplikacji/);
+    assert.doesNotMatch(status.textContent, /zainstalowanej aplikacji/);
     assert.equal(banner.hidden, true);
 });
 
@@ -115,5 +117,9 @@ test('manual installation explains missing prompts and a dismissed banner stays 
     assert.equal(open().banner.hidden, false, 'expired dismissals must allow a reminder');
     assert.equal(open({blockedStorage: true}).banner.hidden, false);
     assert.equal(open({legacyMedia: true}).banner.hidden, false);
-    assert.equal(open({standalone: true}).banner.hidden, true);
+    const app = open({standalone: true});
+    assert.equal(app.banner.hidden, true);
+    assert.equal(app.button.hidden, false);
+    assert.equal(app.instructions.hidden, false);
+    assert.match(app.button.textContent, /instrukcję instalacji/);
 });

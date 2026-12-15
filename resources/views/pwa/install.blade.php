@@ -26,7 +26,7 @@
         <ol><li>Otwórz tę stronę w Safari.</li><li>Wybierz „Udostępnij” → „Do ekranu początkowego”. Jeśli pojawi się opcja „Otwórz jako aplikację internetową”, pozostaw ją włączoną, a następnie naciśnij „Dodaj”.</li></ol>
         <p>Do pracy z danymi potrzebujesz połączenia z internetem. Aktualizacje aplikacji otrzymujesz automatycznie.</p>
     </section>
-    <a href="{{ route('pwa.open') }}">Otwórz aplikację →</a>
+    <a href="{{ route('pwa.open') }}">Przejdź do programu →</a>
 </main>
 </body>
 </html>

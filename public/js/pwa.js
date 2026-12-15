@@ -15,13 +15,16 @@
     const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
     const update = () => {
         const installed = standalone() || installedHere;
-        document.querySelectorAll('[data-pwa-install]').forEach(button => { button.hidden = installed || installationPending; });
+        document.querySelectorAll('[data-pwa-install]').forEach(button => {
+            button.hidden = false;
+            button.textContent = installed ? 'Pokaż instrukcję instalacji' : 'Zainstaluj aplikację';
+        });
         document.querySelectorAll('[data-pwa-banner]').forEach(banner => { banner.hidden = installed || installationPending || dismissed; });
         document.querySelectorAll('[data-pwa-install-status]').forEach(status => {
-            if (installed) status.textContent = 'Korzystasz już z zainstalowanej aplikacji.';
+            if (installed) status.textContent = 'Strona jest otwarta w trybie aplikacji. Jeśli nie masz jej ikony na ekranie telefonu, skorzystaj z instrukcji poniżej w przeglądarce telefonu.';
         });
-        document.querySelectorAll('[data-pwa-install-instructions]').forEach(box => { box.hidden = installed; });
-        document.querySelectorAll('.pwa-install-link').forEach(link => { link.hidden = installed; });
+        document.querySelectorAll('[data-pwa-install-instructions]').forEach(box => { box.hidden = false; });
+        document.querySelectorAll('.pwa-install-link').forEach(link => { link.hidden = false; });
     };
     window.addEventListener('beforeinstallprompt', event => {
         event.preventDefault();
