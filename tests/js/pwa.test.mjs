@@ -90,12 +90,12 @@ test('installation is offered only on request and the installed window hides ins
 test('manual installation explains missing prompts and a dismissed banner stays dismissed across visits', async () => {
     const script = fs.readFileSync('public/js/pwa.js', 'utf8');
     const storage = new Map();
-    const open = ({blockedStorage = false, standalone = false} = {}) => {
+    const open = ({blockedStorage = false, standalone = false, legacyMedia = false} = {}) => {
         const banner = {}, button = {}, status = {}, instructions = {focus() {}, scrollIntoView() { this.scrolled = true; }};
         let click;
         vm.runInNewContext(script, {
             navigator: {},
-            window: {addEventListener() {}, matchMedia: () => ({matches: standalone, addEventListener() {}}), localStorage: {
+            window: {addEventListener() {}, matchMedia: () => legacyMedia ? {matches: standalone, addListener() {}} : {matches: standalone, addEventListener() {}}, localStorage: {
                 getItem: key => { if (blockedStorage) throw new Error('blocked'); return storage.get(key); },
                 setItem: (key, value) => { if (blockedStorage) throw new Error('blocked'); storage.set(key, value); },
             }},
@@ -114,5 +114,6 @@ test('manual installation explains missing prompts and a dismissed banner stays 
     storage.set('pwa-install-dismissed-until', '1');
     assert.equal(open().banner.hidden, false, 'expired dismissals must allow a reminder');
     assert.equal(open({blockedStorage: true}).banner.hidden, false);
+    assert.equal(open({legacyMedia: true}).banner.hidden, false);
     assert.equal(open({standalone: true}).banner.hidden, true);
 });

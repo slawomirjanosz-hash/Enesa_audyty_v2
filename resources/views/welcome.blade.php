@@ -184,6 +184,7 @@
 </nav>
 
 <!-- HERO -->
+<div class="pwa-install-entry-strip">@include('partials.pwa-install-entry')</div>
 <section class="hero">
     <div class="badge-pill">Niezależne audyty energetyczne dla przemysłu</div>
     <h1>System zarządzania audytami energetycznymi</h1>

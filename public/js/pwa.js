@@ -62,6 +62,8 @@
         }
     });
     window.addEventListener('appinstalled', () => { installPrompt = null; installedHere = true; dismiss(); update(); });
-    window.matchMedia('(display-mode: standalone)').addEventListener('change', update);
+    const displayMode = window.matchMedia('(display-mode: standalone)');
+    if (displayMode.addEventListener) displayMode.addEventListener('change', update);
+    else displayMode.addListener?.(update);
     update();
 })();

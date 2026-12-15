@@ -11,6 +11,7 @@ const fixture = `<!doctype html><meta name="viewport" content="width=device-widt
 <link rel="stylesheet" href="/css/mobile-app.css"><link rel="stylesheet" href="/css/task-modal-scroll.css">
 <style>#main{min-height:3000px}</style>
 <aside id="sidebar">Menu</aside><main id="main"><div class="content-area">
+<a href="/install" class="pwa-install-entry pwa-install-link" data-pwa-entry>Zainstaluj aplikację</a>
 <div class="company-header"><div class="company-header-info">Firma demonstracyjna</div><div class="company-header-actions"><button>Edytuj klienta</button><button>Usuń firmę</button></div></div>
 <div class="stats-bar"><div class="stat-card">Projekty</div><div class="stat-card">Audyty</div></div>
 <table><thead><tr>${'<th>Kolumna</th>'.repeat(6)}</tr></thead><tbody><tr>${'<td>Dane</td>'.repeat(6)}</tr></tbody></table>
@@ -46,6 +47,9 @@ const fixture = `<!doctype html><meta name="viewport" content="width=device-widt
         await page.locator('[data-pwa-dismiss]').click();
         await page.reload();
         assert.equal(await page.locator('[data-pwa-banner]').isVisible(), false);
+        assert.equal(await page.locator('[data-pwa-entry]').isVisible(), true);
+        await page.locator('[data-pwa-entry]').click();
+        await page.waitForURL(origin + '/install');
         assert.equal(await page.locator('table').evaluate(el => el.parentElement.classList.contains('app-table-scroll')), true);
         assert.equal(await page.locator('table').evaluate(el => el.parentElement.scrollWidth > el.parentElement.clientWidth), true);
         for (const viewport of [{width: 390, height: 844}, {width: 844, height: 390}]) {
@@ -96,6 +100,12 @@ const fixture = `<!doctype html><meta name="viewport" content="width=device-widt
         assert.ok(noticeBox.x >= visible.left && noticeBox.x + noticeBox.width <= visible.left + visible.width + 1 && noticeBox.y + noticeBox.height <= visible.top + visible.height + 1);
         await page.locator('[data-pwa-install]').click();
         await page.waitForURL(origin + '/install');
+        const noScripts = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true, javaScriptEnabled: false});
+        const plain = await noScripts.newPage();
+        await plain.goto(origin);
+        await plain.locator('[data-pwa-entry]').click();
+        await plain.waitForURL(origin + '/install');
+        await noScripts.close();
         console.log('PASS phone/landscape dialogs, reduced keyboard viewport, independent table scroll, offline recovery, no cached business data and desktop navigation');
     } finally {
         await browser.close();

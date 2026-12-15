@@ -324,6 +324,7 @@
         @endauth
     </div>
 
+    @include('partials.pwa-install-entry')
     <div class="topbar-right">
         <div class="topbar-datetime" id="topbar-clock"></div>
 

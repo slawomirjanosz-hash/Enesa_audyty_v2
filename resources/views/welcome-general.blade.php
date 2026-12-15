@@ -42,6 +42,7 @@
             <a class="brand" href="{{ route('home') }}"><img src="{{ $appBrand?->logoUrl() ?? asset('Logo2.png') }}" alt="Logo {{ $appBrand?->name }}"><span>{{ $appBrand?->name ?? config('app.name') }}</span></a>
             <div class="nav-actions"><a href="#mozliwosci">Możliwości</a><a href="#jak-dziala">Jak to działa</a><a class="login" href="{{ route('login') }}">Zaloguj się</a></div>
         </div>
+        <div class="pwa-install-entry-strip">@include('partials.pwa-install-entry')</div>
         <div class="container hero">
             <div class="eyebrow"><i class="ti ti-sparkles"></i> Twój system pracy</div>
             <h1>{{ $appBrand?->tagline ?: 'Prowadź firmę prościej. Wszystko w jednym miejscu.' }}</h1>

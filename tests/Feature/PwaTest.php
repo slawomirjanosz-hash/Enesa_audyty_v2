@@ -53,6 +53,13 @@ test('opening an installed app still requires login and preserves staff and clie
 
 test('login and staff shell expose installation using the same company metadata', function () {
     $this->get(route('login'))->assertOk()->assertSee('/app.webmanifest', false)->assertSee('Zainstaluj aplikację na telefonie')->assertSee('data-pwa-banner', false);
+    foreach (['audit', 'general', 'login_only'] as $mode) {
+        CompanySettings::updateOrCreate([], ['name' => 'PRINŻ', 'welcome_page_mode' => $mode]);
+        $page = $this->followingRedirects()->get(route('home'))->assertOk()->assertSee('data-pwa-entry', false);
+        $dom = new DOMDocument;
+        @$dom->loadHTML('<?xml encoding="UTF-8">'.$page->getContent());
+        expect((new DOMXPath($dom))->query('//a[@data-pwa-entry and @href="/install" and not(@hidden)]')->length)->toBe(1);
+    }
     $install = $this->get(route('pwa.install'))->assertOk()->assertSee('Jeśli nie pojawiło się okno instalacji');
     $dom = new DOMDocument;
     @$dom->loadHTML('<?xml encoding="UTF-8">'.$install->getContent());
@@ -61,6 +68,8 @@ test('login and staff shell expose installation using the same company metadata'
     Role::findOrCreate('admin');
     $admin = User::factory()->create();
     $admin->assignRole('admin');
-    $this->actingAs($admin)->get(route('dashboard'))->assertOk()
+    $dashboard = $this->actingAs($admin)->get(route('dashboard'))->assertOk()
         ->assertSee('/app.webmanifest', false)->assertSee('/css/mobile-app.css', false)->assertSee('Zainstaluj aplikację')->assertSee('data-pwa-banner', false);
+    @$dom->loadHTML('<?xml encoding="UTF-8">'.$dashboard->getContent());
+    expect((new DOMXPath($dom))->query('//*[@id="topbar"]//a[@data-pwa-entry and @href="/install" and not(@hidden)]')->length)->toBe(1);
 });

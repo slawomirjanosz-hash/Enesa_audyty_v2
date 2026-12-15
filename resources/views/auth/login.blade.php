@@ -114,6 +114,7 @@
         </a>
         <h2>Zaloguj si&#281;</h2>
         <p class="login-desc">Witaj z powrotem. Zaloguj si&#281; do swojego konta.</p>
+        @include('partials.pwa-install-entry')
 
         @if (session('status'))
             <div class="session-status">{{ session('status') }}</div>
@@ -158,7 +159,6 @@
             <button type="submit" class="btn-submit">Zaloguj si&#281;</button>
         </form>
 
-        <a href="{{ route('pwa.install') }}" class="forgot-link pwa-install-link">Zainstaluj aplikację na telefonie</a>
         @if (Route::has('password.request'))
             <a href="{{ route('password.request') }}" class="forgot-link">Zapomnia&#322;em has&#322;a</a>
         @endif

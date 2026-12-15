@@ -680,6 +680,7 @@
         @include('partials.mobile-menu-icon')
     </button>
     <div class="topbar-title">@yield('page-title', 'Panel')</div>
+    @include('partials.pwa-install-entry')
 
     <div class="topbar-right">
         <div class="topbar-datetime" id="topbar-clock"></div>
