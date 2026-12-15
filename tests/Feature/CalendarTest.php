@@ -110,7 +110,7 @@ test('staff member without team permission sees only own calendar', function () 
         ->assertDontSee('Ewa Inna');
 });
 
-test('calendar is available from navigation and floating shortcut only with permission', function () {
+test('calendar remains in navigation while chat replaces the floating shortcut', function () {
     $admin = User::factory()->create();
     $admin->assignRole('admin');
 
@@ -118,7 +118,8 @@ test('calendar is available from navigation and floating shortcut only with perm
         ->get(route('dashboard'))
         ->assertOk()
         ->assertSee('Kalendarz')
-        ->assertSee('class="calendar-quick-link"', false)
+        ->assertDontSee('class="calendar-quick-link"', false)
+        ->assertSee('aria-label="Otwórz czat"', false)
         ->assertSee('href="'.route('calendar.index').'"', false)
         ->assertDontSee('data-tooltip="Kalendarz"', false);
 
@@ -143,6 +144,7 @@ test('disabled calendar module disappears from navigation and rejects direct acc
         ->get(route('dashboard'))
         ->assertOk()
         ->assertDontSee('class="calendar-quick-link"', false)
+        ->assertSee('aria-label="Otwórz czat"', false)
         ->assertDontSee('href="'.route('calendar.index').'"', false);
 
     $this->actingAs($admin)->get(route('calendar.index'))->assertForbidden();
