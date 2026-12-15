@@ -120,7 +120,7 @@
             transition: transform .2s;
         }
 
-        .nav-group.open > .nav-link .arrow {
+        .nav-group.open > .nav-link .arrow, .nav-group.open > .internal-applications-header .arrow {
             transform: rotate(90deg);
         }
 
@@ -463,6 +463,20 @@
     @else
     <nav class="sidebar-nav">
         <ul>
+            @if($layoutUser->getRoleNames()->contains(fn ($role) => !in_array($role, ['client_admin', 'client_user'], true)))
+            <li class="nav-item nav-group {{ request()->routeIs('internal-applications.*') ? 'open' : '' }}">
+                <div class="internal-applications-header" style="display:flex;align-items:center">
+                    <a href="{{ route('internal-applications.index') }}" class="nav-link {{ request()->routeIs('internal-applications.*') ? 'active' : '' }}" style="flex:1;min-width:0;padding-right:0"><i class="ti ti-apps"></i> Aplikacje wewnętrzne</a>
+                    <button type="button" class="nav-link" style="width:auto;padding-left:8px;padding-right:16px" onclick="toggleGroup(this)" aria-label="Rozwiń aplikacje wewnętrzne" aria-controls="internal-applications-navigation" aria-expanded="{{ request()->routeIs('internal-applications.*') ? 'true' : 'false' }}"><span class="arrow">▶</span></button>
+                </div>
+                <ul class="nav-sub" id="internal-applications-navigation">
+                    <li><a href="{{ route('internal-applications.index') }}" class="nav-link {{ request()->routeIs('internal-applications.index') ? 'active' : '' }}">Zarządzanie aplikacjami</a></li>
+                    @foreach(\App\Models\InternalApplication::query()->orderBy('name')->get(['id', 'name']) as $navApplication)
+                    <li><a href="{{ route('internal-applications.show', $navApplication) }}" class="nav-link {{ request()->routeIs('internal-applications.show') && (string)request()->route('internal_application')?->id === (string)$navApplication->id ? 'active' : '' }}">{{ $navApplication->name }}</a></li>
+                    @endforeach
+                </ul>
+            </li>
+            @endif
             @if($appModuleEnabled('projects') || $appModuleEnabled('audits') || ($appModuleEnabled('hr') && $canAccessModule('hr.leaves.view')))
             <li class="nav-item"><a href="{{route('board.mine')}}" class="nav-link {{request()->routeIs('board.mine')?'active':''}}"><i class="ti ti-layout-kanban"></i> Moja tablica</a></li>
             @endif
