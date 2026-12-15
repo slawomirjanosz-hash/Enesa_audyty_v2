@@ -85,6 +85,17 @@ const fixture = `<!doctype html><meta name="viewport" content="width=device-widt
         assert.deepEqual(cached, ['/offline.html']);
         await page.setViewportSize({width: 1440, height: 1000});
         assert.equal(await page.locator('#sidebar').evaluate(el => getComputedStyle(el).transform), 'none');
+        // A legacy landing page may overflow the layout viewport: keep the notice inside the visible phone screen.
+        await page.setViewportSize({width: 390, height: 844});
+        await page.evaluate(() => localStorage.clear());
+        await page.reload();
+        await page.evaluate(() => { const wide = document.createElement('div'); wide.style.width = '700px'; document.body.append(wide); });
+        await page.waitForFunction(() => Math.abs(parseFloat(document.documentElement.style.getPropertyValue('--app-viewport-width')) - visualViewport.width) < 1);
+        const noticeBox = await page.locator('[data-pwa-banner]').boundingBox();
+        const visible = await page.evaluate(() => ({left: visualViewport.offsetLeft, top: visualViewport.offsetTop, width: visualViewport.width, height: visualViewport.height}));
+        assert.ok(noticeBox.x >= visible.left && noticeBox.x + noticeBox.width <= visible.left + visible.width + 1 && noticeBox.y + noticeBox.height <= visible.top + visible.height + 1);
+        await page.locator('[data-pwa-install]').click();
+        await page.waitForURL(origin + '/install');
         console.log('PASS phone/landscape dialogs, reduced keyboard viewport, independent table scroll, offline recovery, no cached business data and desktop navigation');
     } finally {
         await browser.close();

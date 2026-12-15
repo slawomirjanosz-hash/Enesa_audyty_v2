@@ -2,6 +2,8 @@
     const viewport = () => {
         document.documentElement.style.setProperty('--app-viewport-height', `${window.visualViewport?.height || window.innerHeight}px`);
         document.documentElement.style.setProperty('--app-viewport-top', `${window.visualViewport?.offsetTop || 0}px`);
+        document.documentElement.style.setProperty('--app-viewport-left', `${window.visualViewport?.offsetLeft || 0}px`);
+        document.documentElement.style.setProperty('--app-viewport-width', `${window.visualViewport?.width || window.innerWidth}px`);
     };
     viewport();
     window.visualViewport?.addEventListener('resize', viewport);
