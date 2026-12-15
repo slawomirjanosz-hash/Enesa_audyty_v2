@@ -13,6 +13,6 @@ class InternalApplication extends Model
     public static function canManage(?User $user): bool
     {
         return $user && ! $user->hasFullReadOnlyAccess()
-            && ($user->hasRole('superadmin') || $user->can('settings.company.manage'));
+            && ($user->hasRole('superadmin') || $user->canAny(['system.full_access', 'settings.company.manage']));
     }
 }
