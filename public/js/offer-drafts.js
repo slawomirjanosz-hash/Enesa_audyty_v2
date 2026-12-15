@@ -1,6 +1,7 @@
 window.formDraftAdapters = window.formDraftAdapters || {};
 window.formDraftAdapters['offer-form'] = {
     afterRestore() {
+        window.OfferFormula?.refresh(document.getElementById('offer-form'));
         const company=document.getElementById('company_id');
         const lead=document.getElementById('crm_opportunity_id');
         if(company&&lead)[...lead.options].forEach(option=>{

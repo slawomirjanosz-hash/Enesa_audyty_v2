@@ -65,22 +65,22 @@ th, td { margin: 0; }
 .party-det  { font-size: 8.5pt; color: #555; line-height: 1.75; }
 
 /* SEKCJA LABEL */
-.sec-hdr-tbl { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-.sec-lbl-text {
+/* mPDF reserves one extra heading line for page-break-after:avoid. Its height
+   must cover the first content line; smaller margins keep the same spacing. */
+.sec-lbl-text, .sec-content h2.sec-lbl-text {
     font-size: 10pt; font-weight: bold; text-transform: none;
-     color: {{ $brandColor }}; white-space: normal; line-height: 1.3;
-    padding: 0 0 3px 0; width: 100%;
+     color: {{ $brandColor }}; white-space: normal; line-height: 1.8;
+    padding: 0 0 3px 0; margin: 0 0 3px; page-break-after: avoid;
 }
-.sec-lbl-line { width: 0; padding: 0; }
-.sec-block   { margin-bottom: 20px; }
+.sec-block   { margin-bottom: 20px; page-break-inside: avoid; }
 .sec-header-with-intro { page-break-inside: avoid; }
 .pricing-keep { page-break-inside: avoid; }
 .sec-content { font-size: 9.5pt; line-height: 1.8; color: #1A1A1A; }
 .sec-content ol, .sec-content ul { padding-left: 18px; }
 .sec-content li { margin-bottom: 2px; }
-.sec-content h2 { font-size: 12pt; line-height: 1.3; margin: 12px 0 6px; color: {{ $brandColor }}; }
-.sec-content h3 { font-size: 10.5pt; line-height: 1.35; margin: 10px 0 5px; color: #1A1A1A; }
-.sec-content table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 8.8pt; page-break-inside: avoid; }
+.sec-content h2 { font-size: 12pt; line-height: 1.5; margin: 12px 0 3px; color: {{ $brandColor }}; page-break-after: avoid; }
+.sec-content h3 { font-size: 10.5pt; line-height: 1.65; margin: 10px 0 1px; color: #1A1A1A; page-break-after: avoid; }
+.sec-content table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 8.8pt; page-break-inside: auto; }
 .sec-content th { padding: 6px 7px; text-align: left; font-size: 8pt; color: #1A1A1A; background: {{ $headerColor }}; border: 1px solid #E5E1D8; }
 .sec-content td { padding: 6px 7px; vertical-align: top; border: 1px solid #E5E1D8; }
 
@@ -173,7 +173,7 @@ th, td { margin: 0; }
     <td class="party-accent">&nbsp;</td>
     <td class="party-inner" style="width:48%;">
         <div class="party-lbl">{{ isset($workOrder) ? 'Zamawiający' : 'Wystawca oferty' }}</div>
-        <div class="party-name">{{ $companySettings->name ?? config('app.name', 'Firma') }}</div>
+        <div class="party-name">{{ app(\App\Services\OfferContentService::class)->partyName($companySettings->name ?? config('app.name', 'Firma')) }}</div>
         <div class="party-det">
             @if($companySettings?->address){{ $companySettings->address }}<br>@endif
             @if($companySettings?->postcode || $companySettings?->city)
@@ -194,7 +194,7 @@ th, td { margin: 0; }
     <td class="party-accent">&nbsp;</td>
     <td class="party-inner" style="width:48%;">
         <div class="party-lbl">{{ isset($workOrder) ? 'Wykonawca' : 'Odbiorca oferty' }}</div>
-        <div class="party-name">{{ $offer->company->name ?? '—' }}</div>
+        <div class="party-name">{{ app(\App\Services\OfferContentService::class)->partyName($offer->company->name ?? '—') }}</div>
         <div class="party-det">
             @if($offer->company->address ?? false){{ $offer->company->address }}<br>@endif
             @if($offer->company->city ?? false){{ $offer->company->city }}<br>@endif
@@ -235,40 +235,10 @@ th, td { margin: 0; }
             $__firstTwoTextSections[] = $__section;
         }
     }
-    // mPDF potrafi utrzymać razem mały blok, ale nie całą wielostronicową
-    // sekcję. Dlatego łączymy nagłówek wyłącznie z pierwszym akapitem.
-    $__splitTextSection = function ($content) {
-        $content = (string) $content;
-        if (preg_match('/^\s*((?:<h[23][^>]*>.*?<\/h[23]>\s*)?<p\b[^>]*>.*?<\/p>)(.*)$/is', $content, $matches)) {
-            return [$matches[1], $matches[2]];
-        }
-
-        return ['', $content];
-    };
 @endphp
 
 @foreach($__firstTwoTextSections as $section)
-    @php
-        $photos = app(\App\Services\OfferContentService::class)->sectionPhotos($section);
-    @endphp
-    @continue(empty(trim(strip_tags($section['content'] ?? ''))) && !$photos)
-    @php
-        [$sectionIntro, $sectionRest] = $__splitTextSection($section['content'] ?? '');
-    @endphp
-    <div class="sec-block">
-        <div class="sec-header-with-intro">
-            <table class="sec-hdr-tbl"><tr>
-                <td class="sec-lbl-text">{{ $section['name'] }}</td>
-                <td class="sec-lbl-line"></td>
-            </tr></table>
-            @if($sectionIntro)<div class="sec-content">{!! $sectionIntro !!}</div>@endif
-            @if(!$sectionIntro && !$sectionRest && $photos)
-                @include('offers.partials.section-photos', ['photos' => [array_shift($photos)]])
-            @endif
-        </div>
-        @if($sectionRest)<div class="sec-content">{!! $sectionRest !!}</div>@endif
-        @include('offers.partials.section-photos', ['photos' => $photos])
-    </div>
+    @include('offers.partials.pdf-text-section', ['section' => $section])
 @endforeach
 
 {{-- TABELA WYCENY (price_sections) --}}
@@ -298,10 +268,7 @@ th, td { margin: 0; }
 @if($keepPricingTogether)<div class="pricing-keep">@endif
 @if(count($sections) > 0)
 <div class="sec-block">
-    <table class="sec-hdr-tbl"><tr>
-        <td class="sec-lbl-text">Wycena</td>
-        <td class="sec-lbl-line"></td>
-    </tr></table>
+    <h2 class="sec-lbl-text">Wycena</h2>
 
     <table class="price-tbl">
         <thead>
@@ -319,6 +286,7 @@ th, td { margin: 0; }
             <th class="c" style="width:10%">Ilość</th>
             <th class="c" style="width:12%">Jedn.</th>
             @if($offer->show_unit_prices)
+                <th class="r" style="width:18%">Cena jedn. netto</th>
                 <th class="r" style="width:18%">Kwota</th>
             @endif
         </tr>
@@ -341,10 +309,10 @@ th, td { margin: 0; }
             @if($multiSection || $offer->show_unit_prices || !empty($section['photos']))
             <tr class="section-name-row">
                 @if($offer->show_unit_prices && ($offer->show_total ?? true))
-                    <td colspan="4">{{ $section['name'] }}</td>
+                    <td colspan="5">{{ $section['name'] }}</td>
                     <td class="section-name-total">{{ number_format($sectionTotal, 2, ',', ' ') }} zł</td>
                 @else
-                    <td colspan="{{ $offer->show_unit_prices ? 5 : 4 }}">{{ $section['name'] }}</td>
+                    <td colspan="{{ $offer->show_unit_prices ? 6 : 4 }}">{{ $section['name'] }}</td>
                 @endif
             </tr>
             @endif
@@ -355,6 +323,7 @@ th, td { margin: 0; }
                 <td class="c">{{ $row['ilosc'] }}</td>
                 <td class="c">{{ $row['jedn'] }}</td>
                 @if($offer->show_unit_prices)
+                    <td class="r">{{ app(\App\Services\OfferContentService::class)->sellingUnitPrice($row) }} zł</td>
                     <td class="r"><strong>{{ number_format((float)($row['z_narzutem'] ?? 0), 2, ',', ' ') }} zł</strong></td>
                 @endif
             </tr>
@@ -364,7 +333,7 @@ th, td { margin: 0; }
                 $photos = app(\App\Services\OfferContentService::class)->sectionPhotos($section);
             @endphp
             @foreach($photos as $photo)
-            <tr><td style="text-align:center;" colspan="{{ $sectionsOnly ? (($offer->show_unit_prices && ($offer->show_total ?? true)) ? 2 : 1) : ($offer->show_unit_prices ? 5 : 4) }}">
+            <tr><td style="text-align:center;" colspan="{{ $sectionsOnly ? (($offer->show_unit_prices && ($offer->show_total ?? true)) ? 2 : 1) : ($offer->show_unit_prices ? 6 : 4) }}">
                 @include('offers.partials.section-photos', ['photos' => [$photo]])
             </td></tr>
             @endforeach
@@ -420,10 +389,7 @@ th, td { margin: 0; }
 
 @if($offer->show_unit_prices && count($delegSections) > 0)
 <div class="sec-block">
-    <table class="sec-hdr-tbl"><tr>
-        <td class="sec-lbl-text">Delegacje</td>
-        <td class="sec-lbl-line"></td>
-    </tr></table>
+    <h2 class="sec-lbl-text">Delegacje</h2>
 
     @foreach($delegSections as $loc)
     <div class="deleg-outer">
@@ -473,53 +439,21 @@ th, td { margin: 0; }
 
 {{-- SEKCJE OPISOWE (po wycenie) --}}
 @foreach($__restTextSections as $section)
-    @php
-        $photos = app(\App\Services\OfferContentService::class)->sectionPhotos($section);
-    @endphp
-    @continue(empty(trim(strip_tags($section['content'] ?? ''))) && !$photos)
-    @php
-        [$sectionIntro, $sectionRest] = $__splitTextSection($section['content'] ?? '');
-    @endphp
-    <div class="sec-block">
-        <div class="sec-header-with-intro">
-            <table class="sec-hdr-tbl"><tr>
-                <td class="sec-lbl-text">{{ $section['name'] }}</td>
-                <td class="sec-lbl-line"></td>
-            </tr></table>
-            @if($sectionIntro)<div class="sec-content">{!! $sectionIntro !!}</div>@endif
-            @if(!$sectionIntro && !$sectionRest && $photos)
-                @include('offers.partials.section-photos', ['photos' => [array_shift($photos)]])
-            @endif
-        </div>
-        @if($sectionRest)<div class="sec-content">{!! $sectionRest !!}</div>@endif
-        @include('offers.partials.section-photos', ['photos' => $photos])
-    </div>
+    @include('offers.partials.pdf-text-section', ['section' => $section])
 @endforeach
 
 {{-- OPIS DODATKOWY --}}
 @if(!empty($offer->additional_description))
-<div class="sec-block">
-    <table class="sec-hdr-tbl"><tr>
-        <td class="sec-lbl-text">Opis dodatkowy</td>
-        <td class="sec-lbl-line"></td>
-    </tr></table>
-    <div class="sec-content">{!! nl2br(e($offer->additional_description)) !!}</div>
-</div>
+@include('offers.partials.pdf-text-section', ['section' => ['name' => 'Opis dodatkowy', 'content' => nl2br(e($offer->additional_description))]])
 @endif
 
 @if(empty($offer->text_sections))
     {{-- fallback dla starych ofert bez text_sections --}}
     @if(!empty($offer->content_deadline))
-    <div class="sec-block">
-        <table class="sec-hdr-tbl"><tr><td class="sec-lbl-text">Termin realizacji</td><td class="sec-lbl-line"></td></tr></table>
-        <div class="sec-content">{!! $offer->content_deadline !!}</div>
-    </div>
+    @include('offers.partials.pdf-text-section', ['section' => ['name' => 'Termin realizacji', 'content' => $offer->content_deadline]])
     @endif
     @if(!empty($offer->content_payment))
-    <div class="sec-block">
-        <table class="sec-hdr-tbl"><tr><td class="sec-lbl-text">Warunki płatności</td><td class="sec-lbl-line"></td></tr></table>
-        <div class="sec-content">{!! $offer->content_payment !!}</div>
-    </div>
+    @include('offers.partials.pdf-text-section', ['section' => ['name' => 'Warunki płatności', 'content' => $offer->content_payment]])
     @endif
 @endif
 
@@ -540,13 +474,7 @@ Pozostało: {{ number_format(($workOrder->net_cents+$workOrder->vat_cents-$workO
 @endisset
 {{-- UWAGI --}}
 @if($offer->notes)
-<div class="sec-block">
-    <table class="sec-hdr-tbl"><tr>
-        <td class="sec-lbl-text">Uwagi</td>
-        <td class="sec-lbl-line"></td>
-    </tr></table>
-    <div class="sec-content">{!! nl2br(e($offer->notes)) !!}</div>
-</div>
+@include('offers.partials.pdf-text-section', ['section' => ['name' => 'Uwagi', 'content' => nl2br(e($offer->notes))]])
 @endif
 
 {{-- FOOTER --}}

@@ -799,6 +799,7 @@ class OfferController extends Controller
         $mpdf = new Mpdf([
             'mode' => 'utf-8',
             'format' => 'A4',
+            'use_kwt' => true,
             'margin_top' => 12,
             'margin_bottom' => 20,
             'margin_left' => 15,
@@ -898,7 +899,7 @@ class OfferController extends Controller
 
         $wCell = $pRow->addCell($halfW, ['bgColor' => $lightGreen, 'valign' => 'top']);
         $wCell->addText('WYSTAWCA OFERTY', ['size' => 8, 'color' => '7A9E90', 'bold' => true]);
-        $wCell->addText($ownerName, ['bold' => true, 'size' => 11, 'color' => $green]);
+        $wCell->addText($this->offerContent->partyName($ownerName), ['bold' => true, 'size' => 11, 'color' => $green]);
         if ($companySettings?->address) {
             $wCell->addText($companySettings->address, ['size' => 10]);
         }
@@ -914,7 +915,7 @@ class OfferController extends Controller
 
         $oCell = $pRow->addCell($halfW, ['bgColor' => $lightGreen, 'valign' => 'top']);
         $oCell->addText('ODBIORCA OFERTY', ['size' => 8, 'color' => '7A9E90', 'bold' => true]);
-        $oCell->addText($offer->company?->name ?? '—', ['bold' => true, 'size' => 11]);
+        $oCell->addText($this->offerContent->partyName($offer->company?->name ?? '—'), ['bold' => true, 'size' => 11]);
         if ($offer->company?->address) {
             $oCell->addText($offer->company->address, ['size' => 10]);
         }
@@ -1008,6 +1009,10 @@ class OfferController extends Controller
                     Converter::cmToTwip(3),
                     Converter::cmToTwip(3),
                 ];
+                if (! $offer->show_unit_prices) {
+                    $colW = array_slice($colW, 0, 4);
+                    $colW[1] = Converter::cmToTwip(12.5);
+                }
 
                 $priceTable = $section->addTable([
                     'borderSize' => 4,
@@ -1019,14 +1024,17 @@ class OfferController extends Controller
                 ]);
 
                 $th = $priceTable->addRow(Converter::cmToTwip(0.8));
-                foreach ([
+                $priceHeaders = [
                     ['#',               $colW[0]],
                     ['Opis',            $colW[1]],
                     ['Ilość',           $colW[2]],
                     ['Jedn.',           $colW[3]],
-                    ['Cena jedn. (zł)', $colW[4]],
-                    ['Razem (zł)',      $colW[5]],
-                ] as $column => [$h, $w]) {
+                ];
+                if ($offer->show_unit_prices) {
+                    $priceHeaders[] = ['Cena jedn. (zł)', $colW[4]];
+                    $priceHeaders[] = ['Razem (zł)', $colW[5]];
+                }
+                foreach ($priceHeaders as $column => [$h, $w]) {
                     $th->addCell($w, ['bgColor' => $lightGreen])
                         ->addText($h, ['bold' => true, 'size' => 9, 'color' => '1A1A1A'], ['alignment' => $column >= 4 ? Jc::RIGHT : (in_array($column, [2, 3], true) ? Jc::CENTER : Jc::LEFT)]);
                 }
@@ -1043,9 +1051,11 @@ class OfferController extends Controller
                     $dr->addCell($colW[1])->addText($row['opis'] ?? '—', ['size' => 10]);
                     $dr->addCell($colW[2])->addText($row['ilosc'] ?? '', ['size' => 10], ['alignment' => Jc::CENTER]);
                     $dr->addCell($colW[3])->addText($row['jedn'] ?? '', ['size' => 10], ['alignment' => Jc::CENTER]);
-                    $dr->addCell($colW[4])->addText(number_format((float) ($row['cena_jedn'] ?? 0), 2, ',', ' '), ['size' => 10], ['alignment' => Jc::RIGHT]);
-                    $dr->addCell($colW[5], ['bgColor' => 'F5F5F5'])
-                        ->addText(number_format($znarzutem, 2, ',', ' '), ['bold' => true, 'size' => 10], ['alignment' => Jc::RIGHT]);
+                    if ($offer->show_unit_prices) {
+                        $dr->addCell($colW[4])->addText($this->offerContent->sellingUnitPrice($row), ['size' => 10], ['alignment' => Jc::RIGHT]);
+                        $dr->addCell($colW[5], ['bgColor' => 'F5F5F5'])
+                            ->addText(number_format($znarzutem, 2, ',', ' '), ['bold' => true, 'size' => 10], ['alignment' => Jc::RIGHT]);
+                    }
                 }
 
                 $addPhotos($ps);

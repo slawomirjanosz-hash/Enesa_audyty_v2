@@ -41,9 +41,9 @@ test('offer total visibility defaults on and persists independently of variant p
                 file_put_contents(getenv('OFFER_TOTAL_PREVIEW_DIR').'/offer-'.(int) $visible.'-'.(int) $sectionsOnly.'.pdf', $response->getContent());
             }
             expect($text)->toContain('Wariant 1', 'Wariant 2');
-            // With one item per section, its price occurs once as a line item
-            // and once more as a subtotal only when totals are enabled.
-            $priceOccurrences = $sectionsOnly ? (int) $visible : 1 + (int) $visible;
+            // A one-unit row shows both the selling unit price and line value,
+            // plus the section subtotal only when totals are enabled.
+            $priceOccurrences = $sectionsOnly ? (int) $visible : 2 + (int) $visible;
             expect(substr_count($text, '100,00'))->toBe($priceOccurrences);
             expect(substr_count($text, '200,00'))->toBe($priceOccurrences);
             expect(str_contains($text, 'Łącznie netto'))->toBe($visible);

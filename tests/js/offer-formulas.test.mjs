@@ -15,6 +15,76 @@ function input(value) {
         setCustomValidity(message) { this.message = message; },
         dispatchEvent(event) { this.events.push(event.type); }, reportValidity() { this.reported = true; } };
 }
+function priceRow(quantity, price) {
+    return { querySelector(selector) {
+        if (selector === '.ilosc-input' || selector === '.qty-input') return quantity;
+        if (selector === '.cena-input' || selector === '.price-input') return price;
+        return null;
+    } };
+}
+
+test('committed formulas remain in tooltips and can be reopened by focus or click', () => {
+    const { api, listeners } = setup();
+    const quantity = input('=20/8');
+    const row = priceRow(quantity, input('100'));
+    quantity.dispatchEvent = event => listeners[event.type]?.({ target: quantity });
+    listeners.input({ target: quantity });
+    listeners.blur({ target: quantity });
+    assert.equal(quantity.value, '2,5');
+    assert.equal(quantity.title, '=20/8');
+    assert.equal(api.collectRow(row).ilosc, '=20/8');
+    listeners.focus({ target: quantity });
+    assert.equal(quantity.value, '=20/8');
+    quantity.value = '=20/4';
+    listeners.input({ target: quantity });
+    listeners.keydown({ target: quantity, key: 'Enter', preventDefault() {} });
+    assert.equal(quantity.value, '5');
+    assert.equal(quantity.title, '=20/4');
+    listeners.click({ target: quantity });
+    assert.equal(quantity.value, '=20/4');
+    quantity.value = '7';
+    listeners.input({ target: quantity });
+    listeners.blur({ target: quantity });
+    listeners.focus({ target: quantity });
+    assert.equal(quantity.value, '7');
+    assert.equal(Object.keys(api.collectRow(row)).length, 0);
+    assert.equal(quantity.title, 'Wpisz kwotę lub formułę');
+});
+
+test('saved metadata restores both formulas and invalid or stale metadata is ignored', () => {
+    const { api, listeners } = setup();
+    const quantity = input('5'), price = input('25');
+    const row = priceRow(quantity, price);
+    api.mountRow(row, { formulas: { ilosc: '=2+3', cena_jedn: '=100/4' } });
+    assert.equal(quantity.title, '=2+3');
+    assert.equal(price.title, '=100/4');
+    assert.equal(JSON.stringify(api.collectRow(row)), '{"ilosc":"=2+3","cena_jedn":"=100/4"}');
+    listeners.click({ target: price });
+    assert.equal(price.value, '=100/4');
+    api.commit(price);
+    api.mountRow(row, { formulas: { ilosc: '=9+9', cena_jedn: '=alert(1)' } });
+    assert.equal(quantity.value, '5');
+    assert.equal(price.value, '25');
+    assert.equal(Object.keys(api.collectRow(row)).length, 0);
+});
+
+test('draft restoration reconciles saved formulas with raw inputs including incomplete expressions', () => {
+    const { api } = setup();
+    const quantity = input('5'), price = input('25');
+    const row = priceRow(quantity, price);
+    api.mountRow(row, { formulas: { ilosc: '=2+3', cena_jedn: '=100/4' } });
+    quantity.value = '=6/';
+    api.refresh({ querySelectorAll() { return [quantity, price]; } });
+    assert.notEqual(quantity.message, '');
+    assert.equal(api.collectRow(row).ilosc, '=6/');
+    assert.equal(api.collectRow(row).cena_jedn, '=100/4');
+    quantity.value = '=6/2';
+    api.refresh({ querySelectorAll() { return [quantity, price]; } });
+    assert.equal(quantity.message, '');
+    api.commit(quantity);
+    assert.equal(quantity.value, '3');
+    assert.equal(quantity.title, '=6/2');
+});
 
 test('arithmetic follows precedence and accepts Polish decimals, whitespace and parentheses', () => {
     const { api } = setup();
@@ -85,6 +155,8 @@ for (const view of ['create', 'edit']) {
         assert.equal(row.ilosc, 5);
         assert.equal(row.cena_jedn, 25);
         assert.equal(row.z_narzutem, 137.5);
+        assert.equal(row.formulas.ilosc, '=2+3');
+        assert.equal(row.formulas.cena_jedn, '=100/4');
         assert.ok(blade.includes('title="Wpisz kwotę lub formułę"'));
     });
 }

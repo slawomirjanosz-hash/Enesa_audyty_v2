@@ -722,10 +722,10 @@ body.table-column-resizing, body.table-column-resizing * { cursor:col-resize !im
 
 @push('scripts')
 <script src="{{asset('js/offer-validity.js')}}" defer></script>
-<script src="{{asset('js/offer-formulas.js')}}"></script>
+<script src="{{asset('js/offer-formulas.js')}}?v=2"></script>
 <script src="{{asset('js/offer-section-photos.js')}}"></script>
 <script src="{{asset('js/offer-section-collapse.js')}}"></script>
-<script src="{{asset('js/offer-drafts.js')}}?v=3" defer></script>
+<script src="{{asset('js/offer-drafts.js')}}?v=4" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/quill@2/dist/quill.js"></script>
 <script>
 // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
@@ -804,6 +804,7 @@ function addRow(tbodyId, rowData) {
         <td><button type="button" class="btn-del-row" onclick="removeRow(this)"><i class="ti ti-trash"></i></button></td>
     `;
     tbody.appendChild(tr);
+    OfferFormula.mountRow(tr, d);
     recalcAll();
 }
 
@@ -1200,6 +1201,7 @@ function collectRow(tr) {
         ilosc:      qty,
         cena_jedn:  price,
         z_narzutem: qty * price * (1 + pct / 100),
+        formulas: OfferFormula.collectRow(tr),
     };
 }
 
@@ -1497,6 +1499,7 @@ window.collectRow = function(tr) {
         ilosc:      qty,
         cena_jedn:  price,
         z_narzutem: qty * price * (1 + pct / 100),
+        formulas: OfferFormula.collectRow(tr),
     };
 };
 

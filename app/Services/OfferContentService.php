@@ -8,6 +8,36 @@ use Illuminate\Validation\ValidationException;
 
 class OfferContentService
 {
+    public function partyName(string $name): string
+    {
+        // Keep the legal form together while allowing normal word wrapping elsewhere.
+        return preg_replace_callback(
+            '/(?<![\p{L}\p{N}])(?:spółka|sp\.?)\s+z\s+o\s*\.\s*o(?![\p{L}\p{N}])(?:\s*\.)?/iu',
+            fn (array $match): string => preg_replace('/\s+/u', "\u{00A0}", trim($match[0])),
+            $name,
+        );
+    }
+
+    public function sellingUnitPrice(array $row): string
+    {
+        $quantity = (float) ($row['ilosc'] ?? 0);
+        $total = (float) ($row['z_narzutem'] ?? 0);
+        if ($quantity == 0 || ! is_finite($quantity) || ! is_finite($total) || ! is_finite($total / $quantity)) {
+            return '0,00';
+        }
+
+        $unit = $total / $quantity;
+        // Keep the agreed line total; use extra unit precision only when cents
+        // would otherwise disagree after multiplying by the quantity.
+        for ($decimals = 2; $decimals < 12; $decimals++) {
+            if (round(round($unit, $decimals) * $quantity, 2) === round($total, 2)) {
+                return number_format($unit, $decimals, ',', ' ');
+            }
+        }
+
+        return number_format($unit, 12, ',', ' ');
+    }
+
     public function signatureFor(Offer $offer): ?array
     {
         $signer = $offer->signatureUser;

@@ -542,12 +542,12 @@
                     <span class="arrow">▶</span>
                 </span>
                 <ul class="nav-sub">
+                    <li><a href="{{ url('/offers') }}" class="nav-link {{ request()->is('offers*') && !request('template') ? 'active' : '' }}">
+                        <i class="ti ti-file-invoice"></i> Oferty
+                    </a></li>
                     <li><a href="{{ url('/offers?template=1') }}" class="nav-link {{ request()->is('offers*') && request('template') ? 'active' : '' }}">
                         <i class="ti ti-bookmark"></i> Szablony ofert
                     </a></li>
-                    <li><a href="{{ url('/offers') }}" class="nav-link {{ request()->is('offers*') && !request('template') ? 'active' : '' }}">
-    <i class="ti ti-file-invoice"></i> Oferty
-</a></li>
                     <li><a href="{{ url('/offer-forms') }}" class="nav-link {{ request()->is('offer-forms*') ? 'active' : '' }}"><i class="ti ti-clipboard-list"></i> Formularze zapytań</a></li>
                     @if(auth()->user()->hasRole('superadmin') || auth()->user()->can('offers.catalog.manage'))
                     <li><a href="{{ route('pricing-catalog.index') }}" class="nav-link {{ request()->is('pricing-catalog*') ? 'active' : '' }}"><i class="ti ti-currency-zloty"></i> Cennik usług</a></li>

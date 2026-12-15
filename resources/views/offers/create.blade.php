@@ -403,10 +403,10 @@
 
 @push('scripts')
 <script src="{{asset('js/offer-validity.js')}}" defer></script>
-<script src="{{asset('js/offer-formulas.js')}}"></script>
+<script src="{{asset('js/offer-formulas.js')}}?v=2"></script>
 <script src="{{asset('js/offer-section-photos.js')}}"></script>
 <script src="{{asset('js/offer-section-collapse.js')}}"></script>
-<script src="{{asset('js/offer-drafts.js')}}?v=3" defer></script>
+<script src="{{asset('js/offer-drafts.js')}}?v=4" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/quill@2/dist/quill.js"></script>
 <script>
 let priceSections = null;
@@ -507,6 +507,7 @@ function addRow(tbodyId, rowData) {
         </td>
     `;
     tbody.appendChild(tr);
+    OfferFormula.mountRow(tr, d);
     tr.querySelector('.opis-input').focus();
     recalcAll();
 }
@@ -729,6 +730,7 @@ function collectRow(tr) {
         ilosc:      ilosc,
         cena_jedn:  cena,
         z_narzutem: ilosc * cena * (1 + pct / 100),
+        formulas: OfferFormula.collectRow(tr),
     };
 }
 
