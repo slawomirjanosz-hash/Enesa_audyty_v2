@@ -1051,6 +1051,7 @@
         </div>
         <form method="POST" id="form-task-edit" action="">
             @csrf @method('PUT')
+            <input type="hidden" name="revision" id="edit-task-revision" value="1">
             <div style="margin-bottom:12px;">
                 <label style="display:block;font-size:11px;font-weight:700;color:#555;margin-bottom:4px;font-family:'Manrope',sans-serif;">Tytuł *</label>
                 <input type="text" name="title" id="edit-task-title" required style="width:100%;background:#FAFAF6;border:1px solid #D0CCC0;border-radius:7px;padding:8px 10px;font-size:13px;font-family:'Lato',sans-serif;outline:none;box-sizing:border-box;">
@@ -1106,6 +1107,10 @@
                     </select>
                 </div>
             </div>
+            @php
+                $editParticipantCandidates = \App\Http\Controllers\BoardCollaborationController::candidates(new \App\Models\Task);
+            @endphp
+            @include('partials.task-participant-picker', ['taskParticipantOptions' => $editParticipantCandidates->merge($tasks->concat($myTasks)->flatMap(fn ($task) => $task->participants))->unique('id'), 'taskParticipantAvailableIds' => $editParticipantCandidates->pluck('id')->all()])
             <p id="edit-task-completion-note" hidden style="margin:0 0 12px;font-size:11px;line-height:1.5;color:#7a8a80;"></p>
             @include('partials.google-calendar-assignment')
             <label style="display:block;margin-bottom:12px;">Godzina (opcjonalnie)<input type="time" name="scheduled_time" id="edit-task-time" style="display:block;width:100%;padding:8px;border:1px solid #D0CCC0;border-radius:7px;"></label>
@@ -1552,7 +1557,14 @@ function openOpportunityTask() {
     modal.style.display = 'flex';
 }
 
+@php
+    $editTaskParticipantData = $tasks->concat($myTasks)->mapWithKeys(fn ($task) => [$task->id => ['ids' => $task->participants->pluck('id')->all(), 'editable' => app(\App\Services\TaskCompletionService::class)->canManagePeople($task, auth()->user()), 'revision' => $task->board_revision]]);
+@endphp
 function openEditTask(id, title, description, assignedTo, companyId, dueDate, priority, status, opportunityId, peopleCount = 1, confirmedCount = 0) {
+    const participantData = @json($editTaskParticipantData);
+    const currentParticipants = participantData[id] || {ids: [], editable: false, revision: 1};
+    document.getElementById('edit-task-revision').value = currentParticipants.revision;
+    window.TaskParticipantPicker?.fill(document.getElementById('form-task-edit'), currentParticipants.ids, currentParticipants.editable);
     const baseUrl = '{{ url('/crm/tasks') }}/';
     document.getElementById('form-task-edit').action = baseUrl + id;
     document.getElementById('edit-task-title').value = title || '';

@@ -18,10 +18,12 @@ use App\Services\GoogleCalendarTaskService;
 use App\Services\OfferCrmStageSynchronizer;
 use App\Services\PersonalBoardService;
 use App\Services\TaskCompletionService;
+use App\Services\TaskParticipantService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class CrmController extends Controller
@@ -308,8 +310,16 @@ class CrmController extends Controller
             'scheduled_time' => ['nullable', 'date_format:H:i'],
             'company_context_id' => ['nullable', 'integer', 'exists:companies,id'],
             'google_calendar_sync' => ['sometimes', 'boolean'],
+            'participants_present' => ['sometimes', 'accepted'],
+            'participants' => ['sometimes', 'array', 'max:100'],
+            'participants.*' => ['integer', 'distinct'],
+            'revision' => [Rule::requiredIf($request->has('participants_present') || $request->has('participants')), 'integer', 'min:1'],
         ]);
 
+        $participants = array_key_exists('participants_present', $data) || array_key_exists('participants', $data)
+            ? ($data['participants'] ?? []) : null;
+        $revision = $data['revision'] ?? null;
+        unset($data['participants_present'], $data['participants'], $data['revision']);
         $companyContextId = $data['company_context_id'] ?? null;
         unset($data['company_context_id']);
         $googleSync = (bool) ($data['google_calendar_sync'] ?? false);
@@ -328,10 +338,14 @@ class CrmController extends Controller
             }
         }
 
-        DB::transaction(function () use ($task, $data, $request, $googleSync) {
+        DB::transaction(function () use ($task, $data, $request, $googleSync, $participants, $revision) {
             $locked = app(PersonalBoardService::class)->crm($request->user())->lockForUpdate()->findOrFail($task->id);
             $this->authorize('update', $locked);
+            abort_if($revision !== null && (int) $locked->board_revision !== (int) $revision, 409, 'Zadanie zmieniło się. Odśwież listę i otwórz edycję ponownie.');
             app(TaskCompletionService::class)->apply($locked, $data, $request->user());
+            if ($participants !== null) {
+                app(TaskParticipantService::class)->sync($locked, $participants, $request->user());
+            }
             $locked->save();
             app(GoogleCalendarTaskService::class)->assign($locked, $request->user(), $googleSync);
             $task->setRawAttributes($locked->getAttributes(), true);

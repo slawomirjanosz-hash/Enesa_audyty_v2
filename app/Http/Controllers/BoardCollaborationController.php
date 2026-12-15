@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ActivityLog;
 use App\Models\BoardTask;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\BoardAccessService;
 use App\Services\PersonalBoardService;
 use App\Services\TaskCompletionService;
+use App\Services\TaskParticipantService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -43,17 +43,13 @@ class BoardCollaborationController extends Controller
             abort_unless(app(TaskCompletionService::class)->canManagePeople($card, $request->user()), 403);
             $revision = $kind === 'board' ? 'revision' : 'board_revision';
             abort_unless((int) $card->$revision === (int) $data['revision'], 409, 'Zadanie zmieniło się. Odśwież tablicę.');
-            abort_if(array_diff($data['participants'], self::candidates($card)->pluck('id')->all()), 422, 'Wybierz aktywne osoby mające dostęp do tego modułu i zespołu.');
-            $before = $card->participants()->pluck('users.id')->all();
-            $card->participants()->sync(array_values(array_diff($data['participants'], [$card->assigned_to])));
-            app(TaskCompletionService::class)->participantsChanged($card);
+            app(TaskParticipantService::class)->sync($card, $data['participants'], $request->user());
             if ($kind === 'board') {
                 $card->revision++;
             } else {
                 $card->board_revision = (int) $card->board_revision + 1;
             }
             $card->save();
-            ActivityLog::create(['user_id' => $request->user()->id, 'action' => 'updated', 'auditable_type' => $card::class, 'auditable_id' => $card->id, 'subject_label' => 'Uczestnicy zadania: '.$card->title, 'changes' => ['participants' => ['old' => $before, 'new' => $data['participants']]]]);
 
             return response()->json(['saved' => true]);
         });

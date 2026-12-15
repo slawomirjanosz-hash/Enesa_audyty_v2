@@ -39,6 +39,9 @@ class BoardTaskService
             ];
             if ($card) {
                 app(TaskCompletionService::class)->apply($card, $values, $actor);
+                if (array_key_exists('participants', $data)) {
+                    app(TaskParticipantService::class)->sync($card, $data['participants'], $actor);
+                }
                 $card->save();
 
                 app(GoogleCalendarTaskService::class)->assign($card, $actor, (bool) ($data['google_calendar_sync'] ?? false));
