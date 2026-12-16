@@ -3,12 +3,12 @@
 @section('content')
 @include('internal-applications.styles')
 <div class="fp">
-    <div class="fp-head"><div><h1>Aplikacje wewnętrzne</h1><p class="fp-muted">Uruchamiaj narzędzia HTML bezpośrednio w aplikacji.</p></div></div>
+    <div class="fp-head"><div><h1>Aplikacje wewnętrzne</h1><p class="fp-muted">Dodawaj pliki HTML, zarządzaj nimi i uruchamiaj z menu po lewej.</p></div>@if($canManage)<a class="fp-btn primary" href="#add-application"><i class="ti ti-upload" aria-hidden="true"></i> Wgraj HTML</a>@endif</div>
     @if(session('success'))<div class="fp-note" role="status">{{ session('success') }}</div>@endif
     @if($errors->any())<div class="fp-note fp-error" role="alert">@foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
     <div class="fp-note">Wpisane dane i wyliczenia są tymczasowe. Zamknięcie, odświeżenie lub zmiana aplikacji usuwa jej bieżący stan.</div>
     @if($canManage)
-    <details class="fp-card" @if($applications->isEmpty() || $errors->any()) open @endif><summary>Dodaj aplikację</summary>
+    <section class="fp-card" id="add-application"><h2>Dodaj aplikację z pliku HTML</h2><p class="fp-muted">Wpisz nazwę, kliknij „Wybierz plik”, wskaż plik .html z komputera i kliknij „Dodaj aplikację”.</p>
         <form class="ia-form" method="POST" action="{{ route('internal-applications.store') }}" enctype="multipart/form-data" data-no-draft>
             @csrf
             <label>Nazwa aplikacji<input name="name" required maxlength="120" value="{{ old('name') }}"></label>
@@ -16,7 +16,9 @@
             <span class="fp-muted">Jeden plik HTML UTF-8, maks. 2 MB, z osadzonym kodem JavaScript i stylami. Zewnętrzne zasoby mogą być ograniczone.</span>
             <button class="fp-btn primary">Dodaj aplikację</button>
         </form>
-    </details>
+    </section>
+    @else
+    <div class="fp-note">Możesz uruchamiać aplikacje. Wgrywanie, podmiana i usuwanie plików wymaga uprawnień administratora, pełnego dostępu operacyjnego albo zarządzania ustawieniami firmy.</div>
     @endif
     <section class="fp-card ia-table-wrap">
         <table class="ia-table"><thead><tr><th>Nazwa</th><th>Plik</th><th>Rozmiar</th><th>Aktualizacja</th><th data-sortable="false">Akcje</th></tr></thead><tbody>

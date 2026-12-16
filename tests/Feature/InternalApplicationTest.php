@@ -80,3 +80,21 @@ test('company administrator can manage applications while read only access preve
     $this->delete(route('internal-applications.destroy', $application))->assertForbidden();
     $this->assertDatabaseCount('internal_applications', 1);
 });
+
+test('internal applications follow my profile and expose upload controls to operational administrators', function () {
+    $user = internalApplicationUser('auditor');
+    $user->givePermissionTo(Permission::findOrCreate('system.full_access'));
+    $this->actingAs($user);
+    $this->get(route('internal-applications.index'))->assertOk()
+        ->assertSeeInOrder(['Mój profil', 'Aplikacje wewnętrzne'])
+        ->assertSee('Wgraj HTML')->assertSee('Wybierz plik');
+    $this->post(route('internal-applications.store'), [
+        'name' => 'Narzędzie HTML', 'html_file' => UploadedFile::fake()->createWithContent('tool.html', '<h1>Narzędzie</h1>'),
+    ])->assertRedirect();
+    $application = InternalApplication::firstOrFail();
+    $this->get(route('internal-applications.index'))->assertOk()->assertSee('Dodaj aplikację z pliku HTML');
+    $this->get(route('internal-applications.show', $application))->assertOk()->assertSee('Wgraj HTML')->assertSee('Zarządzaj aplikacjami');
+    $user->givePermissionTo(Permission::findOrCreate('system.full_read_only'));
+    $this->get(route('internal-applications.index'))->assertOk()->assertDontSee('Wgraj HTML');
+    $this->post(route('internal-applications.store'))->assertForbidden();
+});

@@ -18,7 +18,7 @@ class InternalApplicationController extends Controller
 
     public function show(InternalApplication $internalApplication)
     {
-        return view('internal-applications.show', ['application' => $internalApplication]);
+        return view('internal-applications.show', ['application' => $internalApplication, 'canManage' => InternalApplication::canManage(auth()->user())]);
     }
 
     public function store(Request $request)
