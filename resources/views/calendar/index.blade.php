@@ -67,7 +67,7 @@
 @php
     $previousMonth = $month->subMonth()->format('Y-m');
     $nextMonth = $month->addMonth()->format('Y-m');
-    $calendarFilterQuery = ['show_projects' => (int)$showProjects, 'project_scope' => $projectScope, 'project_ids' => $selectedProjectIds, 'show_leaves' => (int)$showLeaves, 'show_sick_leave' => (int)$showSickLeave];
+    $calendarFilterQuery = $calendarEventFilters + ['project_scope' => $projectScope, 'project_ids' => $selectedProjectIds];
     $queryBase = $calendarFilterQuery + ['scope' => $scope] + ($selectedUserIds ? ['user_ids' => $selectedUserIds] : []) + ($showUnassigned ? ['unassigned' => 1] : []);
     $statusLabels = ['todo' => 'To Do', 'in_progress' => 'W trakcie', 'done' => 'Wykonane'];
 @endphp
@@ -107,6 +107,7 @@
 </div>
 
 @include('calendar.filters')
+@if($showTasks || $showMeetings || $showProjects || $showAudits)
 <div class="calendar-stats">
     <div class="calendar-stat"><span>Zadania w miesiącu</span><strong>{{ $stats['month'] }}</strong></div>
     <div class="calendar-stat"><span>Do wykonania</span><strong>{{ $stats['open'] }}</strong></div>
@@ -114,6 +115,7 @@
     <div class="calendar-stat"><span>Wykonane</span><strong style="color:#15803D">{{ $stats['done'] }}</strong></div>
 </div>
 
+@endif
 <section class="calendar-shell">
     <div class="calendar-titlebar">
         <a class="calendar-btn" href="{{ route('calendar.index', ['month' => $previousMonth] + $queryBase) }}" aria-label="Poprzedni miesiąc"><i class="ti ti-chevron-left"></i></a>
@@ -157,8 +159,8 @@
                         @endforeach
                         @foreach($dayTasks as $task)
                             @php
-                                $taskUrl = $task->project ? route('projects.show', $task->project) : route('crm.index', ['tab' => 'tasks']);
-                                $context = $task->project?->name ?? $task->company?->name ?? 'Bez firmy';
+                                $taskUrl = $task->project ? route('projects.show', $task->project) : ($task->audit ? route('audits.show', $task->audit) : route('crm.index', ['tab' => 'tasks']));
+                                $context = $task->project?->name ?? $task->audit?->title ?? $task->company?->name ?? 'Bez firmy';
                                 $taskPeople = collect([$task->assignedUser])->merge($task->participants)->filter()->unique('id')->pluck('name')->implode(', ');
                             @endphp
                             <a href="{{ $taskUrl }}" class="calendar-event priority-{{ $task->priority }} {{ $task->status === 'done' ? 'done' : ($task->due_date?->isBefore(today()) ? 'overdue' : '') }}" title="{{ $task->title }} · {{ $taskPeople ?: 'Nieprzypisane' }} · {{ $statusLabels[$task->status] ?? $task->status }}">
@@ -180,14 +182,16 @@
     </div>
 
     <div class="calendar-legend">
+        @if($showTasks || $showProjects || $showAudits)
         <span><i class="calendar-dot" style="background:#DC2626"></i> wysoki priorytet</span>
         <span><i class="calendar-dot" style="background:#D97706"></i> średni priorytet</span>
         <span><i class="calendar-dot" style="background:#2563EB"></i> niski priorytet</span>
         <span><i class="calendar-dot" style="background:#16A34A"></i> wykonane</span>
-        <span><i class="calendar-dot" style="background:#7C3AED"></i> delegacja</span>
-        <span><i class="calendar-dot" style="background:#0891B2"></i> urlop</span>
-        <span><i class="calendar-dot" style="background:#DB2777"></i> L4</span>
-        <span>◆ kamień milowy projektu</span>
+        @endif
+        @if($calendarEventFilters['show_trips'])<span><i class="calendar-dot" style="background:#7C3AED"></i> delegacja</span>@endif
+        @if($showLeaves)<span><i class="calendar-dot" style="background:#0891B2"></i> urlop</span>@endif
+        @if($showSickLeave)<span><i class="calendar-dot" style="background:#DB2777"></i> L4</span>@endif
+        @if($showProjects || $showAudits)<span>◆ kamień milowy</span>@endif
     </div>
 </section>
 <dialog id="calendar-editor" class="board-dialog" aria-labelledby="calendar-editor-title" @if($errors->any()) data-reopen @endif>

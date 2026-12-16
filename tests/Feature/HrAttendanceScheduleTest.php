@@ -154,7 +154,7 @@ test('attendance calendar respects absence filters and does not duplicate the ap
         HrLeave::create(['user_id' => $this->employee->id, 'created_by' => $this->employee->id, 'type' => $type, 'start_date' => $date, 'end_date' => $date, 'days' => 1, 'approval_status' => $status]);
     }
     app(HrAttendanceService::class)->syncUser($this->employee);
-    $response = $this->actingAs($this->employee)->get(route('calendar.index', ['month' => '2026-11', 'show_leaves' => 0, 'show_sick_leave' => 0]))->assertOk();
+    $response = $this->actingAs($this->employee)->get(route('calendar.index', ['month' => '2026-11', 'show_leaves' => 0, 'show_sick_leave' => 0, 'show_attendance' => 1]))->assertOk();
     $titles = $response->viewData('hrEventsByDate')->collapse()->pluck('title');
     expect($titles)->not->toContain('Obecność: Urlop', 'Obecność: Chorobowe')->toContain('Obecność: Obecny');
     $this->employee->givePermissionTo(Permission::findOrCreate('hr.leaves.view'));

@@ -161,7 +161,7 @@ test('calendar combines project selection with independent leave and sick leave 
     foreach (['annual', 'sick_leave'] as $type) {
         HrLeave::create(['user_id' => $user->id, 'type' => $type, 'approval_status' => 'approved', 'start_date' => '2026-11-25', 'end_date' => '2026-11-25', 'days' => 1]);
     }
-    $url = route('calendar.index', ['month' => '2026-11', 'scope' => 'team', 'project_scope' => 'selected', 'project_ids' => [$project->id], 'show_leaves' => 0, 'show_sick_leave' => 1]);
+    $url = route('calendar.index', ['month' => '2026-11', 'scope' => 'team', 'project_scope' => 'selected', 'project_ids' => [$project->id], 'show_projects' => 1, 'show_leaves' => 0, 'show_sick_leave' => 1]);
     $this->actingAs($user)->get($url)->assertOk()->assertSee('Pokaż wszystkie osoby')
         ->assertViewHas('tasksByDate', fn ($days) => $days->flatten()->pluck('title')->all() === ['Termin FILTER-1'])
         ->assertViewHas('hrEventsByDate', fn ($days) => $days->flatten(1)->pluck('class')->all() === ['sick-leave']);

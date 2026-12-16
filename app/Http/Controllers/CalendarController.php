@@ -74,6 +74,11 @@ class CalendarController extends Controller
             'project_scope' => ['nullable', 'in:all,selected'],
             'project_ids' => ['nullable', 'array', 'max:500'],
             'project_ids.*' => ['integer', 'distinct'],
+            'show_tasks' => ['nullable', 'boolean'],
+            'show_meetings' => ['nullable', 'boolean'],
+            'show_audits' => ['nullable', 'boolean'],
+            'show_trips' => ['nullable', 'boolean'],
+            'show_attendance' => ['nullable', 'boolean'],
             'show_projects' => ['nullable', 'boolean'],
             'show_leaves' => ['nullable', 'boolean'],
             'show_sick_leave' => ['nullable', 'boolean'],
@@ -99,12 +104,23 @@ class CalendarController extends Controller
         $showUnassigned = $scope === 'team' && $request->boolean('unassigned');
 
         $tasksQuery = Task::query()
-            ->with(['assignedUser', 'participants', 'company', 'project', 'crmOpportunity', 'scheduleCard.participants'])
+            ->with(['assignedUser', 'participants', 'company', 'project', 'audit', 'crmOpportunity', 'scheduleCard.participants'])
             ->whereNotNull('due_date')
             ->whereBetween('due_date', [$gridStart->toDateString(), $gridEnd->toDateString()])
             ->orderBy('due_date')
             ->orderByRaw("CASE priority WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END")
             ->orderBy('title');
+
+        $filterKeys = ['show_tasks', 'show_meetings', 'show_projects', 'show_audits', 'show_trips', 'show_attendance', 'show_leaves', 'show_sick_leave'];
+        $showByDefault = ! $request->hasAny($filterKeys);
+        $showTasks = $request->boolean('show_tasks', $showByDefault);
+        $showMeetings = $request->boolean('show_meetings', $showByDefault);
+        $auditsEnabled = CompanySettings::moduleIsEnabled('audits');
+        $showAudits = $auditsEnabled && $request->boolean('show_audits', $showByDefault);
+        $canViewTrips = CompanySettings::moduleIsEnabled('hr') && ($user->hasRole('superadmin') || $user->canAny(['system.full_access', 'hr.delegations.view']));
+        $canViewAttendance = CompanySettings::moduleIsEnabled('hr') && ($user->hasRole('superadmin') || $user->canAny(['system.full_access', 'hr.attendance.view']));
+        $showTrips = $canViewTrips && $request->boolean('show_trips', $showByDefault);
+        $showAttendance = $canViewAttendance && $request->boolean('show_attendance', $showByDefault);
 
         $crmEnabled = CompanySettings::moduleIsEnabled('crm');
         $projectsEnabled = CompanySettings::moduleIsEnabled('projects');
@@ -114,27 +130,30 @@ class CalendarController extends Controller
         $projectScope = $validated['project_scope'] ?? 'all';
         $selectedProjectIds = array_map('intval', $validated['project_ids'] ?? []);
         abort_if(array_diff($selectedProjectIds, $calendarProjects->pluck('id')->all()), 403);
-        $showProjects = $request->boolean('show_projects', true);
+        $showProjects = $projectsEnabled && $request->boolean('show_projects', $showByDefault);
         if ($showProjects) {
             foreach ($calendarProjects as $calendarProject) {
                 app(ProjectScheduleDelayService::class)->syncProject($calendarProject->id);
             }
         }
-        if (! $showProjects) {
-            $tasksQuery->whereNull('project_id');
-        } elseif ($projectScope === 'selected') {
-            $tasksQuery->where(fn ($query) => $query->whereNull('project_id')->orWhereIn('project_id', $selectedProjectIds));
-        }
-        $showLeaves = $request->boolean('show_leaves', true);
-        $showSickLeave = $request->boolean('show_sick_leave', true);
+        $showLeaves = $request->boolean('show_leaves', $showByDefault);
+        $showSickLeave = $request->boolean('show_sick_leave', $showByDefault);
         $canViewCalendarLeaves = CompanySettings::moduleIsEnabled('hr') && ($user->hasRole('superadmin') || $user->canAny(['system.full_access', 'hr.leaves.view']));
-        if (! $crmEnabled && ! $projectsEnabled) {
-            $tasksQuery->whereRaw('1 = 0');
-        } elseif (! $crmEnabled) {
-            $tasksQuery->whereNotNull('project_id');
-        } elseif (! $projectsEnabled) {
-            $tasksQuery->whereNull('project_id');
-        }
+        $showLeaves = ($canViewCalendarLeaves || $canViewAttendance) && $showLeaves;
+        $showSickLeave = ($canViewCalendarLeaves || $canViewAttendance) && $showSickLeave;
+        $tasksQuery->where(function ($query) use ($crmEnabled, $showTasks, $showProjects, $showAudits, $projectScope, $selectedProjectIds): void {
+            $query->whereRaw('1 = 0');
+            if ($crmEnabled && $showTasks) {
+                $query->orWhere(fn ($tasks) => $tasks->whereNull('project_id')->whereNull('audit_id'));
+            }
+            if ($showProjects) {
+                $query->orWhere(fn ($tasks) => $tasks->whereNotNull('project_id')
+                    ->when($projectScope === 'selected', fn ($tasks) => $tasks->whereIn('project_id', $selectedProjectIds)));
+            }
+            if ($showAudits) {
+                $query->orWhereNotNull('audit_id');
+            }
+        });
 
         $tasksQuery->where(function ($query) use ($calendarUserIds, $showUnassigned) {
             if ($calendarUserIds) {
@@ -157,6 +176,7 @@ class CalendarController extends Controller
             }
         });
         $personalTasks = BoardTask::calendarEntries()->with('assignee')
+            ->whereIn('calendar_kind', array_filter([$showTasks ? 'task' : null, $showMeetings ? 'meeting' : null]))
             ->whereBetween('due_date', [$gridStart->toDateString(), $gridEnd->toDateString()])
             ->where(function ($query) use ($calendarUserIds, $showUnassigned) {
                 if ($calendarUserIds) {
@@ -184,7 +204,7 @@ class CalendarController extends Controller
             }
         };
 
-        if ($hrEnabled && ($user->hasRole('superadmin') || $user->canAny(['system.full_access', 'hr.delegations.view']))) {
+        if ($hrEnabled && $showTrips) {
             $trips = HrBusinessTrip::with('user')
                 ->where('departure_at', '<=', $gridEnd->endOfDay())
                 ->where(fn ($query) => $query->whereNull('return_at')->orWhere('return_at', '>=', $gridStart->startOfDay()))
@@ -204,7 +224,7 @@ class CalendarController extends Controller
             }
         }
 
-        if ($hrEnabled && ($user->hasRole('superadmin') || $user->canAny(['system.full_access', 'hr.leaves.view']))) {
+        if ($hrEnabled && $canViewCalendarLeaves && ($showLeaves || $showSickLeave)) {
             $leaves = HrLeave::with('user')->whereIn('approval_status', ['legacy', 'approved', 'recorded'])->whereDate('start_date', '<=', $gridEnd)
                 ->whereDate('end_date', '>=', $gridStart)
                 ->when($hrUserIds, fn ($query) => $query->whereIn('user_id', $hrUserIds))->get();
@@ -225,13 +245,17 @@ class CalendarController extends Controller
                 }
             }
         }
-        $canViewAttendance = CompanySettings::moduleIsEnabled('hr') && ($user->hasRole('superadmin') || $user->canAny(['system.full_access', 'hr.attendance.view']));
-        if ($canViewAttendance && $hrEnabled) {
+        if ($canViewAttendance && $hrEnabled && ($showAttendance || $showLeaves || $showSickLeave)) {
             $attendanceIds = $scope === 'team' && HrAccess::canViewTeam($user) ? ($selectedUserIds ?: $users->pluck('id')->all()) : [$user->id];
             $attendanceEntries = HrAttendance::with('user')->where('excluded_from_auto', false)->whereIn('user_id', $attendanceIds)
                 ->whereBetween('work_date', [$gridStart->toDateString(), $gridEnd->toDateString()])->get();
             foreach ($attendanceEntries as $entry) {
-                if (($entry->status === 'leave' && ! $showLeaves) || ($entry->status === 'sick' && ! $showSickLeave)) {
+                $visible = match ($entry->status) {
+                    'leave' => $showLeaves,
+                    'sick' => $showSickLeave,
+                    default => $showAttendance,
+                };
+                if (! $visible) {
                     continue;
                 }
                 if ($entry->source === 'automatic' && in_array($entry->status, ['leave', 'sick'], true) && $canViewCalendarLeaves) {
@@ -262,9 +286,22 @@ class CalendarController extends Controller
         $taskCompanies = $canCreateCrmTasks ? app(AuditorAccessService::class)->scopeByCompanyAccess(Company::clients()->where('status', '!=', 'archived')->orderBy('name'), $user, 'can_view_dashboard', 'id')->get() : collect();
         $taskOpportunities = $canCreateCrmTasks ? app(AuditorAccessService::class)->scopeByCompanyAccess(CrmOpportunity::orderBy('title'), $user, 'can_view_dashboard')->get() : collect();
 
+        $calendarLayers = [
+            'show_tasks' => ['label' => 'Zadania', 'visible' => true, 'checked' => $showTasks],
+            'show_meetings' => ['label' => 'Spotkania', 'visible' => true, 'checked' => $showMeetings],
+            'show_projects' => ['label' => 'Projekty', 'visible' => $projectsEnabled, 'checked' => $showProjects],
+            'show_audits' => ['label' => 'Audyty', 'visible' => $auditsEnabled, 'checked' => $showAudits],
+            'show_trips' => ['label' => 'Delegacje', 'visible' => $canViewTrips, 'checked' => $showTrips],
+            'show_attendance' => ['label' => 'Obecności', 'visible' => $canViewAttendance, 'checked' => $showAttendance],
+            'show_leaves' => ['label' => 'Pokaż urlopy', 'visible' => $canViewCalendarLeaves || $canViewAttendance, 'checked' => $showLeaves],
+            'show_sick_leave' => ['label' => 'Pokaż L4', 'visible' => $canViewCalendarLeaves || $canViewAttendance, 'checked' => $showSickLeave],
+        ];
+        $calendarEventFilters = array_map(fn ($layer) => (int) $layer['checked'], $calendarLayers);
+
         return view('calendar.index', compact(
             'canViewAttendance', 'month', 'gridStart', 'gridEnd', 'days', 'tasksByDate', 'hrEventsByDate', 'users',
             'scope', 'selectedUserIds', 'showUnassigned', 'canViewTeam', 'stats', 'personalByDate', 'canCreateCrmTasks', 'canAssignCrmTeam', 'taskUsers', 'taskCompanies', 'taskOpportunities',
+            'calendarLayers', 'calendarEventFilters', 'showTasks', 'showMeetings', 'showAudits',
             'showProjects', 'calendarProjects', 'projectsEnabled', 'projectScope', 'selectedProjectIds', 'showLeaves', 'showSickLeave', 'canViewCalendarLeaves'
         ));
     }
