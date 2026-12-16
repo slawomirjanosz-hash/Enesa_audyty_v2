@@ -27,12 +27,14 @@ class UserPermissions
         $settings = CompanySettings::first();
 
         return collect(RolePermissionCatalog::groups())
-            ->filter(fn (array $group, string $key) => in_array($key, ['settings', 'advanced'], true)
+            ->filter(fn (array $group, string $key) => in_array($key, ['settings', 'advanced', 'internal_applications'], true)
                 || ($settings?->moduleEnabled($key) ?? ($key !== 'cylinders')))
             ->map(function (array $group) use ($manager) {
                 $group['permissions'] = array_filter($group['permissions'],
                     fn (string $name) => $manager->hasRole('superadmin')
-                        || $manager->can('settings.roles.manage') || $manager->checkPermissionTo($name), ARRAY_FILTER_USE_KEY);
+                        || $manager->can('settings.roles.manage')
+                        || ($manager->hasRole('admin') && str_starts_with($name, 'internal_applications.'))
+                        || $manager->checkPermissionTo($name), ARRAY_FILTER_USE_KEY);
 
                 return $group;
             })->filter(fn (array $group) => $group['permissions'] !== [])->all();

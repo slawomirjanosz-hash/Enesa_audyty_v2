@@ -155,7 +155,7 @@ class RoleController extends Controller
         $settings = CompanySettings::query()->first();
 
         return collect(RolePermissionCatalog::groups())
-            ->filter(fn (array $group, string $key) => in_array($key, ['settings', 'advanced'], true)
+            ->filter(fn (array $group, string $key) => in_array($key, ['settings', 'advanced', 'internal_applications'], true)
                 || ($settings?->moduleEnabled($key) ?? ($key !== 'cylinders')))
             ->all();
     }

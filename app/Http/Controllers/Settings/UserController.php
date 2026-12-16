@@ -9,6 +9,7 @@ use App\Models\AuditorDocumentAccess;
 use App\Models\Company;
 use App\Models\CompanySettings;
 use App\Models\Document;
+use App\Models\InternalApplication;
 use App\Models\User;
 use App\Services\AccountSecurityService;
 use App\Services\ActivityLogService;
@@ -138,9 +139,18 @@ class UserController extends Controller
                 ->map(function (User $user) use ($selected, $manager) {
                     $grants = $user->getAllPermissions()->pluck('name')->all();
                     $full = $user->hasRole('superadmin') || in_array('system.full_access', $grants, true);
-                    $access = collect($selected)->filter(fn ($name) => ($user->hasRole('superadmin') && $name !== 'hr.vehicles.responsible')
-                        || in_array($name, $grants, true)
-                        || ($full && ! in_array($name, ['settings.company.manage', 'settings.roles.manage', 'settings.users.manage', 'activity_log.view', 'hr.vehicles.responsible'], true)))->values()->all();
+                    $access = collect($selected)->filter(function (string $name) use ($user, $grants, $full): bool {
+                        if ($name === 'internal_applications.view') {
+                            return InternalApplication::canView($user);
+                        }
+                        if ($name === 'internal_applications.manage') {
+                            return InternalApplication::canManage($user);
+                        }
+
+                        return ($user->hasRole('superadmin') && $name !== 'hr.vehicles.responsible')
+                            || in_array($name, $grants, true)
+                            || ($full && ! in_array($name, ['settings.company.manage', 'settings.roles.manage', 'settings.users.manage', 'activity_log.view', 'hr.vehicles.responsible'], true));
+                    })->values()->all();
 
                     return ['user' => $user, 'grants' => $grants, 'access' => $access, 'full' => $full,
                         'manageable' => $this->roleRank($manager) > $this->roleRank($user)];
