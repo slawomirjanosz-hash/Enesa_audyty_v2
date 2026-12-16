@@ -17,7 +17,7 @@
 <p>Obecna lokalizacja: <strong>{{$vehicle->usage_location ?: 'Nieokreślona'}}</strong></p>
 @if(!(int)$vehicle->location_revision && $vehicle->usage_location)<p>Dotychczasowa lokalizacja obowiązuje bezterminowo do zapisania planu. Data jej rozpoczęcia nie była rejestrowana.</p>@endif
 @if($canEditLocation)
-<p>Domyślny okres obejmuje bieżący miesiąc. Daty są włączne. Przy zmianie aktualnego przypisania dotychczasowa lokalizacja zostaje zachowana do wczoraj, a nowa obowiązuje od dzisiaj. Nie można nadpisywać zakończonej historii.</p>
+<p>Domyślny okres obejmuje bieżący miesiąc. Daty są włączne. Przy zmianie aktualnego przypisania dotychczasowa lokalizacja zostaje zachowana do wczoraj, a nowa obowiązuje od dzisiaj. Można uzupełniać minione okresy, jeśli nie kolidują z zapisaną historią. Nie można nadpisywać zakończonej historii.</p>
 <form method="POST" action="{{route('hr.vehicles.location-plan.save',$vehicle)}}" id="location-plan" data-form-draft="false">
 @csrf @method('PUT')
 <input type="hidden" name="revision" value="{{old('revision',$vehicle->location_revision)}}">

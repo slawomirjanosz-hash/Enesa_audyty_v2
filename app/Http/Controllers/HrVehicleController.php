@@ -66,7 +66,7 @@ class HrVehicleController extends Controller
         $data = $request->validate([
             'revision' => ['required', 'integer', 'min:0'],
             'periods' => ['sometimes', 'array', 'max:100'],
-            'periods.*.id' => ['nullable', 'integer'],
+            'periods.*.id' => ['nullable', 'integer', 'distinct'],
             'periods.*.location' => ['required', 'string', 'max:255'],
             'periods.*.starts_on' => ['required', 'date_format:Y-m-d'],
             'periods.*.ends_on' => ['nullable', 'date_format:Y-m-d'],
@@ -75,9 +75,11 @@ class HrVehicleController extends Controller
         usort($periods, fn ($a, $b) => strcmp($a['starts_on'], $b['starts_on']));
         $lastEnd = null;
         foreach ($periods as $i => $period) {
-            if ((! empty($period['ends_on']) && $period['ends_on'] < max($period['starts_on'], now('Europe/Warsaw')->toDateString()))
-                || ($i > 0 && ($lastEnd === null || $period['starts_on'] <= $lastEnd))) {
-                throw ValidationException::withMessages(['periods' => 'Daty muszą być uporządkowane i nie mogą się nakładać.']);
+            if (! empty($period['ends_on']) && $period['ends_on'] < $period['starts_on']) {
+                throw ValidationException::withMessages(['periods' => 'Data końcowa nie może być wcześniejsza niż data rozpoczęcia.']);
+            }
+            if ($i > 0 && ($lastEnd === null || $period['starts_on'] <= $lastEnd)) {
+                throw ValidationException::withMessages(['periods' => 'Okresy przypisania lokalizacji nie mogą się nakładać.']);
             }
             $lastEnd = $period['ends_on'] ?? null;
         }

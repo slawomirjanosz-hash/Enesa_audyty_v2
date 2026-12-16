@@ -109,3 +109,54 @@ test('location dialog loads a fragment and saves without leaving the vehicle tab
         ['location' => 'Baza', 'starts_on' => '2026-11-30', 'ends_on' => '2026-11-01'],
     ]])->assertUnprocessable()->assertJsonValidationErrors('periods');
 });
+
+test('a November history interval and December assignment from the screenshot save with their original dates', function () {
+    $this->travelTo(Carbon::parse('2026-12-16 08:00', 'Europe/Warsaw'));
+    $user = locationPlanPerson();
+    $car = HrVehicle::create(['name' => 'Aveo', 'registration_number' => 'HISTORY-NOV', 'type' => 'company', 'usage_location' => 'B26014 schron']);
+    $this->actingAs($user)->putJson(route('hr.vehicles.location-plan.save', $car), ['revision' => 0, 'periods' => [
+        ['location' => 'B26014 schron', 'starts_on' => '2026-11-01', 'ends_on' => '2026-11-30'],
+        ['location' => 'B25007 Szczyglowice', 'starts_on' => '2026-12-04', 'ends_on' => '2026-12-31'],
+    ]])->assertOk()->assertJsonPath('location', 'B25007 Szczyglowice');
+    expect($car->fresh()->locationPeriods->firstWhere('location', 'B25007 Szczyglowice')->starts_on->toDateString())->toBe('2026-12-04');
+    $this->get(route('hr.vehicles.location-plan', $car))->assertOk()->assertSee('30.11.2026');
+    $this->travelTo(Carbon::parse('2026-12-02 08:00', 'Europe/Warsaw'));
+    expect($car->fresh()->usage_location)->toBeNull();
+    $this->travelTo(Carbon::parse('2026-12-31 23:59', 'Europe/Warsaw'));
+    expect($car->fresh()->usage_location)->toBe('B25007 Szczyglowice');
+});
+
+test('missing past locations can be appended after a plan exists without truncating their dates', function () {
+    $this->travelTo(Carbon::parse('2026-12-16 08:00', 'Europe/Warsaw'));
+    $user = locationPlanPerson();
+    $car = HrVehicle::create(['name' => 'Auto', 'registration_number' => 'FILL-GAP', 'type' => 'company']);
+    $plans = app(HrVehicleLocationPlan::class);
+    $plans->save($car, [['location' => 'A', 'starts_on' => '2026-11-01', 'ends_on' => '2026-11-30']], 0);
+    $this->actingAs($user)->putJson(route('hr.vehicles.location-plan.save', $car), ['revision' => 1, 'periods' => [
+        ['location' => 'B', 'starts_on' => '2026-12-04', 'ends_on' => '2026-12-31'],
+    ]])->assertOk()->assertJsonPath('location', 'B');
+    expect($car->fresh()->locationPeriods->firstWhere('location', 'B')->starts_on->toDateString())->toBe('2026-12-04');
+    expect($car->fresh()->locationPeriods)->toHaveCount(2);
+});
+
+test('past dates cannot overwrite archived history or use period identifiers from another car', function () {
+    $this->travelTo(Carbon::parse('2026-12-16 08:00', 'Europe/Warsaw'));
+    $user = locationPlanPerson();
+    $car = HrVehicle::create(['name' => 'Auto', 'registration_number' => 'PROTECTED-HISTORY', 'type' => 'company']);
+    app(HrVehicleLocationPlan::class)->save($car, [['location' => 'A', 'starts_on' => '2026-11-01', 'ends_on' => '2026-11-30']], 0);
+    $history = $car->fresh()->locationPeriods->first();
+    $url = route('hr.vehicles.location-plan.save', $car);
+    $this->actingAs($user)->putJson($url, ['revision' => 1, 'periods' => [
+        ['location' => 'B', 'starts_on' => '2026-11-15', 'ends_on' => '2026-12-31'],
+    ]])->assertUnprocessable()->assertJsonValidationErrors('periods');
+    $this->putJson($url, ['revision' => 1, 'periods' => [
+        ['id' => $history->id, 'location' => 'Changed', 'starts_on' => '2026-11-01', 'ends_on' => '2026-11-30'],
+    ]])->assertUnprocessable()->assertJsonValidationErrors('periods');
+    expect($car->fresh()->location_revision)->toBe(1);
+    expect($history->fresh()->location)->toBe('A');
+    $other = HrVehicle::create(['name' => 'Other', 'registration_number' => 'OTHER-HISTORY', 'type' => 'company']);
+    $foreign = $other->locationPeriods()->create(['location' => 'C', 'starts_on' => '2026-12-01', 'ends_on' => '2026-12-31']);
+    $this->putJson($url, ['revision' => 1, 'periods' => [
+        ['id' => $foreign->id, 'location' => 'C', 'starts_on' => '2026-12-01', 'ends_on' => '2026-12-31'],
+    ]])->assertUnprocessable()->assertJsonValidationErrors('periods');
+});
