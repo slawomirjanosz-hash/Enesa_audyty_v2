@@ -138,6 +138,7 @@ test('restored platform questionnaire hides private analysis and does not embed 
 });
 
 test('profile source answers preserve unknown answers and repeater identities', function () {
+    $this->freezeTime();
     $bridge = app(IsoHtmlState::class);
     $release = app(IsoPlatformRelease::class);
     $profile = $release->profile();
