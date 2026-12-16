@@ -70,7 +70,7 @@
     </div>
 </form>
 <div class="alert access-note"><i class="ti ti-info-circle" aria-hidden="true"></i><div>
-    <p><strong>Pełny dostęp operacyjny</strong> omija ograniczenia modułów. Aby je przywrócić, odłącz również to uprawnienie.</p>
+    <p><strong>Pełny dostęp operacyjny</strong> omija ograniczenia modułów, z wyjątkiem osobno nadawanego dostępu do aplikacji wewnętrznych. Aby przywrócić pozostałe ograniczenia, odłącz również to uprawnienie.</p>
     <p>Odłączenie dotyczy tylko wskazanej osoby. Przydziały firm i dokumentów audytora zmienisz w edycji jego konta.</p>
 </div></div>
 @if($selected === [])
@@ -92,7 +92,7 @@
             <td>
                 @foreach($row['access'] as $name)
                 <div class="grant">{{ $labels[$name] }}
-                    <small>({{ $user->hasRole('superadmin') ? 'superadmin' : (in_array($name, $row['grants'], true) ? ($user->individual_permissions ? 'indywidualne' : 'indywidualne / z roli') : 'pełny dostęp operacyjny') }})</small>
+                    <small>({{ $user->hasRole('superadmin') ? 'superadmin' : (in_array($name, $row['grants'], true) ? ($user->individual_permissions ? 'indywidualne' : 'indywidualne / z roli') : (str_starts_with($name, 'internal_applications.') && $user->hasRole('admin') ? 'administrator — dostęp stały' : 'pełny dostęp operacyjny')) }})</small>
                 </div>
                 @endforeach
                 @if($row['full'])

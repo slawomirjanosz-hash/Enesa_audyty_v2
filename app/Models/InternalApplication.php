@@ -10,9 +10,21 @@ class InternalApplication extends Model
 
     protected $hidden = ['html_content'];
 
+    public static function canView(?User $user): bool
+    {
+        return self::isStaff($user) && ($user->hasAnyRole(['superadmin', 'admin'])
+            || $user->getAllPermissions()->pluck('name')->intersect(['internal_applications.view', 'internal_applications.manage'])->isNotEmpty());
+    }
+
     public static function canManage(?User $user): bool
     {
-        return $user && ! $user->hasFullReadOnlyAccess()
-            && ($user->hasRole('superadmin') || $user->canAny(['system.full_access', 'settings.company.manage']));
+        return self::isStaff($user) && ! $user->hasFullReadOnlyAccess()
+            && ($user->hasAnyRole(['superadmin', 'admin'])
+                || $user->getAllPermissions()->contains('name', 'internal_applications.manage'));
+    }
+
+    private static function isStaff(?User $user): bool
+    {
+        return $user && ! $user->hasAnyRole(['client_admin', 'client_user']) && $user->getRoleNames()->isNotEmpty();
     }
 }

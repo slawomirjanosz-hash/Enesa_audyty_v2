@@ -10,6 +10,8 @@ class InternalApplicationController extends Controller
 {
     public function index()
     {
+        abort_unless(InternalApplication::canView(auth()->user()), 403);
+
         return view('internal-applications.index', [
             'applications' => InternalApplication::query()->orderBy('name')->get(['id', 'name', 'original_filename', 'size', 'updated_at']),
             'canManage' => InternalApplication::canManage(auth()->user()),
@@ -18,6 +20,8 @@ class InternalApplicationController extends Controller
 
     public function show(InternalApplication $internalApplication)
     {
+        abort_unless(InternalApplication::canView(auth()->user()), 403);
+
         return view('internal-applications.show', ['application' => $internalApplication, 'canManage' => InternalApplication::canManage(auth()->user())]);
     }
 

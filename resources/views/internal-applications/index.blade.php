@@ -18,7 +18,7 @@
         </form>
     </section>
     @else
-    <div class="fp-note">Możesz uruchamiać aplikacje. Wgrywanie, podmiana i usuwanie plików wymaga uprawnień administratora, pełnego dostępu operacyjnego albo zarządzania ustawieniami firmy.</div>
+    <div class="fp-note">Masz dostęp do przeglądania i używania aplikacji. Dodawanie, modyfikowanie i usuwanie wymaga uprawnienia „Zarządzanie aplikacjami wewnętrznymi”.</div>
     @endif
     <section class="fp-card ia-table-wrap">
         <table class="ia-table"><thead><tr><th>Nazwa</th><th>Plik</th><th>Rozmiar</th><th>Aktualizacja</th><th data-sortable="false">Akcje</th></tr></thead><tbody>

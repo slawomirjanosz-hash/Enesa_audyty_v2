@@ -118,6 +118,10 @@ class RolePermissionCatalog
             'activity_log' => ['label' => 'Lista zmian', 'permissions' => [
                 'activity_log.view' => 'Podgląd historii zmian i logowań użytkowników',
             ]],
+            'internal_applications' => ['label' => 'Aplikacje wewnętrzne', 'description' => 'Domyślnie wyłączone dla pracowników. Administratorzy mają pełny dostęp. Zarządzanie obejmuje również używanie aplikacji.', 'permissions' => [
+                'internal_applications.view' => 'Przeglądanie i używanie aplikacji wewnętrznych',
+                'internal_applications.manage' => 'Zarządzanie aplikacjami wewnętrznymi — dodawanie, modyfikowanie i usuwanie (obejmuje używanie)',
+            ]],
             'advanced' => ['label' => 'Uprawnienia nadrzędne', 'permissions' => [
                 'system.full_access' => 'Pełny dostęp operacyjny (pomija szczegółowe ograniczenia)',
                 'system.full_read_only' => 'Pełny dostęp tylko do odczytu (wszystkie dane bez możliwości zmian)',
