@@ -434,6 +434,35 @@ test('admin can attach an unlinked offer to a lead of the same company', functio
         ->and(CrmActivity::where('company_id', $company->id)->where('type', 'offer_status_changed')->exists())->toBeTrue();
 });
 
+test('pipeline offer picker loads only lightweight fields and preserves offer visibility', function (bool $isAdmin) {
+    $user = User::factory()->create();
+    $user->assignRole(Role::findOrCreate($isAdmin ? 'admin' : 'pipeline_employee'));
+    if (! $isAdmin) {
+        $user->givePermissionTo([Permission::findOrCreate('crm.view'), Permission::findOrCreate('offers.view')]);
+    }
+    $other = User::factory()->create();
+    $company = Company::create(['name' => 'Firma listy ofert', 'company_type' => 'client', 'status' => 'active']);
+    $lead = CrmOpportunity::create(['title' => 'Lead listy', 'company_id' => $company->id, 'stage' => 'new_lead', 'created_by' => $user->id]);
+    $base = ['company_id' => $company->id, 'status' => 'w_toku', 'created_by_id' => $user->id, 'assigned_user_id' => $user->id];
+    $first = Offer::create($base + ['offer_number' => 'PICKER_1', 'offer_slug' => 'TEST', 'offer_title' => 'Duża oferta', 'text_sections' => [['body' => str_repeat('Duża treść ', 100000)]]]);
+    $second = Offer::create($base + ['offer_number' => 'PICKER_2', 'offer_full_number' => 'PEŁNY_PICKER_2']);
+    $hidden = Offer::create(array_replace($base, ['offer_number' => 'PICKER_OTHER', 'assigned_user_id' => $other->id, 'created_by_id' => $other->id]));
+    Offer::create($base + ['offer_number' => 'PICKER_TEMPLATE', 'is_template' => true]);
+    Offer::create($base + ['offer_number' => 'PICKER_LINKED', 'crm_opportunity_id' => $lead->id]);
+    $deleted = Offer::create($base + ['offer_number' => 'PICKER_DELETED']);
+    $deleted->delete();
+    $response = $this->actingAs($user)->get(route('crm.index', ['tab' => 'pipeline']))->assertOk();
+    if ($isAdmin) {
+        $response->assertSee('PICKER_1_TEST')->assertSee('PEŁNY_PICKER_2');
+    }
+    $offers = $response->viewData('unlinkedOffers');
+    expect($offers->modelKeys())->toBe($isAdmin ? [$hidden->id, $second->id, $first->id] : [$second->id, $first->id]);
+    foreach ($offers as $offer) {
+        expect(array_keys($offer->getAttributes()))->toBe(['id', 'company_id', 'offer_number', 'offer_full_number', 'offer_slug', 'offer_title']);
+        expect($offer->relationLoaded('company'))->toBeFalse();
+    }
+})->with([true, false]);
+
 test('offer cannot be attached to a lead of another company', function () {
     $admin = User::factory()->create();
     $admin->assignRole('admin');

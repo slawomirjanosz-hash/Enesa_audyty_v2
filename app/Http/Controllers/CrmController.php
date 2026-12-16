@@ -102,7 +102,8 @@ class CrmController extends Controller
             : collect();
 
         $unlinkedOffers = $currentTab === 'pipeline' ? $access->scopeByCompanyAccess(
-            Offer::with('company')->where('is_template', false)->whereNull('crm_opportunity_id')->orderByDesc('created_at'),
+            Offer::query()->select(['id', 'company_id', 'offer_number', 'offer_full_number', 'offer_slug', 'offer_title'])
+                ->where('is_template', false)->whereNull('crm_opportunity_id')->orderByDesc('created_at')->orderByDesc('id'),
             $authUser,
             'can_view_offers'
         )->get() : collect();
