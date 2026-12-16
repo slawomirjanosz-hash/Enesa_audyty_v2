@@ -26,7 +26,9 @@ test('administrator can upload rename replace run and delete an HTML application
     $this->get(route('internal-applications.index'))->assertOk()->assertSee('IRP')->assertSee('internal-applications-navigation');
     $this->get(route('internal-applications.show', $application))->assertOk()
         ->assertSee('sandbox="allow-scripts allow-downloads allow-modals"', false)
-        ->assertSee('srcdoc="'.e($html).'"', false)->assertDontSee('allow-same-origin');
+        ->assertSee('srcdoc="'.e($html), false)
+        ->assertSee('js/internal-application-state-client.js')
+        ->assertSee('data-state-key="enesa:internal-application:v1:'.auth()->id().':'.$application->id.'"', false)->assertDontSee('allow-same-origin');
     $this->put(route('internal-applications.update', $application), ['name' => 'Nowa nazwa'])->assertRedirect();
     expect($application->fresh()->html_content)->toBe($html);
     $this->put(route('internal-applications.update', $application), [
