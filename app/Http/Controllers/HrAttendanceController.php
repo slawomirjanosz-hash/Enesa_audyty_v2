@@ -8,6 +8,7 @@ use App\Services\HrAttendanceService;
 use App\Support\HrAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class HrAttendanceController extends Controller
 {
@@ -27,8 +28,9 @@ class HrAttendanceController extends Controller
         $employees = $canTeam ? User::whereDoesntHave('roles', fn ($query) => $query->whereIn('name', ['client_admin', 'client_user']))->orderBy('name')->get() : collect([$employee]);
         $settings = $service->settings($employee);
         $settings = array_merge($settings, array_intersect_key($request->session()->getOldInput(), $settings));
+        $defaultHours = $service->suggestedHours($employee, today('Europe/Warsaw')->toDateString());
 
-        return view($request->boolean('print') ? 'hr.attendance.print' : 'hr.attendance.show', compact('employee', 'months', 'sheets', 'canTeam', 'employees', 'settings'));
+        return view($request->boolean('print') ? 'hr.attendance.print' : 'hr.attendance.show', compact('employee', 'months', 'sheets', 'canTeam', 'employees', 'settings', 'defaultHours'));
     }
 
     public function updateSettings(Request $request, User $user): RedirectResponse
@@ -53,7 +55,13 @@ class HrAttendanceController extends Controller
         if (! in_array($data['status'], ['present', 'remote'], true)) {
             $data['started_at'] = $data['finished_at'] = null;
         }
-        HrAttendance::updateOrCreate(['user_id' => $userId, 'work_date' => $data['work_date']], $data);
+        DB::transaction(function () use ($userId, $data): void {
+            $person = User::lockForUpdate()->findOrFail($userId);
+            HrAttendance::updateOrCreate(['user_id' => $userId, 'work_date' => $data['work_date']], $data);
+            if (in_array($data['status'], ['present', 'remote'], true) && ! empty($data['started_at']) && ! empty($data['finished_at'])) {
+                $person->forceFill(['attendance_last_started_at' => $data['started_at'], 'attendance_last_finished_at' => $data['finished_at']])->save();
+            }
+        });
 
         if ($request->boolean('attendance_sheet')) {
             return redirect()->route('hr.attendance.show', ['user_id' => $userId])->with('success', 'Wpis obecności został zapisany.');

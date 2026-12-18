@@ -2,7 +2,7 @@
 @php
     $entry = $row['entry'];
     $visible = $entry && !$entry->excluded_from_auto;
-    $payload = ['work_date'=>$row['date']->toDateString(), 'status'=>$visible ? $entry->status : 'present', 'started_at'=>$visible ? substr((string)$entry->started_at,0,5) : '', 'finished_at'=>$visible ? substr((string)$entry->finished_at,0,5) : '', 'notes'=>$visible ? $entry->notes : ''];
+    $payload = ['work_date'=>$row['date']->toDateString(), 'status'=>$visible ? $entry->status : 'present', 'started_at'=>$visible ? substr((string)$entry->started_at,0,5) : $defaultHours['started_at'], 'finished_at'=>$visible ? substr((string)$entry->finished_at,0,5) : $defaultHours['finished_at'], 'notes'=>$visible ? $entry->notes : ''];
 @endphp
 <tr class="{{ $row['off'] ? 'attendance-off' : '' }}">
     <td data-sort-value="{{ $row['date']->toDateString() }}">{{ $row['date']->format('d.m') }} <small>{{ $row['date']->locale('pl')->shortDayName }}</small></td>

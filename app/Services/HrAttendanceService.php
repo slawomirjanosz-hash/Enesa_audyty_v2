@@ -16,6 +16,27 @@ class HrAttendanceService
 {
     public const STATUSES = ['present' => 'Obecny', 'remote' => 'Praca zdalna', 'leave' => 'Urlop', 'sick' => 'Chorobowe', 'absent' => 'Nieobecny', 'day_off' => 'Dzień wolny'];
 
+    public function suggestedHours(User $user, string $workDate): array
+    {
+        if ($user->attendance_last_started_at && $user->attendance_last_finished_at) {
+            return ['started_at' => substr($user->attendance_last_started_at, 0, 5), 'finished_at' => substr($user->attendance_last_finished_at, 0, 5)];
+        }
+        $entry = HrAttendance::where('user_id', $user->id)->where('source', 'manual')->where('excluded_from_auto', false)
+            ->whereIn('status', ['present', 'remote'])->whereNotNull('started_at')->whereNotNull('finished_at')
+            ->orderByDesc('updated_at')->orderByDesc('id')->first(['started_at', 'finished_at']);
+        if ($entry) {
+            return ['started_at' => substr($entry->started_at, 0, 5), 'finished_at' => substr($entry->finished_at, 0, 5)];
+        }
+        $schedule = $user->attendanceSchedules()->whereDate('effective_from', '<=', $workDate)->latest('effective_from')->first();
+        if ($schedule) {
+            $start = CarbonImmutable::parse($workDate.' '.$schedule->start_time, 'Europe/Warsaw');
+
+            return ['started_at' => $start->format('H:i'), 'finished_at' => $start->addMinutes($schedule->minutes())->format('H:i')];
+        }
+
+        return ['started_at' => '', 'finished_at' => ''];
+    }
+
     public static function rules(): array
     {
         return [

@@ -83,6 +83,8 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $hidden = [
+        'attendance_last_started_at',
+        'attendance_last_finished_at',
         'two_factor_secret',
         'two_factor_recovery_codes',
         'password',

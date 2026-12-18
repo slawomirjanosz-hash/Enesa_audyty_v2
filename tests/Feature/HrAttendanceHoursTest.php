@@ -6,7 +6,7 @@ use App\Models\User;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
-test('attendance hours use the latest earlier working entry and protect other employees', function () {
+test('attendance hours use the last manually entered range and protect other employees', function () {
     CompanySettings::create(['name' => 'HR', 'enabled_modules' => ['hr']]);
     $role = Role::findOrCreate('attendance_employee');
     $role->givePermissionTo(Permission::findOrCreate('hr.attendance.view'));
@@ -22,13 +22,13 @@ test('attendance hours use the latest earlier working entry and protect other em
         HrAttendance::create($data + ['user_id' => $user->id]);
     }
     $url = route('hr.attendance.hours');
-    $this->actingAs($user)->getJson($url.'?work_date=2026-11-23')->assertOk()->assertJson(['started_at' => '07:30', 'finished_at' => '15:30']);
-    $this->getJson($url.'?work_date=2026-11-20')->assertOk()->assertJson(['started_at' => '', 'finished_at' => '']);
+    $this->actingAs($user)->getJson($url.'?work_date=2026-11-23')->assertOk()->assertJson(['started_at' => '10:00', 'finished_at' => '18:00']);
+    $this->getJson($url.'?work_date=2026-11-20')->assertOk()->assertJson(['started_at' => '10:00', 'finished_at' => '18:00']);
     $this->getJson($url.'?work_date=2026-11-23&user_id='.$other->id)->assertForbidden();
     $admin = User::factory()->create();
     $admin->assignRole(Role::findOrCreate('admin'));
     $admin->givePermissionTo('hr.attendance.view');
-    $this->actingAs($admin)->getJson($url.'?work_date=2026-11-23&user_id='.$user->id)->assertOk()->assertJsonPath('started_at', '07:30');
+    $this->actingAs($admin)->getJson($url.'?work_date=2026-11-23&user_id='.$user->id)->assertOk()->assertJsonPath('started_at', '10:00');
     $html = $this->get(route('hr.index', ['tab' => 'attendance']))->assertOk()->getContent();
     preg_match('/<div id="attendance-modal".*?(?=<div id="leave-modal"|$)/s', $html, $match);
     expect($match[0])->not->toContain('leave-document-date');

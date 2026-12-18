@@ -10,8 +10,8 @@ use App\Models\HrVehicle;
 use App\Models\HrVehicleColumnResponsibility;
 use App\Models\HrVehicleLocation;
 use App\Models\User;
+use App\Services\HrAttendanceService;
 use App\Support\HrAccess;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -90,20 +90,9 @@ class HrController extends Controller
         $data = $request->validate(['work_date' => ['required', 'date_format:Y-m-d'], 'user_id' => ['nullable', 'integer']]);
         $personId = $data['user_id'] ?? $user->id;
         abort_unless((int) $personId === $user->id || HrAccess::canViewTeam($user), 403);
-        $entry = HrAttendance::where('user_id', $personId)->whereDate('work_date', '<', $data['work_date'])
-            ->whereIn('status', ['present', 'remote'])->whereNotNull('started_at')->whereNotNull('finished_at')
-            ->orderByDesc('work_date')->orderByDesc('id')->first();
+        $person = User::whereDoesntHave('roles', fn ($query) => $query->whereIn('name', ['client_admin', 'client_user']))->findOrFail($personId);
 
-        $person = User::findOrFail($personId);
-        $schedule = $person->attendanceSchedules()->whereDate('effective_from', '<=', $data['work_date'])->latest('effective_from')->first();
-        if ($schedule) {
-            $start = CarbonImmutable::parse($data['work_date'].' '.$schedule->start_time, 'Europe/Warsaw');
-
-            return response()->json(['started_at' => $start->format('H:i'), 'finished_at' => $start->addMinutes($schedule->minutes())->format('H:i')])->header('Cache-Control', 'private, no-store');
-        }
-
-        return response()->json(['started_at' => $entry ? substr($entry->started_at, 0, 5) : '',
-            'finished_at' => $entry ? substr($entry->finished_at, 0, 5) : ''])->header('Cache-Control', 'private, no-store');
+        return response()->json(app(HrAttendanceService::class)->suggestedHours($person, $data['work_date']))->header('Cache-Control', 'private, no-store');
     }
 
     public function settings(Request $request): View

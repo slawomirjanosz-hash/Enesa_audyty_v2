@@ -1,6 +1,6 @@
 (() => {
     const form = document.getElementById('attendance-form'), modal = document.getElementById('attendance-modal');
-    if (!form || !modal) return;
+    if (!form) return;
     let generation = 0, request;
     const load = async () => {
         const current = ++generation;
@@ -20,8 +20,14 @@
         } catch (_) { /* A failed suggestion never prevents manual attendance entry. */ }
     };
     form.elements.work_date.addEventListener('change', load);
-    form.elements.user_id?.addEventListener('change', load);
+    form.elements.user_id?.addEventListener('change', () => {
+        form.elements.started_at.value = '';
+        form.elements.finished_at.value = '';
+        load();
+    });
     ['started_at', 'finished_at'].forEach(name => form.elements[name].addEventListener('input', () => { generation++; request?.abort(); }));
-    new MutationObserver(() => { if (modal.classList.contains('open')) load(); })
-        .observe(modal, {attributes: true, attributeFilter: ['class']});
+    if (modal) {
+        new MutationObserver(() => { if (modal.classList.contains('open')) load(); })
+            .observe(modal, {attributes: true, attributeFilter: ['class']});
+    }
 })();

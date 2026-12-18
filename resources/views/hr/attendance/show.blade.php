@@ -21,13 +21,13 @@
 <button class="calendar-btn">Zapisz ustawienia</button></form></details>
 @endif
 <details class="attendance-settings" id="attendance-editor" @if($errors->attendance->any()) open @endif><summary>Dodaj lub popraw wpis obecności</summary>
-<form id="attendance-form" method="POST" action="{{ route('hr.attendance.store') }}">@csrf
+<form id="attendance-form" data-hours-url="{{ route('hr.attendance.hours') }}" method="POST" action="{{ route('hr.attendance.store') }}">@csrf
 <input type="hidden" name="user_id" value="{{ $employee->id }}"><input type="hidden" name="attendance_sheet" value="1">
 <div class="attendance-form-grid">
 <label>Data<input type="date" name="work_date" value="{{ old('work_date',today()->toDateString()) }}" required></label>
 <label>Status<select name="status">@foreach(\App\Services\HrAttendanceService::STATUSES as $value=>$label)<option value="{{ $value }}" @selected(old('status')===$value)>{{ $label }}</option>@endforeach</select></label>
-<label>Od godziny<input type="time" name="started_at" value="{{ old('started_at') }}"></label>
-<label>Do godziny<input type="time" name="finished_at" value="{{ old('finished_at') }}"></label>
+<label>Od godziny<input type="time" name="started_at" value="{{ old('started_at', $defaultHours['started_at']) }}"></label>
+<label>Do godziny<input type="time" name="finished_at" value="{{ old('finished_at', $defaultHours['finished_at']) }}"></label>
 </div><label>Uwagi<input name="notes" maxlength="2000" value="{{ old('notes') }}"></label><button class="calendar-btn">Zapisz wpis</button></form></details>
 <p class="attendance-hint">Godziny automatyczne są uzupełniane do bieżącego dnia. Kolejne miesiące dopisują się do tej listy. Własne korekty i dni wolne ustalone w firmie można wpisać ręcznie.</p>
 @foreach($sheets as $sheet)
@@ -39,6 +39,7 @@
 @endforeach
 @endsection
 @push('scripts')
+<script src="{{ asset('js/hr-attendance-hours.js') }}?v=2" defer></script>
 <script>
 const attendanceSettings = @js($settings);
 Object.entries(attendanceSettings).forEach(([key,value])=>{const field=document.getElementById('attendance_'+key);if(field)field.value=value;});
