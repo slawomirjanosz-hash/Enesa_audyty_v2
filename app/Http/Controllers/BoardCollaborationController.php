@@ -58,12 +58,12 @@ class BoardCollaborationController extends Controller
     public function crmStatus(Request $request, Task $task)
     {
         abort_unless(app(PersonalBoardService::class)->crm($request->user())->whereKey($task->id)->exists(), 404);
-        $this->authorize('update', $task);
+        $this->authorize('changeStatus', $task);
         $data = $request->validate(['status' => ['required', Rule::in(['todo', 'in_progress', 'done'])], 'revision' => 'required|integer|min:1', 'confirmation_user_id' => 'sometimes|integer']);
 
         return DB::transaction(function () use ($task, $data, $request) {
             $task = app(PersonalBoardService::class)->crm($request->user())->lockForUpdate()->findOrFail($task->id);
-            $this->authorize('update', $task);
+            $this->authorize('changeStatus', $task);
             abort_unless((int) $task->board_revision === (int) $data['revision'], 409, 'Zadanie zmieniło się. Odśwież tablicę.');
             if (isset($data['confirmation_user_id'])) {
                 app(TaskCompletionService::class)->confirmFor($task, $data['confirmation_user_id'], $data['status'] === 'done', $request->user());

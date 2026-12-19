@@ -42,7 +42,7 @@ test('archive permission follows task write permission not team visibility', fun
     [$admin, $project] = boardFixture();
     $worker = boardWorker($project);
     $worker->givePermissionTo('board.team.view');
-    $own = BoardTask::create(['project_id' => $project->id, 'title' => 'Własne', 'assigned_to' => $worker->id, 'status' => 'done']);
+    $own = BoardTask::create(['project_id' => $project->id, 'title' => 'Własne', 'created_by' => $worker->id, 'assigned_to' => $worker->id, 'status' => 'done']);
     $foreign = BoardTask::create(['project_id' => $project->id, 'title' => 'Cudze', 'assigned_to' => $admin->id]);
     $crm = Task::create(['company_id' => $project->company_id, 'title' => 'Cudze CRM', 'assigned_to' => $admin->id, 'status' => 'todo']);
     $this->actingAs($worker)->patchJson(route('board.archive', ['board', $own->id]), ['revision' => 1, 'restore' => false])->assertOk();

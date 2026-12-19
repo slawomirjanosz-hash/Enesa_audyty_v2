@@ -37,13 +37,23 @@ class BoardAccessService
 
     public function changeStatus(User $user, BoardTask $card): bool
     {
+        if ($user->hasFullReadOnlyAccess()) {
+            return false;
+        }
         if ($card->isCalendarEntry()) {
             return ! $user->hasAnyRole(['client_admin', 'client_user']) && $card->assignedToUser($user->id);
         }
         $owner = $card->project ?? $card->audit;
 
         return $owner && ! $user->hasAnyRole(['client_admin', 'client_user']) && $this->view($user, $owner)
-            && ($card->assignedToUser($user->id) || $this->manage($user, $owner));
+            && ($card->assignedToUser($user->id) || app(TaskCompletionService::class)->canEditContent($card, $user));
+    }
+
+    public function edit(User $user, BoardTask $card): bool
+    {
+        $owner = $card->project ?? $card->audit;
+
+        return $owner && $this->manage($user, $owner) && app(TaskCompletionService::class)->canEditContent($card, $user);
     }
 
     public function mine(User $user): Builder

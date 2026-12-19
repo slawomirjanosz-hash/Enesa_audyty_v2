@@ -264,7 +264,7 @@ test('own and team CRM task permissions have separate visibility and management 
 
     $ownTask = Task::create([
         'title' => 'Moje zadanie do edycji', 'assigned_to' => $owner->id,
-        'created_by' => $other->id, 'status' => 'todo', 'priority' => 'medium',
+        'created_by' => $owner->id, 'status' => 'todo', 'priority' => 'medium',
     ]);
     $otherTask = Task::create([
         'title' => 'Cudze zadanie ukryte', 'assigned_to' => $other->id,
@@ -304,7 +304,7 @@ test('own and team CRM task permissions have separate visibility and management 
     $this->actingAs($manager)->put(route('crm.tasks.update', $otherTask), [
         'title' => 'Cudze zadanie zmienione przez kierownika', 'assigned_to' => $other->id,
         'status' => 'in_progress', 'priority' => 'high',
-    ])->assertRedirect();
+    ])->assertForbidden();
 });
 
 test('task can be linked to an opportunity and remains visible in the CRM task list', function () {

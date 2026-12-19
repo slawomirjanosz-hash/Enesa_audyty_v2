@@ -1363,7 +1363,7 @@ Login: {{ session('new_client_credentials.login') }}<br>Hasło: <code style="whi
                             @endphp
                             <tr>
                                 <td data-sort-value="{{ $task->title }}">
-                                    @if($canManageCrm)
+                                    @if($canManageCrm && auth()->user()->can('update',$task))
                                         <button type="button" onclick="openCompanyTaskEditModal({{ $task->id }}, @js($task->title), @js($task->description), {{ $task->crm_opportunity_id ?? 'null' }}, {{ $task->assigned_to ?? 'null' }}, @js($task->due_date?->format('Y-m-d')), @js($task->priority), @js($task->status))" style="padding:0;border:0;background:none;font:inherit;font-weight:700;color:#1e1e1e;cursor:pointer;text-align:left;">{{ $task->title }}</button>
                                     @else
                                         <div style="font-weight:700;color:#1e1e1e;">{{ $task->title }}</div>
@@ -1387,7 +1387,7 @@ Login: {{ session('new_client_credentials.login') }}<br>Hasło: <code style="whi
                                     @endif
                                 </td>
                                 @if($canManageCrm)
-                                    <td><button type="button" class="btn-action btn-secondary-action" style="padding:5px 9px;border:1px solid #D0CCC0;cursor:pointer;" onclick="openCompanyTaskEditModal({{ $task->id }}, @js($task->title), @js($task->description), {{ $task->crm_opportunity_id ?? 'null' }}, {{ $task->assigned_to ?? 'null' }}, @js($task->due_date?->format('Y-m-d')), @js($task->priority), @js($task->status))"><i class="ti ti-pencil"></i> Edytuj</button></td>
+                                    <td>@can('update',$task)<button type="button" class="btn-action btn-secondary-action" style="padding:5px 9px;border:1px solid #D0CCC0;cursor:pointer;" onclick="openCompanyTaskEditModal({{ $task->id }}, @js($task->title), @js($task->description), {{ $task->crm_opportunity_id ?? 'null' }}, {{ $task->assigned_to ?? 'null' }}, @js($task->due_date?->format('Y-m-d')), @js($task->priority), @js($task->status))"><i class="ti ti-pencil"></i> Edytuj</button>@else<a class="btn-action btn-secondary-action" href="{{route('board.open',['kind'=>'task','id'=>$task->id])}}"><i class="ti ti-eye"></i> Podgląd</a>@endcan</td>
                                 @endif
                             </tr>
                         @endforeach
@@ -1976,8 +1976,8 @@ Login: {{ session('new_client_credentials.login') }}<br>Hasło: <code style="whi
             </div>
             <div class="modal-field">
                 <label for="company-task-description">Opis</label>
+                <textarea id="company-task-description" name="description" rows="8" style="min-height:200px;line-height:1.6" placeholder="Dodatkowe informacje o zadaniu">{{ old('description') }}</textarea>
                 @include('partials.task-participant-picker')
-                <textarea id="company-task-description" name="description" rows="3" placeholder="Dodatkowe informacje o zadaniu">{{ old('description') }}</textarea>
                 @include('partials.task-status-notification')
                 @include('partials.google-calendar-assignment')
             </div>

@@ -591,10 +591,13 @@
                 <td data-sort-value="{{ ['todo' => 0, 'in_progress' => 1, 'done' => 2][$task->status] ?? 3 }}"><span class="badge {{ $overdue ? 'badge-red' : $statusMeta[$task->status]['class'] }}">{{ $statusMeta[$task->status]['label'] }}</span></td>
                 <td style="text-align:center;">
                     <div style="display:flex;gap:4px;justify-content:center;">
-                        @if($canManageOwnTasks)<button class="btn-icon btn-icon-edit" title="Edytuj" onclick="openEditTask({{ $task->id }}, @js($task->title), @js($task->description), {{ $task->assigned_to ?? 'null' }}, {{ $task->company_id ?? 'null' }}, @js($task->due_date?->format('Y-m-d')), '{{ $task->priority }}', '{{ $task->status }}', {{ $task->crm_opportunity_id ?? 'null' }}, {{ count(app(\App\Services\TaskCompletionService::class)->people($task)) }}, {{ count(array_intersect(app(\App\Services\TaskCompletionService::class)->people($task), array_keys($task->completion_confirmations ?? []))) }})">
+                        @if($canManageOwnTasks)@can('update', $task)<button class="btn-icon btn-icon-edit" title="Edytuj" onclick="openEditTask({{ $task->id }}, @js($task->title), @js($task->description), {{ $task->assigned_to ?? 'null' }}, {{ $task->company_id ?? 'null' }}, @js($task->due_date?->format('Y-m-d')), '{{ $task->priority }}', '{{ $task->status }}', {{ $task->crm_opportunity_id ?? 'null' }}, {{ count(app(\App\Services\TaskCompletionService::class)->people($task)) }}, {{ count(array_intersect(app(\App\Services\TaskCompletionService::class)->people($task), array_keys($task->completion_confirmations ?? []))) }})">
                             <i class="ti ti-pencil"></i>
                         </button>
-                        @if(app(\App\Services\TaskCompletionService::class)->complete($task))
+                        @else
+                        <a class="btn-icon" href="{{route('board.open',['kind'=>'task','id'=>$task->id])}}" title="Podgląd zadania" aria-label="Podgląd zadania"><i class="ti ti-eye"></i></a>
+                        @endcan
+                        @if(auth()->user()->can('delete', $task) && app(\App\Services\TaskCompletionService::class)->complete($task))
                         <form method="POST" action="{{ route('crm.tasks.destroy', $task) }}" style="display:inline;" onsubmit="return confirm('Zarchiwizować zadanie?')">
                             @csrf @method('DELETE')
                             <button type="submit" class="btn-icon btn-icon-archive" title="Archiwizuj zadanie" aria-label="Archiwizuj zadanie"><i class="ti ti-archive" aria-hidden="true"></i></button>
@@ -660,10 +663,13 @@
                 <td data-sort-value="{{ ['todo' => 0, 'in_progress' => 1, 'done' => 2][$task->status] ?? 3 }}"><span class="badge {{ $overdue ? 'badge-red' : $statusMeta[$task->status]['class'] }}">{{ $statusMeta[$task->status]['label'] }}</span></td>
                 <td style="text-align:center;">
                     <div style="display:flex;gap:4px;justify-content:center;">
-                        <button class="btn-icon btn-icon-edit" title="Edytuj" onclick="openEditTask({{ $task->id }}, @js($task->title), @js($task->description), {{ $task->assigned_to ?? 'null' }}, {{ $task->company_id ?? 'null' }}, @js($task->due_date?->format('Y-m-d')), '{{ $task->priority }}', '{{ $task->status }}', {{ $task->crm_opportunity_id ?? 'null' }}, {{ count(app(\App\Services\TaskCompletionService::class)->people($task)) }}, {{ count(array_intersect(app(\App\Services\TaskCompletionService::class)->people($task), array_keys($task->completion_confirmations ?? []))) }})">
+                        @can('update', $task)<button class="btn-icon btn-icon-edit" title="Edytuj" onclick="openEditTask({{ $task->id }}, @js($task->title), @js($task->description), {{ $task->assigned_to ?? 'null' }}, {{ $task->company_id ?? 'null' }}, @js($task->due_date?->format('Y-m-d')), '{{ $task->priority }}', '{{ $task->status }}', {{ $task->crm_opportunity_id ?? 'null' }}, {{ count(app(\App\Services\TaskCompletionService::class)->people($task)) }}, {{ count(array_intersect(app(\App\Services\TaskCompletionService::class)->people($task), array_keys($task->completion_confirmations ?? []))) }})">
                             <i class="ti ti-pencil"></i>
                         </button>
-                        @if(app(\App\Services\TaskCompletionService::class)->complete($task))
+                        @else
+                        <a class="btn-icon" href="{{route('board.open',['kind'=>'task','id'=>$task->id])}}" title="Podgląd zadania" aria-label="Podgląd zadania"><i class="ti ti-eye"></i></a>
+                        @endcan
+                        @if(auth()->user()->can('delete', $task) && app(\App\Services\TaskCompletionService::class)->complete($task))
                         <form method="POST" action="{{ route('crm.tasks.destroy', $task) }}" style="display:inline;" onsubmit="return confirm('Zarchiwizować zadanie?')">
                             @csrf @method('DELETE')
                             <button type="submit" class="btn-icon btn-icon-archive" title="Archiwizuj zadanie" aria-label="Archiwizuj zadanie"><i class="ti ti-archive" aria-hidden="true"></i></button>
@@ -1044,7 +1050,7 @@
 
 {{-- ═══ MODAL: EDYCJA ZADANIA ═══ --}}
 <div id="modal-task-edit" data-task-modal role="dialog" aria-modal="true" aria-label="Edytuj zadanie" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;">
-    <div style="background:#fff;border-radius:14px;padding:28px;width:100%;max-width:500px;box-shadow:0 20px 60px rgba(0,0,0,.25);">
+    <div style="background:#fff;border-radius:14px;padding:28px;width:100%;max-width:800px;box-shadow:0 20px 60px rgba(0,0,0,.25);">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
             <div style="font-family:'Manrope',sans-serif;font-size:16px;font-weight:700;"><i class="ti ti-pencil" style="color:#1D4ED8;margin-right:8px;"></i>Edytuj zadanie</div>
             <button onclick="document.getElementById('modal-task-edit').style.display='none'" style="background:none;border:none;cursor:pointer;font-size:20px;color:#888;">×</button>
@@ -1056,6 +1062,10 @@
                 <label style="display:block;font-size:11px;font-weight:700;color:#555;margin-bottom:4px;font-family:'Manrope',sans-serif;">Tytuł *</label>
                 <input type="text" name="title" id="edit-task-title" required style="width:100%;background:#FAFAF6;border:1px solid #D0CCC0;border-radius:7px;padding:8px 10px;font-size:13px;font-family:'Lato',sans-serif;outline:none;box-sizing:border-box;">
             </div>
+            <details open id="edit-task-description-section" style="margin-bottom:16px;">
+                <summary style="cursor:pointer;font-size:11px;font-weight:700;color:#555;margin-bottom:6px;">Opis (opcjonalnie)</summary>
+                <textarea name="description" id="edit-task-desc" aria-label="Opis zadania" rows="8" placeholder="Dodatkowe informacje do zadania" style="width:100%;background:#FAFAF6;border:1px solid #D0CCC0;border-radius:7px;padding:8px 10px;font-size:13px;font-family:'Lato',sans-serif;outline:none;resize:vertical;min-height:220px;line-height:1.6;box-sizing:border-box;"></textarea>
+            </details>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
                 <div>
                     <label style="display:block;font-size:11px;font-weight:700;color:#555;margin-bottom:4px;font-family:'Manrope',sans-serif;">Przypisany</label>
@@ -1114,10 +1124,7 @@
             <p id="edit-task-completion-note" hidden style="margin:0 0 12px;font-size:11px;line-height:1.5;color:#7a8a80;"></p>
             @include('partials.google-calendar-assignment')
             <label style="display:block;margin-bottom:12px;">Godzina (opcjonalnie)<input type="time" name="scheduled_time" id="edit-task-time" style="display:block;width:100%;padding:8px;border:1px solid #D0CCC0;border-radius:7px;"></label>
-            <details id="edit-task-description-section" style="margin-bottom:16px;">
-                <summary style="cursor:pointer;font-size:11px;font-weight:700;color:#555;margin-bottom:6px;">Opis (opcjonalnie)</summary>
-                <textarea name="description" id="edit-task-desc" aria-label="Opis zadania" rows="2" placeholder="Dodatkowe informacje do zadania" style="width:100%;background:#FAFAF6;border:1px solid #D0CCC0;border-radius:7px;padding:8px 10px;font-size:13px;font-family:'Lato',sans-serif;outline:none;resize:vertical;box-sizing:border-box;"></textarea>
-            </details>
+
             <div style="display:flex;gap:10px;justify-content:flex-end;">
                 <button type="button" onclick="document.getElementById('modal-task-edit').style.display='none'" class="btn-secondary">Anuluj</button>
                 <button type="submit" class="btn-primary"><i class="ti ti-check"></i> Zapisz zmiany</button>
@@ -1563,13 +1570,14 @@ function openOpportunityTask() {
 function openEditTask(id, title, description, assignedTo, companyId, dueDate, priority, status, opportunityId, peopleCount = 1, confirmedCount = 0) {
     const participantData = @json($editTaskParticipantData);
     const currentParticipants = participantData[id] || {ids: [], editable: false, revision: 1};
+    if (!currentParticipants.editable) { window.location.assign(@js(url('/my-board/open/task')) + '/' + id); return; }
     document.getElementById('edit-task-revision').value = currentParticipants.revision;
     window.TaskParticipantPicker?.fill(document.getElementById('form-task-edit'), currentParticipants.ids, currentParticipants.editable);
     const baseUrl = '{{ url('/crm/tasks') }}/';
     document.getElementById('form-task-edit').action = baseUrl + id;
     document.getElementById('edit-task-title').value = title || '';
     document.getElementById('edit-task-desc').value = description || '';
-    document.getElementById('edit-task-description-section').open = Boolean(description?.trim());
+    document.getElementById('edit-task-description-section').open = true;
     const completionNote = document.getElementById('edit-task-completion-note');
     completionNote.hidden = peopleCount < 2;
     completionNote.textContent = peopleCount > 1 ? `Potwierdzono wykonanie: ${confirmedCount} z ${peopleCount} osób. „Zrobione” potwierdza Twój udział.` : '';

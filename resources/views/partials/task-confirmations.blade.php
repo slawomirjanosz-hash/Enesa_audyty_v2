@@ -7,7 +7,7 @@
     $confirmationEditable = !$completionTask->trashed() && $confirmationActor && (
         $completionTask instanceof \App\Models\BoardTask
             ? app(\App\Services\BoardAccessService::class)->changeStatus($confirmationActor, $completionTask)
-            : $confirmationActor->can('update', $completionTask)
+            : $confirmationActor->can('changeStatus', $completionTask)
     );
     $confirmationUrl = $completionTask instanceof \App\Models\BoardTask
         ? route('board.status', $completionTask)

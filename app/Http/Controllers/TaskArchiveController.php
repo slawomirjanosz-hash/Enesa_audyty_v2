@@ -23,6 +23,7 @@ class TaskArchiveController extends Controller
             }
             $task = $query->lockForUpdate()->findOrFail($id);
             abort_if($request->user()->hasAnyRole(['client_admin', 'client_user']), 403);
+            abort_unless(app(TaskCompletionService::class)->canEditContent($task, $request->user()), 403);
             if ($kind === 'board') {
                 abort_unless(app(BoardAccessService::class)->changeStatus($request->user(), $task), 403);
             } else {

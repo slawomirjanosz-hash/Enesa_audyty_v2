@@ -10,7 +10,20 @@ class TaskCompletionService
 {
     public function canManagePeople(BoardTask|Task $task, User $actor): bool
     {
-        return $actor->hasRole('superadmin') || (int) $task->created_by === $actor->id;
+        return $this->canEditContent($task, $actor);
+    }
+
+    public function canEditContent(BoardTask|Task $task, User $actor): bool
+    {
+        return ! $actor->hasAnyRole(['client_admin', 'client_user']) && ! $actor->hasFullReadOnlyAccess()
+            && ($actor->hasRole('superadmin') || (int) $task->created_by === $actor->id);
+    }
+
+    public function assertStageContentEditable(Task $task, User $actor): void
+    {
+        $recipient = (int) $task->assigned_to === $actor->id || $task->participants()->whereKey($actor->id)->exists()
+            || ($task->scheduleCard && $task->scheduleCard->assignedToUser($actor->id));
+        abort_if($recipient && ! $this->canEditContent($task, $actor), 403, 'Wykonawca może przeglądać zadanie i zmieniać tylko swój status.');
     }
 
     public function confirmFor(BoardTask|Task $task, int $personId, bool $done, User $actor): void

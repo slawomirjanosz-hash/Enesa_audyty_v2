@@ -21,6 +21,7 @@ use App\Services\GoogleCalendarTaskService;
 use App\Services\ProjectGanttImportService;
 use App\Services\ProjectScheduleDelayService;
 use App\Services\ScheduleUndoService;
+use App\Services\TaskCompletionService;
 use App\Support\ListSearch;
 use App\Support\TableSort;
 use Illuminate\Http\JsonResponse;
@@ -242,6 +243,7 @@ class AuditController extends Controller
     {
         $this->ensureAccess($request, $audit);
         abort_unless($task->audit_id === $audit->id, 404);
+        app(TaskCompletionService::class)->assertStageContentEditable($task, $request->user());
         $task->delete();
 
         if ($request->expectsJson()) {
@@ -256,6 +258,7 @@ class AuditController extends Controller
         $this->ensureAccess($request, $audit);
         $request->validate(['google_calendar_sync' => ['sometimes', 'boolean'], 'gantt_undo' => ['sometimes', 'boolean']]);
         abort_unless($task->audit_id === $audit->id, 404);
+        app(TaskCompletionService::class)->assertStageContentEditable($task, $request->user());
         $data = $request->validate(['title' => ['sometimes', 'required', 'string', 'max:255'], 'description' => ['sometimes', 'nullable', 'string'], 'assigned_to' => ['sometimes', 'nullable', 'exists:users,id'], 'depends_on_task_id' => ['sometimes', 'nullable', 'integer', 'exists:tasks,id'], 'start_date' => ['sometimes', 'date'], 'due_date' => ['sometimes', 'date', 'after_or_equal:start_date'], 'status' => ['sometimes', 'in:todo,in_progress,done'], 'priority' => ['sometimes', 'in:low,medium,high'], 'progress' => ['required', 'integer', 'between:0,100'], 'is_milestone' => ['sometimes', 'boolean']]);
         $participants = $this->scheduleExtras($request, $audit, $data);
         $this->validateAuditTaskRelations($audit, $data['assigned_to'] ?? $task->assigned_to, $data['depends_on_task_id'] ?? $task->depends_on_task_id, $task);
@@ -325,6 +328,9 @@ class AuditController extends Controller
         $tasks = $audit->tasks()->whereKey($data['task_ids']);
         abort_unless((clone $tasks)->count() === count($data['task_ids']), 422);
         $count = $tasks->count();
+        foreach ($tasks->get() as $task) {
+            app(TaskCompletionService::class)->assertStageContentEditable($task, $request->user());
+        }
         DB::transaction(fn () => $tasks->get()->each->delete());
 
         return response()->json(['success' => true, 'deleted' => $count]);

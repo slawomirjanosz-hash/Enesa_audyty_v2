@@ -9,6 +9,7 @@ use App\Services\GoogleCalendarTaskService;
 use App\Services\ProjectGanttImportService;
 use App\Services\ProjectScheduleDelayService;
 use App\Services\ScheduleUndoService;
+use App\Services\TaskCompletionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -72,6 +73,7 @@ class ProjectScheduleController extends Controller
         $this->authorize('view', $project);
         $request->validate(['google_calendar_sync' => ['sometimes', 'boolean'], 'gantt_undo' => ['sometimes', 'boolean']]);
         abort_unless($task->project_id === $project->id, 404);
+        app(TaskCompletionService::class)->assertStageContentEditable($task, $request->user());
         $data = $request->validate([
             'title' => ['sometimes', 'required', 'string', 'max:255'],
             'description' => ['sometimes', 'nullable', 'string'],
@@ -138,6 +140,7 @@ class ProjectScheduleController extends Controller
     {
         $this->authorize('view', $project);
         abort_unless($task->project_id === $project->id, 404);
+        app(TaskCompletionService::class)->assertStageContentEditable($task, $request->user());
         $task->delete();
 
         if ($request->expectsJson()) {
@@ -162,6 +165,9 @@ class ProjectScheduleController extends Controller
             ]);
         }
 
+        foreach ($tasks as $task) {
+            app(TaskCompletionService::class)->assertStageContentEditable($task, $request->user());
+        }
         DB::transaction(function () use ($project, $tasks) {
             $tasks->each->delete();
             $project->tasks()->orderBy('project_position')->orderBy('id')->pluck('id')

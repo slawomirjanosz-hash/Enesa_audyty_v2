@@ -29,11 +29,11 @@
             'manage' => $crmTask || $calendarEntry ? false : $boardAccess->manage(auth()->user(), $owner),
         ];
         $permissions = $boardPermissions[$permissionKey];
-        $canStatus = $crmTask ? auth()->user()->can('update',$crmTask) : (!auth()->user()->hasAnyRole(['client_admin','client_user']) && $permissions['view'] && ($card->assignedToUser(auth()->id()) || $permissions['manage']));
-        $canArchive = $canStatus && ($archivedBoard || app(\App\Services\TaskCompletionService::class)->complete($crmTask ?? $card));
+        $canStatus = $crmTask ? auth()->user()->can('changeStatus',$crmTask) : app(\App\Services\BoardAccessService::class)->changeStatus(auth()->user(),$card);
+        $canArchive = app(\App\Services\TaskCompletionService::class)->canEditContent($crmTask ?? $card, auth()->user()) && $canStatus && ($archivedBoard || app(\App\Services\TaskCompletionService::class)->complete($crmTask ?? $card));
         $canStatus = $canStatus && !$archivedBoard;
-        $canEditCard = ($boardManage ?? false) && $permissions['manage'] && !$archivedBoard;
-        if($canStatus) $participantOptions[$permissionKey] ??= \App\Http\Controllers\BoardCollaborationController::candidates($crmTask ?? $card);
+        $canEditCard = ($boardManage ?? false) && !$crmTask && app(\App\Services\BoardAccessService::class)->edit(auth()->user(),$card) && !$archivedBoard;
+        if($canStatus && app(\App\Services\TaskCompletionService::class)->canManagePeople($crmTask ?? $card,auth()->user())) $participantOptions[$permissionKey] ??= \App\Http\Controllers\BoardCollaborationController::candidates($crmTask ?? $card);
     @endphp
     <article id="{{$crmTask?'crm-task':'board-task'}}-{{$card->id}}" class="board-card board-{{$card->color()}}" data-card="{{$crmTask?'crm-':''}}{{$card->id}}" data-revision="{{$card->revision}}" data-status="{{$card->status}}" draggable="{{$canStatus?'true':'false'}}" data-status-url="{{$crmTask?route('board.crm.status',$crmTask):route('board.status',$card)}}">
         @if($crmTask)<span class="board-owner">CRM · {{$crmTask->company?->name ?? 'Zadanie ogólne'}}@if($crmTask->crmOpportunity) · {{$crmTask->crmOpportunity->title}}@endif</span>
@@ -49,6 +49,7 @@
         @unless($calendarEntry || auth()->user()->hasAnyRole(['client_admin','client_user']))<button type="button" data-task-chat data-chat-kind="{{$crmTask?'crm':'board'}}" data-chat-task="{{$card->id}}"><i class="ti ti-messages"></i> Zapytaj o zadanie</button>@endunless
         @if($canStatus && count(app(\App\Services\TaskCompletionService::class)->people($crmTask ?? $card)) > 1)<small class="board-muted">Wybierz „Zrobione”, aby potwierdzić własne wykonanie.</small>@endif
         @if($canStatus)<label class="board-status-label">Status<select data-card-status aria-label="Status: {{$card->title}}">@foreach(['todo'=>'To Do','in_progress'=>'W trakcie','done'=>'Zrobione'] as $value=>$text)<option value="{{$value}}" @selected($card->status===$value)>{{$text}}</option>@endforeach</select></label>@else<span class="board-muted">{{$label}}</span>@endif
+        @if(!$archivedBoard && !auth()->user()->hasAnyRole(['client_admin','client_user']))<a class="calendar-btn" href="{{route('board.open',['kind'=>$crmTask?'task':'board','id'=>$card->id])}}">Podgląd</a>@endif
         @if($canEditCard && !$card->source_stage_id)<button type="button" data-board-edit data-values="{{json_encode($card->only(['id','revision','title','description','stage_task_id','assigned_to','status'])+['due_date'=>$card->due_date?->format('Y-m-d'), 'participants'=>$card->participants->pluck('id')->all(), 'can_manage_participants'=>app(\App\Services\TaskCompletionService::class)->canManagePeople($card,auth()->user())])}}" data-update-url="{{route('board.update',$card)}}">Edytuj</button>@endif
         </div>
         @if($archivedBoard)<p class="board-muted">Zarchiwizowano: {{$card->deleted_at?->format('d.m.Y H:i')}}</p>@endif

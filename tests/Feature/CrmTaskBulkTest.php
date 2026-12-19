@@ -20,8 +20,8 @@ function bulkTaskUser(bool $admin = false): User
 
 test('bulk archive rejects an unfinished task without changing the completed one and checks revisions', function () {
     $user = bulkTaskUser();
-    $done = Task::create(['title' => 'Wykonane', 'assigned_to' => $user->id, 'status' => 'done']);
-    $open = Task::create(['title' => 'Otwarte', 'assigned_to' => $user->id, 'status' => 'todo']);
+    $done = Task::create(['title' => 'Wykonane', 'created_by' => $user->id, 'assigned_to' => $user->id, 'status' => 'done']);
+    $open = Task::create(['title' => 'Otwarte', 'created_by' => $user->id, 'assigned_to' => $user->id, 'status' => 'todo']);
     $data = ['action' => 'archive', 'confirm' => 1, 'task_ids' => [$done->id, $open->id], 'revisions' => [$done->id => 1, $open->id => 1]];
     $this->actingAs($user)->post(route('crm.tasks.bulk-actions'), $data)->assertSessionHasErrors(['action'], errorBag: 'bulkTasks');
     expect(Task::count())->toBe(2);
@@ -38,7 +38,7 @@ test('bulk archive rejects an unfinished task without changing the completed one
 test('bulk actions respect individual permissions and permanent deletion is administrator only', function () {
     $user = bulkTaskUser();
     $other = bulkTaskUser();
-    $own = Task::create(['title' => 'Moje', 'assigned_to' => $user->id, 'status' => 'done']);
+    $own = Task::create(['title' => 'Moje', 'created_by' => $user->id, 'assigned_to' => $user->id, 'status' => 'done']);
     $foreign = Task::create(['title' => 'Cudze', 'assigned_to' => $other->id, 'status' => 'done']);
     $data = ['action' => 'archive', 'confirm' => 1, 'task_ids' => [$own->id, $foreign->id], 'revisions' => [$own->id => 1, $foreign->id => 1]];
     $this->actingAs($user)->post(route('crm.tasks.bulk-actions'), $data)->assertForbidden();

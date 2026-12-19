@@ -84,7 +84,7 @@ test('each executor confirms independently before completion and archiving acros
         ->assertSee('— Zrobione')->assertSee('— W trakcie')->assertDontSee('Potwierdzenia: 1/2');
     $this->patchJson($status, ['revision' => 1, 'status' => 'done'])->assertStatus(409);
     $this->patchJson($status, ['revision' => $task->fresh()->$revision, 'status' => 'done'])->assertOk()->assertJsonPath('status', 'in_progress');
-    $this->patchJson($archive, ['revision' => $task->fresh()->$revision, 'restore' => false])->assertStatus(422);
+    $this->patchJson($archive, ['revision' => $task->fresh()->$revision, 'restore' => false])->assertForbidden();
     $this->actingAs($admin)->patchJson($status, ['revision' => $task->fresh()->$revision, 'status' => 'done'])->assertOk()->assertJsonPath('status', 'done');
     expect(count($task->fresh()->completion_confirmations))->toBe(2);
     $this->patchJson($archive, ['revision' => $task->fresh()->$revision, 'restore' => false])->assertOk();
@@ -100,7 +100,7 @@ test('CRM forms and board editor cannot bypass individual confirmations and a ne
     $crm = Task::create(['title' => 'CRM potwierdzane', 'status' => 'todo', 'assigned_to' => $admin->id]);
     $crm->participants()->attach($worker);
     $this->actingAs($worker)->patchJson(route('crm.tasks.status', $crm), ['status' => 'done'])->assertOk()->assertJsonPath('status', 'in_progress');
-    $this->delete(route('crm.tasks.destroy', $crm))->assertStatus(422);
+    $this->delete(route('crm.tasks.destroy', $crm))->assertForbidden();
     $this->actingAs($admin)->put(route('crm.tasks.update', $crm), ['title' => $crm->title, 'status' => 'done', 'priority' => 'medium', 'assigned_to' => $admin->id])->assertSessionHasNoErrors();
     expect($crm->fresh()->status)->toBe('done');
     $card = BoardTask::create(['title' => 'Karta potwierdzana', 'project_id' => $project->id, 'assigned_to' => $admin->id, 'status' => 'done']);

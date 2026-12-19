@@ -46,7 +46,8 @@ test('new calendar task is one CRM record with collaboration completion archive 
     $this->patchJson(route('board.archive', ['crm', $task->id]), ['restore' => false, 'revision' => $task->fresh()->board_revision])->assertUnprocessable();
     $this->actingAs($participant)->get(route('calendar.index', ['month' => '2026-11']))->assertOk()->assertSee($task->title);
     $this->patchJson(route('board.crm.status', $task), ['status' => 'done', 'revision' => $task->fresh()->board_revision])->assertOk()->assertJsonPath('status', 'done');
-    $this->patchJson(route('board.archive', ['crm', $task->id]), ['restore' => false, 'revision' => $task->fresh()->board_revision])->assertOk();
+    $this->patchJson(route('board.archive', ['crm', $task->id]), ['restore' => false, 'revision' => $task->fresh()->board_revision])->assertForbidden();
+    $this->actingAs($owner)->patchJson(route('board.archive', ['crm', $task->id]), ['restore' => false, 'revision' => $task->fresh()->board_revision])->assertOk();
     $this->get(route('calendar.index', ['month' => '2026-11']))->assertOk()->assertDontSee($task->title);
     $this->get(route('crm.index', ['tab' => 'tasks']))->assertOk()->assertDontSee($task->title);
     $archived = Task::withTrashed()->findOrFail($task->id);
@@ -68,8 +69,8 @@ test('calendar uses CRM creation linking validation assignment notification and 
     $task = Task::sole();
     expect((int) $task->crm_opportunity_id)->toBe($lead->id);
     Mail::assertSent(TaskAssigned::class, fn ($mail) => $mail->hasTo($worker->email));
-    $this->actingAs($worker)->put(route('crm.tasks.update', $task), ['title' => 'Zmieniono w CRM', 'status' => 'in_progress', 'priority' => 'high', 'due_date' => '2026-11-13', 'scheduled_time' => '10:45', 'assigned_to' => $worker->id, 'company_id' => $company->id, 'crm_opportunity_id' => $lead->id])->assertSessionHasNoErrors();
-    $this->get(route('calendar.index', ['month' => '2026-11']))->assertOk()->assertSee('Zmieniono w CRM')->assertSee('10:45');
+    $this->actingAs($admin)->put(route('crm.tasks.update', $task), ['title' => 'Zmieniono w CRM', 'status' => 'in_progress', 'priority' => 'high', 'due_date' => '2026-11-13', 'scheduled_time' => '10:45', 'assigned_to' => $worker->id, 'company_id' => $company->id, 'crm_opportunity_id' => $lead->id])->assertSessionHasNoErrors();
+    $this->actingAs($worker)->get(route('calendar.index', ['month' => '2026-11']))->assertOk()->assertSee('Zmieniono w CRM')->assertSee('10:45');
     expect(Task::count())->toBe(1);
 });
 

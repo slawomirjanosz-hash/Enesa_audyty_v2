@@ -22,6 +22,7 @@ class BoardTaskService
             $stage = ! empty($data['stage_task_id']) ? $owner->tasks()->lockForUpdate()->findOrFail($data['stage_task_id']) : null;
             if ($card) {
                 $card = BoardTask::lockForUpdate()->findOrFail($card->id);
+                abort_unless(app(BoardAccessService::class)->edit($actor, $card), 403);
                 abort_if($card->source_stage_id, 403, 'Nazwę, termin i osobę odpowiedzialną zmień w etapie harmonogramu.');
                 abort_unless($card->revision === (int) $data['revision'], 409, 'Zadanie zmieniło się w międzyczasie. Odśwież tablicę.');
             }

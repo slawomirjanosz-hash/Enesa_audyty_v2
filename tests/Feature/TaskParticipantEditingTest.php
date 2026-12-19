@@ -106,10 +106,69 @@ test('CRM edit form saves and clears participants without altering them on legac
     expect($task->fresh()->participants)->toBeEmpty();
 });
 
-test('unauthorised CRM people edits are rejected atomically while ordinary edits remain allowed', function () {
+test('recipients cannot edit CRM people or task content', function () {
     $task = Task::create(['title' => 'Bez zmiany osób', 'company_id' => $this->company->id, 'assigned_to' => $this->first->id, 'created_by' => $this->actor->id, 'status' => 'todo', 'priority' => 'medium']);
     $data = ['title' => 'Nie zapisz', 'status' => 'todo', 'priority' => 'medium', 'participants_present' => 1, 'revision' => $task->fresh()->board_revision, 'participants' => [$this->second->id]];
     $this->actingAs($this->first)->put(route('crm.tasks.update', $task), $data)->assertForbidden();
     expect($task->fresh()->title)->toBe('Bez zmiany osób');
-    $this->put(route('crm.tasks.update', $task), ['title' => 'Zmieniony opis', 'status' => 'todo', 'priority' => 'medium'])->assertSessionHasNoErrors();
+    $this->put(route('crm.tasks.update', $task), ['title' => 'Zmieniony opis', 'status' => 'todo', 'priority' => 'medium'])->assertForbidden();
+    expect($task->fresh()->title)->toBe('Bez zmiany osób');
+});
+
+test('CRM recipient has readable details and own status but cannot edit or archive even with full staff access', function () {
+    $this->first->assignRole(Role::findOrCreate('admin'));
+    $this->first->givePermissionTo(Permission::findOrCreate('system.full_access'));
+    $task = Task::create(['title' => 'Zlecone tylko do wykonania', 'description' => str_repeat('Pełny opis zadania. ', 80), 'company_id' => $this->company->id, 'assigned_to' => $this->first->id, 'created_by' => $this->actor->id, 'status' => 'todo', 'priority' => 'medium']);
+    $task->participants()->attach($this->second);
+    $this->actingAs($this->first)->get(route('board.open', ['task', $task->id]))->assertOk()
+        ->assertSee($task->description)->assertSee('Mój status')->assertDontSee('data-task-participant-picker', false)->assertDontSee('name="title"', false);
+    $this->get(route('crm.index', ['tab' => 'tasks']))->assertOk()->assertSee('Podgląd zadania')->assertDontSee('onclick="openEditTask('.$task->id.',', false);
+    $revision = $task->fresh()->board_revision;
+    $this->put(route('crm.tasks.update', $task), ['title' => 'Podmieniona treść', 'description' => 'Zmiana', 'status' => 'done', 'priority' => 'high', 'assigned_to' => $this->second->id])->assertForbidden();
+    $this->patchJson(route('board.crm.status', $task), ['revision' => $revision, 'status' => 'done', 'title' => 'Nie zapisuj'])->assertOk()->assertJsonPath('status', 'in_progress');
+    expect($task->fresh()->title)->toBe('Zlecone tylko do wykonania')->and(array_keys($task->fresh()->completion_confirmations))->toBe([$this->first->id]);
+    $revision = $task->fresh()->board_revision;
+    $this->patchJson(route('board.crm.status', $task), ['revision' => $revision, 'status' => 'done', 'confirmation_user_id' => $this->second->id])->assertForbidden();
+    $this->patchJson(route('board.archive', ['crm', $task->id]), ['revision' => $revision, 'restore' => false])->assertForbidden();
+    expect($task->fresh()->board_revision)->toBe($revision)->and($task->fresh()->trashed())->toBeFalse();
+});
+
+test('project and audit recipients can view and confirm but cannot alter task content or source stage', function (string $kind) {
+    $owner = $this->$kind;
+    $ordinary = BoardTask::create([$kind.'_id' => $owner->id, 'title' => 'Zadanie zlecone', 'description' => 'Opis oryginalny', 'assigned_to' => $this->first->id, 'created_by' => $this->actor->id, 'status' => 'todo']);
+    $ordinary->participants()->attach($this->second);
+    foreach ([$this->first, $this->second] as $recipient) {
+        $this->actingAs($recipient)->putJson(route('board.update', $ordinary), ['title' => 'Podmienione', 'description' => 'Obcy opis', 'status' => 'done', 'revision' => 1])->assertForbidden();
+    }
+    expect($ordinary->fresh()->title)->toBe('Zadanie zlecone')->and($ordinary->fresh()->description)->toBe('Opis oryginalny')->and($ordinary->fresh()->revision)->toBe(1);
+    $stage = Task::create([$kind.'_id' => $owner->id, 'title' => 'Etap zlecony', 'assigned_to' => $this->first->id, 'created_by' => $this->actor->id, 'status' => 'todo']);
+    $card = $stage->fresh()->scheduleCard;
+    $this->actingAs($this->first)->get(route('board.open', ['board', $card->id]))->assertOk()->assertSee('Mój status')->assertDontSee('data-task-participant-picker', false);
+    $this->putJson(route('board.update', $card), ['title' => 'Zmienione', 'status' => 'todo', 'revision' => $card->revision])->assertForbidden();
+    $route = route($kind === 'project' ? 'projects.tasks.update' : 'audits.tasks.update', [$owner, $stage]);
+    $this->patchJson($route, ['title' => 'Zmieniony etap', 'progress' => 10])->assertForbidden();
+    expect($stage->fresh()->title)->toBe('Etap zlecony');
+    $this->patchJson(route('board.status', $card), ['revision' => $card->revision, 'status' => 'done'])->assertOk();
+    expect($card->fresh()->status)->toBe('done');
+})->with(['project', 'audit']);
+
+test('ordinary creator can edit while unrelated users cannot view or modify a CRM task', function () {
+    $task = Task::create(['title' => 'Autorskie', 'assigned_to' => $this->second->id, 'created_by' => $this->first->id, 'status' => 'todo', 'priority' => 'medium']);
+    $this->actingAs($this->first)->put(route('crm.tasks.update', $task), ['title' => 'Poprawione', 'status' => 'todo', 'priority' => 'high'])->assertSessionHasNoErrors();
+    expect($task->fresh()->title)->toBe('Poprawione');
+    $outsider = User::factory()->create();
+    $outsider->assignRole(Role::findOrCreate('participant_editor'));
+    $outsider->givePermissionTo(['crm.view', 'crm.tasks.own.manage']);
+    $this->actingAs($outsider)->get(route('board.open', ['task', $task->id]))->assertNotFound();
+    $this->patchJson(route('crm.tasks.status', $task), ['status' => 'done'])->assertForbidden();
+    $this->put(route('crm.tasks.update', $task), ['title' => 'Obce', 'status' => 'todo', 'priority' => 'medium'])->assertForbidden();
+});
+
+test('read only staff cannot edit or confirm even their own task', function () {
+    $task = Task::create(['title' => 'Tylko odczyt', 'assigned_to' => $this->first->id, 'created_by' => $this->first->id, 'status' => 'todo', 'priority' => 'medium']);
+    $this->first->givePermissionTo(Permission::findOrCreate('system.full_read_only'));
+    $this->actingAs($this->first)->get(route('board.open', ['task', $task->id]))->assertOk()->assertDontSee('data-card-status', false);
+    $this->patchJson(route('board.crm.status', $task), ['status' => 'done', 'revision' => 1])->assertForbidden();
+    $this->put(route('crm.tasks.update', $task), ['title' => 'Zmiana', 'status' => 'todo', 'priority' => 'medium'])->assertForbidden();
+    expect($task->fresh()->title)->toBe('Tylko odczyt')->and($task->fresh()->status)->toBe('todo');
 });

@@ -39,7 +39,7 @@ class BoardController extends Controller
             } else {
                 $query = app(PersonalBoardService::class)->crm($user);
                 if (! app(AuditorAccessService::class)->hasFullViewAccess($user) && ! $user->canAny(['board.team.view', 'crm.tasks.team.manage'])) {
-                    $query->where(fn ($q) => $q->where('assigned_to', $user->id)->orWhereHas('participants', fn ($p) => $p->whereKey($user->id)));
+                    $query->where(fn ($q) => $q->where('assigned_to', $user->id)->orWhere('created_by', $user->id)->orWhereHas('participants', fn ($p) => $p->whereKey($user->id)));
                 }
                 $query->whereKey($entry->id)->firstOrFail();
             }
@@ -67,7 +67,7 @@ class BoardController extends Controller
     public function update(Request $request, BoardTask $card, BoardAccessService $access, BoardTaskService $service)
     {
         $owner = $card->project ?? $card->audit;
-        abort_unless($owner && $access->manage($request->user(), $owner), 403);
+        abort_unless($owner && $access->edit($request->user(), $card), 403);
         $service->save($owner, $this->validated($request, true), $request->user(), $card);
 
         return response()->json(['saved' => true]);
@@ -100,6 +100,7 @@ class BoardController extends Controller
             $card = BoardTask::lockForUpdate()->findOrFail($card->id);
             $owner = $card->project ?? $card->audit;
             abort_unless($owner && $access->manage($request->user(), $owner), 403);
+            abort_unless(app(TaskCompletionService::class)->canEditContent($card, $request->user()), 403);
             abort_unless($card->revision === (int) $data['revision'], 409, 'Zadanie zmieniło się w międzyczasie. Odśwież tablicę.');
             abort_unless(app(TaskCompletionService::class)->complete($card), 422, 'Archiwizować można tylko zadania wykonane i potwierdzone przez wszystkich wykonawców.');
             $card->delete();

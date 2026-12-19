@@ -392,14 +392,14 @@ class CrmController extends Controller
     public function updateTaskStatus(Request $request, Task $task): JsonResponse
     {
         abort_if($task->project_id !== null || $task->audit_id !== null, 404);
-        $this->authorize('update', $task);
+        $this->authorize('changeStatus', $task);
         $data = $request->validate([
             'status' => ['required', 'in:todo,in_progress,done'],
         ]);
 
         return DB::transaction(function () use ($task, $data, $request) {
             $task = app(PersonalBoardService::class)->crm($request->user())->lockForUpdate()->findOrFail($task->id);
-            $this->authorize('update', $task);
+            $this->authorize('changeStatus', $task);
             app(TaskCompletionService::class)->apply($task, $data, $request->user());
             $task->save();
 
