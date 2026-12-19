@@ -267,7 +267,7 @@ test('audit tasks without dates remain visible and can be completed without inve
     $audit = Audit::create(['company_id' => $company->id, 'number' => 'MISSING/1', 'title' => 'Missing dates', 'manager_id' => $user->id, 'status' => 'in_progress']);
     $audit->members()->attach($user);
     $tasks = collect([[null, '2026-08-30'], ['2026-08-01', null], [null, null]])->map(fn ($dates) => $audit->tasks()->create([
-        'title' => 'Send questionnaire', 'company_id' => $company->id, 'assigned_to' => $user->id,
+        'title' => 'Send questionnaire', 'company_id' => $company->id, 'assigned_to' => $user->id, 'created_by' => $user->id,
         'start_date' => $dates[0], 'due_date' => $dates[1], 'status' => 'todo', 'progress' => 0,
     ]));
     $deleted = $audit->tasks()->create(['title' => 'Deleted task']);
