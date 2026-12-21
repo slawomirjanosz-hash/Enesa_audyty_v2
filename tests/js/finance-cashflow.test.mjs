@@ -109,3 +109,10 @@ test('adding a backdated entry keeps the selected calendar period and updates it
     assert.equal(data.rows.length, 30);
     assert.equal(data.allRows.slice(0, data.offset).reduce((sum, [, row]) => sum + row.invoice, 0), 200);
 });
+
+test('background updates safely skip rendering when the chart elements are absent', () => {
+    const window = {};
+    const document = {getElementById: () => null, querySelectorAll: () => []};
+    vm.runInNewContext(code, {window, document, Chart: class {constructor() {throw new Error('Chart must not be created without its canvas');}}});
+    assert.doesNotThrow(() => window.createFinanceCashflow([invoice('2026-11-16')], 100).render());
+});

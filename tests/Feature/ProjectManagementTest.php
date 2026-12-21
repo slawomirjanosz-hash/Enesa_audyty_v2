@@ -729,7 +729,8 @@ test('finance and requirement statuses are saved through background endpoints', 
         ->assertSee('project-async-status', false)
         ->assertSee(route('projects.finances.status', [$project, $entry]), false)
         ->assertSee(route('projects.requirements.status', [$project, $requirement]), false)
-        ->assertSee('if (!context || !range) return;', false);
+        ->assertSee('js/finance-cashflow.js', false)
+        ->assertSee('window.createFinanceCashflow(projectFinanceItems, projectContractValue)', false);
 });
 
 test('orphaned material costs are ignored and deleting a purchased item removes its cost', function () {
