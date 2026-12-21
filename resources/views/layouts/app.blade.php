@@ -1,5 +1,6 @@
 @php
     $brandName = $appBrand?->name ?: 'ENESA';
+    $sidebarBrandName = trim((string) $appBrand?->short_name) ?: $brandName;
     $brandColor = $appBrand?->primaryColor() ?: '#1A4D3A';
     $brandLogo = $appBrand?->logoUrl() ?: asset('Logo2.png');
     $brandCompany = \App\Models\Company::owner()->active()->first();
@@ -442,7 +443,7 @@
     <div class="sidebar-logo">
         <a href="{{ config('orders.profile') === 'law' ? route('dashboard') : ($brandCompanyAccessible ? route('companies.show', $brandCompany) : route('home')) }}" @if($brandCompanyAccessible) title="Moja firma" aria-label="Moja firma: {{ $brandName }}" @endif style="display:flex;align-items:center;gap:12px;text-decoration:none;">
             <img src="{{ $brandLogo }}" alt="{{ $brandName }} logo">
-            <span class="sidebar-logo-text">{{ $brandName }}</span>
+            <span class="sidebar-logo-text">{{ $sidebarBrandName }}</span>
         </a>
     </div>
 
