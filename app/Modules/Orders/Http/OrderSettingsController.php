@@ -23,25 +23,18 @@ class OrderSettingsController extends Controller
     {
         $this->check($r);
 
-        return view('orders.settings', ['mailboxes' => OrderMailbox::with('senderRules.company', 'senderRules.owner')->get(), 'ai' => OrderAiSetting::current(),
+        return view('orders.settings', ['mailboxes' => OrderMailbox::with('senderRules.company', 'senderRules.owner')->get(), 'ai' => OrderAiSetting::configured(),
             'companies' => Company::where('company_type', 'client')->where('is_owner', false)->whereNull('archived_at')->orderBy('name')->get(), 'workers' => app(OrderAccess::class)->workers()]);
     }
 
     public function ai(Request $r)
     {
         $this->check($r);
-        $data = $r->validate(['provider' => 'required|in:anthropic,openai', 'model' => 'nullable|string|max:120', 'api_key' => 'nullable|string|max:500', 'enabled' => 'nullable|boolean', 'remove_key' => 'nullable|boolean']);
+        $r->validate(['enabled' => 'nullable|boolean']);
         $setting = OrderAiSetting::current();
-        if ($r->boolean('remove_key')) {
-            $setting->api_key = null;
-        } elseif ($r->filled('api_key')) {
-            $setting->api_key = $data['api_key'];
-        }
-        $setting->provider = $data['provider'];
-        $setting->model = $data['model'] ?? null;
         $setting->enabled = $r->boolean('enabled');
-        if ($setting->enabled && (! $setting->api_key || ! $setting->model)) {
-            throw ValidationException::withMessages(['model' => 'Włączenie analizy wymaga modelu i klucza API.']);
+        if ($setting->enabled && ! OrderAiSetting::configured()->ready()) {
+            throw ValidationException::withMessages(['enabled' => 'Analiza AI wymaga konfiguracji na serwerze. Skontaktuj się z administratorem.']);
         }
         $setting->save();
 

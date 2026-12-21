@@ -5,11 +5,8 @@
 <div class="orders"><h1>Poczta i AI</h1>@include('orders.navigation') @include('orders.flash')
 <section class="o-card"><h2>Analiza zleceń</h2><p class="o-muted">AI proponuje zadania. Pracownik zatwierdza zakres i terminy. Ręczna obsługa działa również bez klucza.</p>
 <form method="POST" action="{{ route('orders.settings.ai') }}" class="o-form" data-no-draft>@csrf
-<div class="o-grid"><label>Dostawca<select name="provider"><option value="anthropic" @selected($ai->provider==='anthropic')>Anthropic</option><option value="openai" @selected($ai->provider==='openai')>OpenAI</option></select></label>
-<label>Identyfikator modelu<input name="model" value="{{ $ai->model }}" maxlength="120" placeholder="Model dostępny na Twoim koncie API"></label></div>
-<label>Klucz API<input type="password" name="api_key" autocomplete="new-password" placeholder="{{ $ai->api_key?'Klucz zapisany — zostaw puste, aby zachować':'Wprowadź klucz API' }}"></label>
-<label class="o-check"><input type="checkbox" name="enabled" value="1" @checked($ai->enabled)> Włącz analizę wiadomości przez wybranego dostawcę</label>
-<label class="o-check"><input type="checkbox" name="remove_key" value="1"> Usuń zapisany klucz</label>
+<p class="o-muted">{{ $ai->ready() ? 'AI jest skonfigurowane.' : 'AI wymaga konfiguracji przez administratora.' }}</p>
+<label class="o-check"><input type="checkbox" name="enabled" value="1" @checked($ai->enabled)> Włącz analizę wiadomości</label>
 <p class="o-muted">Włączenie analizy oznacza przekazywanie treści maili do wybranego dostawcy AI. Załączniki nie są analizowane.</p><button class="o-btn primary">Zapisz AI</button>
 </form></section>
 <section class="o-card"><h2>Skrzynki firmowe</h2>

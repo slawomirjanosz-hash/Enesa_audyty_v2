@@ -15,7 +15,7 @@ W produkcji ustaw DB_QUEUE_RETRY_AFTER=360, aby czas ponownej rezerwacji był d�
 Scheduler: php artisan schedule:work. Na Railway usługa Zadania uruchamia kolejkę i scheduler, a usługa Kancelaria obsługuje WWW. Obie korzystają z prywatnego bucketu S3 przez ORDERS_DOCUMENT_DISK=s3.
 Synchronizacja co pięć minut; ręcznie php artisan orders:sync-mail albo Pobierz teraz.
 Odbiór używa PEEK i nie oznacza wiadomości jako przeczytanych. Deduplikacja jest trwała w bazie, osobna dla każdej skrzynki. Łączenie wątków używa Message-ID/References/In-Reply-To, a nie tematu. Nadawcy spoza reguł są ignorowani.
-Nowe zlecenie ma propozycję zadania do oceny również bez AI. Anthropic/OpenAI po zapisaniu klucza i włączeniu analizy przygotowuje propozycje, które zatwierdza prowadzący. Nie wyznacza się terminów bez informacji z maila ani automatycznie terminów procesowych.
+Nowe zlecenie ma propozycję zadania do oceny również bez AI. Anthropic/OpenAI po konfiguracji zmiennych środowiskowych i włączeniu analizy przygotowuje propozycje, które zatwierdza prowadzący. Nie wyznacza się terminów bez informacji z maila ani automatycznie terminów procesowych.
 Treść wiadomości jest wyświetlana jako tekst. Nie wykonuje instrukcji z maili. Klucze, loginy i hasła są szyfrowane; komunikaty błędów nie zawierają odpowiedzi dostawców ani sekretów.
 Wysyłka wyłącznie po kliknięciu Wyślij, z oryginalnej skrzynki, do nadawcy wybranej wiadomości. Wątek zostaje zachowany. Błąd nie ustawia sent_at. Brak automatycznej ponownej wysyłki po niepewnym wyniku SMTP; sprawdź folder wysłanych przed ponowieniem.
 
@@ -50,3 +50,9 @@ Pierwsze logowanie: proximalumine@gmail.com; początkowe hasło znajduje się w 
 Produkcja nie uruchamia orders:local-init i nie zawiera lokalnych przykładowych klientów, zleceń ani kont pracowników.
 Poczta rzeczywista i dostawcy AI są wyłączeni do czasu podania danych firmy. Wysyłka systemowych powiadomień e-mail wymaga osobnej konfiguracji mailera.
 Weryfikacja po wdrożeniu: railway ssh --service Kancelaria -- php artisan orders:deployment-check --storage. Polecenie nie wyświetla sekretów; zapisuje i usuwa wyłącznie swój jednorazowy obiekt testowy w bucketcie.
+
+## Konfiguracja AI na serwerze
+Dostawca, model i klucz są odczytywane wyłącznie z konfiguracji serwera. Formularz udostępnia status i przełącznik analizy; nie przyjmuje kluczy ani modeli.
+`ORDERS_AI_PROVIDER` (anthropic/openai, domyślnie anthropic), `ORDERS_AI_MODEL` (domyślnie ten sam model co skanowanie Enesy: claude-haiku-4-5-20251001), `ORDERS_AI_API_KEY` (opcjonalny osobny klucz).
+Dla Anthropic brak osobnego klucza oznacza użycie istniejącego `ANTHROPIC_API_KEY` Enesy. Dla OpenAI należy podać osobny `ORDERS_AI_API_KEY` i odpowiedni model.
+Po zmianie zmiennych odśwież cache konfiguracji i uruchom ponownie procesy kolejki. Samo ustawienie klucza nie włącza analizy: wymaga przełącznika w panelu. Dotychczasowe klucze w bazie nie są używane.
