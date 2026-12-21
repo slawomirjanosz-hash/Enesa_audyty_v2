@@ -16,6 +16,7 @@ use App\Services\ActivityLogService;
 use App\Services\AuditorAccessService;
 use App\Services\HrAttendanceService;
 use App\Services\HrLeaveBalance;
+use App\Services\HrSupervisorSettings;
 use App\Services\TaskReminderMailConfiguration;
 use App\Services\UserPermissions;
 use App\Support\RolePermissionCatalog;
@@ -26,7 +27,6 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Spatie\Permission\Models\Role;
 use Throwable;
 
@@ -41,24 +41,9 @@ class UserController extends Controller
         'superadmin' => 50,
     ];
 
-    private function validateSupervisor(array $data, ?User $employee = null): void
+    private function validateSupervisor(array &$data, ?User $employee = null): void
     {
-        if (empty($data['supervisor_id'])) {
-            return;
-        }
-        $supervisor = User::findOrFail($data['supervisor_id']);
-        $visited = $employee ? [$employee->id] : [];
-        $cursor = $supervisor;
-        while ($cursor) {
-            if (in_array($cursor->id, $visited, true)) {
-                throw ValidationException::withMessages(['supervisor_id' => 'Przełożony nie może tworzyć zależności do samego pracownika.']);
-            }
-            $visited[] = $cursor->id;
-            $cursor = $cursor->supervisor;
-        }
-        if ($supervisor->hasAnyRole(['client_admin', 'client_user']) || in_array($data['role'], ['client_admin', 'client_user'], true) || ! ($supervisor->hasRole('superadmin') || $supervisor->canAny(['system.full_access', 'hr.leaves.view']))) {
-            throw ValidationException::withMessages(['supervisor_id' => 'Wybierz pracownika z dostępem do urlopów jako przełożonego.']);
-        }
+        $data = app(HrSupervisorSettings::class)->normalize($data, $employee);
     }
 
     public function index()
@@ -300,6 +285,9 @@ class UserController extends Controller
             'has_employment_contract' => ['nullable', 'boolean'],
             ...HrAttendanceService::rules(),
             'supervisor_id' => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')->whereNull('deleted_at')->where('is_active', true)],
+            'supervisors_present' => ['sometimes', 'boolean'],
+            'supervisor_ids' => ['sometimes', 'array', 'max:50'],
+            'supervisor_ids.*' => ['integer', 'distinct', Rule::exists('users', 'id')->whereNull('deleted_at')->where('is_active', true)],
             'leave_year' => ['nullable', 'required_if:has_employment_contract,1', 'integer', 'between:2020,2100'],
             'annual_leave_days' => ['nullable', 'integer', 'between:0,366'],
             'leave_entitled_days' => ['nullable', 'required_if:has_employment_contract,1', 'integer', 'between:0,366'],
@@ -322,6 +310,7 @@ class UserController extends Controller
         $generatedPassword = empty($data['password']);
         $temporaryPassword = $data['password'] ?? str()->random(16);
         $user = DB::transaction(function () use ($data, $request, $temporaryPassword): User {
+            $data = app(HrSupervisorSettings::class)->lockAndNormalize($data);
             $user = User::create([
                 'name' => $data['name'],
                 'email' => $data['email'],
@@ -346,6 +335,9 @@ class UserController extends Controller
                 );
             }
 
+            if (array_key_exists('supervisor_ids', $data)) {
+                app(HrSupervisorSettings::class)->sync($user, $data['supervisor_ids']);
+            }
             $user->assignRole($data['role']);
             app(HrAttendanceService::class)->saveSettings($user, $data);
             app(UserPermissions::class)->initialize($user);
@@ -430,6 +422,9 @@ class UserController extends Controller
             'has_employment_contract' => ['nullable', 'boolean'],
             ...HrAttendanceService::rules(),
             'supervisor_id' => ['sometimes', 'nullable', 'integer', Rule::exists('users', 'id')->whereNull('deleted_at')->where('is_active', true)],
+            'supervisors_present' => ['sometimes', 'boolean'],
+            'supervisor_ids' => ['sometimes', 'array', 'max:50'],
+            'supervisor_ids.*' => ['integer', 'distinct', Rule::exists('users', 'id')->whereNull('deleted_at')->where('is_active', true)],
             'leave_year' => ['nullable', 'required_if:has_employment_contract,1', 'integer', 'between:2020,2100'],
             'annual_leave_days' => ['nullable', 'integer', 'between:0,366'],
             'leave_entitled_days' => ['nullable', 'required_if:has_employment_contract,1', 'integer', 'between:0,366'],
@@ -452,6 +447,7 @@ class UserController extends Controller
         app(UserPermissions::class)->initialize($user);
 
         DB::transaction(function () use ($user, $data, $request): void {
+            $data = app(HrSupervisorSettings::class)->lockAndNormalize($data, $user);
 
             $user->name = $data['name'];
             $user->email = $data['email'];
@@ -469,6 +465,9 @@ class UserController extends Controller
             }
 
             $user->save();
+            if (array_key_exists('supervisor_ids', $data)) {
+                app(HrSupervisorSettings::class)->sync($user, $data['supervisor_ids']);
+            }
 
             if (! empty($data['password'])) {
                 app(AccountSecurityService::class)->revoke($user);

@@ -704,7 +704,8 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
                                             @js($user->supervisor_id),
                                             @js(app(\App\Services\HrAttendanceService::class)->settings($user)),
                                             @js($user->annual_leave_days),
-                                            @js($user->job_title)
+                                            @js($user->job_title),
+                                            @js($user->supervisorIds())
                                         )">
                                         <i class="ti ti-pencil"></i>
                                     </button>
@@ -796,7 +797,7 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
                 <input id="add_password" type="password" name="password" class="mf-input" placeholder="min. 8 znaków">
                 <button type="button" class="btn-sm" data-generate-password="add_password">Generuj hasło</button>
             </div>
-            <div class="mf-group"><label class="mf-label" for="add_supervisor_id">Przełożony — odbiorca wniosków urlopowych</label><select id="add_supervisor_id" name="supervisor_id" class="mf-select mf-input"><option value="">Nie wskazano</option>@foreach($allUsers->filter(fn($candidate)=>$candidate->is_active && !$candidate->hasAnyRole(['client_admin','client_user']) && ($candidate->hasRole('superadmin') || $candidate->canAny(['hr.leaves.view','system.full_access']))) as $candidate)<option value="{{$candidate->id}}" @selected((string)old('supervisor_id') === (string)$candidate->id)>{{$candidate->name}}</option>@endforeach</select><small>Odbiorca nowych wniosków. Wysłane wcześniej wnioski zachowują wskazanego w nich przełożonego.</small></div>
+            @include('settings.users.supervisors', ['prefix'=>'add'])
 <label style="display:flex;align-items:center;gap:9px;margin:14px 0;font-size:13px;font-weight:700;cursor:pointer"><input id="add_employment_contract" type="checkbox" name="has_employment_contract" value="1" onchange="toggleEmploymentFields('add')" @checked(old('has_employment_contract'))> Zatrudniony na umowę o pracę</label>
             <div id="add_leave_fields" class="mf-row" hidden>
                 <div class="mf-group"><label class="mf-label" for="add_annual_leave_days">Roczny wymiar urlopu (dni)</label><input id="add_annual_leave_days" class="mf-input" type="number" name="annual_leave_days" min="0" max="366" value="{{old('annual_leave_days')}}"><small style="color:#718078">Pełna pula naliczana co roku, np. 20 lub 26 dni. Uwzględnij etat i uprawnienia. Puste pole wyłącza automatyczne przyznawanie nowej puli.</small></div>
@@ -888,7 +889,7 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
                 <button type="button" class="btn-sm" data-generate-password="edit_password">Generuj nowe hasło</button>
                 <small style="display:block;margin-top:6px">Hasło zmieni się dopiero po zapisaniu. Przed zapisem możesz też wrócić do edycji lub odrzucić wszystkie zmiany.</small>
             </div>
-            <div class="mf-group"><label class="mf-label" for="edit_supervisor_id">Przełożony — odbiorca wniosków urlopowych</label><select id="edit_supervisor_id" name="supervisor_id" class="mf-select mf-input"><option value="">Nie wskazano</option>@foreach($allUsers->filter(fn($candidate)=>$candidate->is_active && !$candidate->hasAnyRole(['client_admin','client_user']) && ($candidate->hasRole('superadmin') || $candidate->canAny(['hr.leaves.view','system.full_access']))) as $candidate)<option value="{{$candidate->id}}" @selected((string)old('supervisor_id') === (string)$candidate->id)>{{$candidate->name}}</option>@endforeach</select><small>Odbiorca nowych wniosków. Wysłane wcześniej wnioski zachowują wskazanego w nich przełożonego.</small></div>
+            @include('settings.users.supervisors', ['prefix'=>'edit'])
 <label style="display:flex;align-items:center;gap:9px;margin:14px 0;font-size:13px;font-weight:700;cursor:pointer"><input id="edit_employment_contract" type="checkbox" name="has_employment_contract" value="1" onchange="toggleEmploymentFields('edit')"> Zatrudniony na umowę o pracę</label>
             <div id="edit_leave_fields" class="mf-row" hidden>
                 <div class="mf-group"><label class="mf-label" for="edit_annual_leave_days">Roczny wymiar urlopu (dni)</label><input id="edit_annual_leave_days" class="mf-input" type="number" name="annual_leave_days" min="0" max="366" value="{{old('annual_leave_days')}}"><small style="color:#718078">Pełna pula naliczana co roku, np. 20 lub 26 dni. Uwzględnij etat i uprawnienia. Puste pole wyłącza automatyczne przyznawanie nowej puli.</small></div>
@@ -975,10 +976,11 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
             ? `Wykorzystano: ${editCurrentLeaveBalance.used} dni · pozostało: ${editCurrentLeaveBalance.remaining} dni`
             : 'Zaległe dni są doliczane automatycznie. Ta wartość określa pulę za wybrany rok.';
     }
-    function openEditModal(id, name, email, phone, role, employmentContract, entitlements, currentBalance, supervisorId = null, attendanceSettings = {}, annualLeaveDays = null, jobTitle = null) {
+    function openEditModal(id, name, email, phone, role, employmentContract, entitlements, currentBalance, supervisorId = null, attendanceSettings = {}, annualLeaveDays = null, jobTitle = null, supervisorIds = null) {
         document.getElementById('edit_job_title').value = jobTitle ?? attendanceSettings.job_title ?? '';
         document.getElementById('edit_annual_leave_days').value = annualLeaveDays ?? '';
         document.getElementById('edit_supervisor_id').value = supervisorId ?? '';
+        window.hrSupervisorPicker?.set('edit', supervisorIds ?? attendanceSettings.supervisor_ids ?? (supervisorId ? [supervisorId] : []), supervisorId, id);
         const form = document.getElementById('editForm');
         document.getElementById('editing_user_id').value = id;
         form.action = '/settings/users/' + id;
@@ -1117,3 +1119,5 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
     }
 </script>
 @endpush
+
+@push('scripts')<script src="{{asset('js/hr-supervisor-picker.js')}}" defer></script>@endpush

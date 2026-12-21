@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class HrLeave extends Model
 {
@@ -28,6 +29,11 @@ class HrLeave extends Model
     protected $casts = ['start_date' => 'date', 'end_date' => 'date', 'document_date' => 'date', 'include_weekends' => 'boolean', 'decided_at' => 'datetime', 'approval_revision' => 'integer', 'approver_id' => 'integer'];
 
     public const APPROVAL_STATUSES = ['legacy' => 'Wpis historyczny', 'recorded' => 'Zarejestrowane L4', 'pending' => 'Oczekuje na akceptację', 'approved' => 'Zaakceptowany', 'rejected' => 'Odrzucony'];
+
+    public function observers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'hr_leave_observers')->withTrashed();
+    }
 
     public function user(): BelongsTo
     {

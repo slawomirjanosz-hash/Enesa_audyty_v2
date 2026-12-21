@@ -204,6 +204,16 @@ class User extends Authenticatable
         return $this->hasMany(HrLeave::class);
     }
 
+    public function supervisors(): BelongsToMany
+    {
+        return $this->belongsToMany(self::class, 'hr_user_supervisors', 'user_id', 'supervisor_id');
+    }
+
+    public function supervisorIds(): array
+    {
+        return $this->supervisors->pluck('id')->push($this->supervisor_id)->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
+    }
+
     public function supervisor(): BelongsTo
     {
         return $this->belongsTo(self::class, 'supervisor_id');

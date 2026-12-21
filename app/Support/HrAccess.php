@@ -14,7 +14,7 @@ final class HrAccess
 
     public static function canViewLeave(User $user, HrLeave $leave): bool
     {
-        return $leave->user_id === $user->id || $leave->approver_id === $user->id || self::canViewAllLeaves($user);
+        return $leave->user_id === $user->id || $leave->approver_id === $user->id || (! $user->hasAnyRole(['client_admin', 'client_user']) && $leave->observers()->whereKey($user->id)->exists()) || self::canViewAllLeaves($user);
     }
 
     public static function canManageSettings(User $user): bool

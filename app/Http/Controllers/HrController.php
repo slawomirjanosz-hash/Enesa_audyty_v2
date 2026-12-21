@@ -49,12 +49,13 @@ class HrController extends Controller
         $users = $canTeam ? User::query()->where('is_active', true)->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', ['client_admin', 'client_user']))->orderBy('name')->get() : collect([$user]);
         $trips = $canDelegations ? HrBusinessTrip::with(['user', 'vehicle'])->when(! $canTeam, fn ($q) => $q->where('user_id', $user->id))->when($canTeam && $request->integer('user_id'), fn ($q) => $q->where('user_id', $selectedUserId))->latest('departure_at')->get() : collect();
         $canAllLeaves = HrAccess::canViewAllLeaves($user);
-        $hasReports = HrLeave::where('approver_id', $user->id)->exists() || User::where('supervisor_id', $user->id)->exists();
+        $hasReports = HrLeave::where(fn ($q) => $q->where('approver_id', $user->id)->orWhereHas('observers', fn ($people) => $people->whereKey($user->id)))->exists()
+            || User::where('supervisor_id', $user->id)->orWhereHas('supervisors', fn ($people) => $people->whereKey($user->id))->exists();
         $leaveScope = $request->input('leave_scope', $canAllLeaves ? 'all' : 'own');
         abort_unless(in_array($leaveScope, ['own', 'team', 'all'], true) && ($leaveScope !== 'all' || $canAllLeaves) && ($leaveScope !== 'team' || $hasReports), 403);
         $leaves = $canLeaves ? HrLeave::with('user')
             ->when($leaveScope === 'own', fn ($q) => $q->where('user_id', $user->id))
-            ->when($leaveScope === 'team', fn ($q) => $q->where('approver_id', $user->id))
+            ->when($leaveScope === 'team', fn ($q) => $q->where(fn ($scope) => $scope->where('approver_id', $user->id)->orWhereHas('observers', fn ($people) => $people->whereKey($user->id))))
             ->when($leaveScope === 'all' && $request->integer('user_id'), fn ($q) => $q->where('user_id', $selectedUserId))
             ->latest('start_date')->get() : collect();
         $leaveRecipients = $users->mapWithKeys(function (User $person) {

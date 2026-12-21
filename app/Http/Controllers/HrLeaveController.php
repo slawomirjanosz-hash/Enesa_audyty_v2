@@ -31,6 +31,7 @@ class HrLeaveController extends Controller
             $data += $this->approvalData($data);
             $leave = HrLeave::create($data);
             $this->syncApprovalTask($leave);
+            $this->captureObservers($leave);
 
             return $leave;
         });
@@ -38,12 +39,8 @@ class HrLeaveController extends Controller
         $message = 'Nieobecność została zarejestrowana.';
         if ($leave->approval_status === 'pending') {
             $message = 'Wniosek został przekazany przełożonemu do rozpatrzenia.';
-            try {
-                $approver = User::findOrFail($leave->approver_id);
-                Mail::to($approver->email)->send(new HrLeaveSubmitted($leave->id));
-            } catch (\Throwable $error) {
-                Log::warning('hr.leave.submission_mail_failed', ['leave_id' => $leave->id, 'error_type' => get_class($error)]);
-                $message .= ' Nie udało się wysłać e-maila. Wniosek nadal jest widoczny na tablicy przełożonego.';
+            if (! $this->notifySupervisors($leave)) {
+                $message .= ' Nie udało się wysłać części powiadomień. Wniosek jest dostępny w systemie.';
             }
         }
 
@@ -52,7 +49,7 @@ class HrLeaveController extends Controller
 
     public function updateLeave(Request $request, HrLeave $leave): RedirectResponse
     {
-        DB::transaction(function () use ($request, $leave): void {
+        $updated = DB::transaction(function () use ($request, $leave): HrLeave {
             $current = HrLeave::lockForUpdate()->findOrFail($leave->id);
             $this->ensureEditable($request, $current);
             $data = $this->leaveData($request, $current->user_id);
@@ -63,9 +60,17 @@ class HrLeaveController extends Controller
             $data += $this->approvalData($data);
             $current->fill($data)->forceFill(['approval_revision' => $current->approval_revision + 1])->save();
             $this->syncApprovalTask($current);
+            $this->captureObservers($current);
+
+            return $current;
         });
 
-        return redirect()->route('hr.index', ['tab' => 'leaves'])->with('success', 'Nieobecność została zaktualizowana.');
+        $message = 'Nieobecność została zaktualizowana.';
+        if ($updated->approval_status === 'pending' && ! $this->notifySupervisors($updated)) {
+            $message .= ' Nie udało się wysłać części powiadomień. Wniosek jest dostępny w systemie.';
+        }
+
+        return redirect()->route('hr.index', ['tab' => 'leaves'])->with('success', $message);
     }
 
     public function leavePdf(Request $request, HrLeave $leave): Response
@@ -123,6 +128,37 @@ class HrLeaveController extends Controller
         return redirect()->route('hr.index', ['tab' => 'leaves', 'leave_scope' => 'team'])->with('success', $message);
     }
 
+    private function captureObservers(HrLeave $leave): void
+    {
+        $people = $leave->approval_status === 'pending'
+            ? User::whereIn('id', $leave->user->supervisorIds())->where('id', '!=', $leave->approver_id)->where('id', '!=', $leave->user_id)
+                ->where('is_active', true)->with(['roles.permissions', 'permissions'])->get()
+                ->filter(fn ($person) => ! $person->hasAnyRole(['client_admin', 'client_user'])
+                    && ($person->hasRole('superadmin') || $person->canAny(['hr.leaves.view', 'system.full_access'])))->pluck('id')->all()
+            : [];
+        $leave->observers()->sync($people);
+        $leave->unsetRelation('observers');
+    }
+
+    private function notifySupervisors(HrLeave $leave): bool
+    {
+        $success = true;
+        $people = collect([User::find($leave->approver_id)])->filter()->merge($leave->observers)->unique('id');
+        foreach ($people as $person) {
+            if (! $person->is_active || $person->trashed() || $person->hasAnyRole(['client_admin', 'client_user'])) {
+                continue;
+            }
+            try {
+                Mail::to($person->email)->send(new HrLeaveSubmitted($leave->id, $person->id === $leave->approver_id));
+            } catch (\Throwable $error) {
+                $success = false;
+                Log::warning('hr.leave.submission_mail_failed', ['leave_id' => $leave->id, 'recipient_id' => $person->id, 'error_type' => get_class($error)]);
+            }
+        }
+
+        return $success;
+    }
+
     private function ensureEditable(Request $request, HrLeave $leave): void
     {
         $legacy = in_array($leave->approval_status, ['legacy', 'recorded'], true);
@@ -137,7 +173,7 @@ class HrLeaveController extends Controller
         $employee = User::findOrFail($data['user_id']);
         $manager = $employee->supervisor;
         if (! $manager || ! $manager->is_active || $manager->id === $employee->id || $manager->hasAnyRole(['client_admin', 'client_user']) || ! ($manager->hasRole('superadmin') || $manager->canAny(['hr.leaves.view', 'system.full_access']))) {
-            throw ValidationException::withMessages(['supervisor' => 'Nie wskazano aktywnego przełożonego z dostępem do urlopów. Poproś osobę uprawnioną o ustawienie przełożonego w profilu pracownika.'])->errorBag('leave');
+            throw ValidationException::withMessages(['supervisor' => 'Nie wskazano aktywnej osoby zatwierdzającej urlopy. Poproś administratora o wskazanie jej w profilu pracownika.'])->errorBag('leave');
         }
 
         return ['approval_status' => 'pending', 'approver_id' => $manager->id, 'approver_name' => $manager->name, 'decided_at' => null, 'decision_note' => null];

@@ -17,7 +17,7 @@ class ActivityLogPresentation
 
     private const USER_FIELDS = ['assigned_to', 'user_id', 'created_by', 'manager_id', 'responsible_user_id', 'supervisor_id', 'owner_id', 'deleted_by', 'settled_by', 'updated_by'];
 
-    private const USER_LIST_FIELDS = ['user_ids', 'participants', 'hr_vehicle_manager_ids'];
+    private const USER_LIST_FIELDS = ['supervisor_ids', 'user_ids', 'participants', 'hr_vehicle_manager_ids'];
 
     private const LABELS = [
         'hr_km_rate' => 'Stawka za kilometr delegacji', 'hr_diet_rate' => 'Dieta za dobę delegacji',
@@ -30,7 +30,7 @@ class ActivityLogPresentation
         'status' => 'Status', 'priority' => 'Priorytet', 'progress' => 'Postęp', 'number' => 'Numer',
         'assigned_to' => 'Osoba odpowiedzialna', 'user_id' => 'Użytkownik',
         'created_by' => 'Autor', 'company_id' => 'Firma — ID', 'project_id' => 'Projekt — ID',
-        'responsible_user_id' => 'Przypisany pracownik', 'supervisor_id' => 'Przełożony', 'owner_id' => 'Kupujący',
+        'responsible_user_id' => 'Przypisany pracownik', 'supervisor_id' => 'Zatwierdzający urlopy', 'supervisor_ids' => 'Przełożeni', 'owner_id' => 'Kupujący',
         'user_ids' => 'Osoby odpowiedzialne za kolumnę', 'updated_by' => 'Zmienił(a)',
         'audit_id' => 'Audyt — ID', 'manager_id' => 'Kierownik — ID', 'supplier_id' => 'Dostawca — ID',
         'due_date' => 'Termin wykonania', 'start_date' => 'Data rozpoczęcia', 'end_date' => 'Data zakończenia',
