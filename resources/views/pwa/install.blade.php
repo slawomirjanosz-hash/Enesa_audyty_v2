@@ -13,7 +13,7 @@
 </head>
 <body>
 <main class="install-card">
-    <img src="{{ route('pwa.icon', ['size' => 192, 'v' => $appBrand?->updated_at?->timestamp ?? 1]) }}" alt="">
+    <img src="{{ route('pwa.icon', ['size' => 192, 'v' => $appBrand?->brandingVersion() ?? '1']) }}" alt="">
     <h1>{{ $appBrand?->name ?? config('app.name') }} na telefonie</h1>
     <p>Dodaj aplikację do ekranu początkowego. Uruchomisz ją z własnej ikony, w osobnym oknie.</p>
     <a href="#install-instructions" class="install-button" data-pwa-install>Zainstaluj aplikację</a>

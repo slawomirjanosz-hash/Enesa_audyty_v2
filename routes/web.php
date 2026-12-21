@@ -79,7 +79,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [LandingPageController::class, 'show'])->name('home');
 Route::get('/app.webmanifest', [PwaController::class, 'manifest'])->name('pwa.manifest');
-Route::get('/pwa/icon/{size}.png', [PwaController::class, 'icon'])->where('size', '180|192|512')->name('pwa.icon');
+Route::get('/pwa/icon/{size}.png', [PwaController::class, 'icon'])->where('size', '32|180|192|512')->name('pwa.icon');
 Route::get('/install', [PwaController::class, 'install'])->name('pwa.install');
 Route::get('/pwa/open', [PwaController::class, 'open'])->middleware('auth')->name('pwa.open');
 Route::post('/user-preview/{user}', [UserPreviewController::class, 'store'])->middleware(['auth', 'superadmin.only', 'throttle:10,1'])->name('user-preview.start');

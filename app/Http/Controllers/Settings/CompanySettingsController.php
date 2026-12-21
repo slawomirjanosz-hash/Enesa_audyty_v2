@@ -39,10 +39,16 @@ class CompanySettingsController extends Controller
             'enabled_modules' => ['nullable', 'array'],
             'enabled_modules.*' => ['string', Rule::in(array_keys(CompanySettings::APP_MODULES))],
             'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
+            'logo_background_enabled' => ['nullable', 'boolean'],
+            'logo_background_color' => ['nullable', 'required_if:logo_background_enabled,1', 'regex:/^#[0-9A-Fa-f]{6}$/'],
         ]);
 
         $logo = $request->file('logo');
         unset($data['logo']);
+        if (array_key_exists('logo_background_enabled', $data) && ! $request->boolean('logo_background_enabled')) {
+            $data['logo_background_color'] = null;
+        }
+        unset($data['logo_background_enabled']);
         $data['short_name'] = CompanySettings::normalizeShortName($data['short_name'] ?? null, $data['name']);
         $data['enabled_modules'] = array_values($data['enabled_modules'] ?? []);
 

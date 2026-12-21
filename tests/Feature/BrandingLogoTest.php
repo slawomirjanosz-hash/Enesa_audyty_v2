@@ -128,3 +128,65 @@ test('company can configure a separate tagline for offer documents', function ()
 
     expect($settings->offerTagline())->toBe("Pierwsza linia\nDruga linia");
 });
+
+test('superadmin configures and clears the optional logo background without changing the brand color', function () {
+    $user = User::factory()->create()->assignRole(Role::findOrCreate('superadmin'));
+    $settings = CompanySettings::create(['name' => 'KMR', 'primary_color' => '#123456']);
+    $payload = ['name' => 'KMR', 'primary_color' => '#123456', 'welcome_page_mode' => 'general', 'enabled_modules' => ['dashboard']];
+    $this->actingAs($user)->post(route('settings.company.update'), $payload + [
+        'logo_background_enabled' => '1', 'logo_background_color' => '#1e293b',
+    ])->assertSessionHasNoErrors();
+    expect($settings->fresh()->logoBackgroundColor())->toBe('#1E293B')
+        ->and($settings->fresh()->primaryColor())->toBe('#123456');
+    $this->post(route('settings.company.update'), $payload)->assertSessionHasNoErrors();
+    expect($settings->fresh()->logoBackgroundColor())->toBe('#1E293B');
+    $this->post(route('settings.company.update'), $payload + [
+        'logo_background_enabled' => '1', 'logo_background_color' => 'red;position:fixed',
+    ])->assertSessionHasErrors('logo_background_color');
+    expect($settings->fresh()->logoBackgroundColor())->toBe('#1E293B');
+    $this->post(route('settings.company.update'), $payload + [
+        'logo_background_enabled' => '0', 'logo_background_color' => '#1e293b',
+    ])->assertSessionHasNoErrors();
+    expect($settings->fresh()->logoBackgroundColor())->toBeNull();
+});
+
+test('configured logo background is shared by login favicons and public link previews and can be disabled', function () {
+    $settings = CompanySettings::create(['name' => 'KMR', 'welcome_page_mode' => 'general', 'logo_background_color' => '#1E293B']);
+    foreach (['login', 'home'] as $route) {
+        $this->get(route($route))->assertOk()->assertSee('property="og:image"', false)
+            ->assertSee(route('pwa.icon', ['size' => 512, 'v' => $settings->brandingVersion()]), false)
+            ->assertSee('sizes="32x32"', false);
+    }
+    $this->get(route('login'))->assertSee('class="login-logo-frame"', false)->assertSee('--logo-background:#1E293B', false);
+    $version = $settings->brandingVersion();
+    $settings->update(['logo_background_color' => null]);
+    expect($settings->brandingVersion())->not->toBe($version);
+    $this->get(route('login'))->assertOk()->assertDontSee('class="login-logo-frame"', false)->assertDontSee('property="og:image"', false);
+    $settings->forceFill(['logo_background_color' => 'invalid'])->save();
+    expect($settings->logoBackgroundColor())->toBeNull();
+});
+
+test('transparent white logos stay visible on configured icon backgrounds at every supported size', function () {
+    $logo = imagecreatetruecolor(40, 20);
+    imagealphablending($logo, false);
+    imagesavealpha($logo, true);
+    imagefill($logo, 0, 0, imagecolorallocatealpha($logo, 0, 0, 0, 127));
+    imagefilledrectangle($logo, 10, 5, 29, 14, imagecolorallocatealpha($logo, 255, 255, 255, 0));
+    ob_start();
+    imagepng($logo);
+    $png = (string) ob_get_clean();
+    imagedestroy($logo);
+    $settings = CompanySettings::create(['name' => 'KMR', 'logo_data' => base64_encode($png), 'logo_mime' => 'image/png', 'logo_background_color' => '#1E293B']);
+    foreach ([32, 180, 192, 512] as $size) {
+        $response = $this->get(route('pwa.icon', ['size' => $size]))->assertOk()->assertHeader('Content-Type', 'image/png');
+        $image = imagecreatefromstring($response->getContent());
+        expect(imagesx($image))->toBe($size)->and(imagesy($image))->toBe($size)
+            ->and(imagecolorat($image, 0, 0))->toBe(0x1E293B)
+            ->and(imagecolorat($image, (int) ($size / 2), (int) ($size / 2)))->toBe(0xFFFFFF);
+        imagedestroy($image);
+    }
+    $settings->update(['logo_background_color' => null]);
+    $image = imagecreatefromstring($this->get(route('pwa.icon', ['size' => 192]))->getContent());
+    expect(imagecolorat($image, 0, 0))->toBe(0xFFFFFF);
+    imagedestroy($image);
+});

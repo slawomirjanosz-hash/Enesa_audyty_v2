@@ -2,6 +2,7 @@
     $brandName = $appBrand?->name ?: 'ENESA';
     $brandColor = $appBrand?->primaryColor() ?: '#1A4D3A';
     $brandLogo = $appBrand?->logoUrl() ?: asset('Logo2.png');
+    $logoBackground = $appBrand?->logoBackgroundColor();
 @endphp
 <!DOCTYPE html>
 <html lang="pl">
@@ -34,6 +35,8 @@
         /* LOGIN BOX */
         .login-box { background: #fff; max-width: 420px; width: 100%; border-radius: 12px; padding: 40px; box-shadow: 0 8px 32px rgba(0,0,0,0.08); text-align: center; }
         .login-logo { width: 52px; height: 52px; object-fit: contain; margin-bottom: 18px; }
+        .login-logo-frame { display:inline-flex; align-items:center; justify-content:center; width:216px; max-width:100%; padding:18px; border-radius:12px; margin-bottom:18px; background:var(--logo-background); }
+        .login-logo-frame .login-logo { width:180px; max-width:100%; height:90px; margin:0; }
         .login-box h2 { font-family: 'Lato', sans-serif; font-size: 22px; font-weight: 700; color: var(--green); margin-bottom: 8px; }
         .login-desc { font-size: 13px; color: #5a6a60; margin-bottom: 26px; line-height: 1.55; }
 
@@ -110,7 +113,9 @@
 <div class="main-wrap">
     <div class="login-box">
         <a href="{{ url('/') }}">
+            @if($logoBackground)<span class="login-logo-frame" style="--logo-background:{{ $logoBackground }}">@endif
             <img src="{{ $brandLogo }}" alt="{{ $brandName }} logo" class="login-logo">
+            @if($logoBackground)</span>@endif
         </a>
         <h2>Zaloguj si&#281;</h2>
         <p class="login-desc">Witaj z powrotem. Zaloguj si&#281; do swojego konta.</p>

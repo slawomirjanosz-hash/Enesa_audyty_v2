@@ -222,7 +222,7 @@
                 <div class="cf-group">
                     <label class="cf-label" for="logo">Logo aplikacji</label>
                     <div style="display:flex;align-items:center;gap:14px;">
-                        <div class="brand-preview">
+                        <div class="brand-preview" @if($appBrand?->logoBackgroundColor()) style="background:{{ $appBrand->logoBackgroundColor() }}" @endif>
                             <img src="{{ $appBrand?->logoUrl() ?? asset('Logo2.png') }}" alt="Aktualne logo">
                         </div>
                         <div style="flex:1;">
@@ -247,6 +247,22 @@
                     @error('primary_color')
                         <span class="cf-hint" style="color:#b91c1c;">{{ $message }}</span>
                     @enderror
+                </div>
+            </div>
+
+            <div class="cf-row-full">
+                <div class="cf-group">
+                    <label class="cf-label" for="logo_background_color">Tło logo na logowaniu i ikonach</label>
+                    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+                        <input type="hidden" name="logo_background_enabled" value="0">
+                        <label style="display:flex;align-items:center;gap:8px;">
+                            <input type="checkbox" name="logo_background_enabled" value="1" @checked(old('logo_background_enabled', (bool) $company?->logoBackgroundColor()))>
+                            Używaj własnego koloru tła
+                        </label>
+                        <input id="logo_background_color" type="color" name="logo_background_color" class="cf-input color-input @error('logo_background_color') is-invalid @enderror" value="{{ old('logo_background_color', $company?->logoBackgroundColor() ?? '#1E293B') }}">
+                    </div>
+                    <span class="cf-hint">Pomaga uwidocznić jasne logo. Dotyczy ekranu logowania, ikon aplikacji i podglądu udostępnianego linku. Wyłącz opcję, aby wrócić do dotychczasowego wyglądu.</span>
+                    @error('logo_background_color')<span class="cf-hint" style="color:#b91c1c;">{{ $message }}</span>@enderror
                 </div>
             </div>
 

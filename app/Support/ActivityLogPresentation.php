@@ -26,6 +26,7 @@ class ActivityLogPresentation
         'email' => 'Adres e-mail', 'phone' => 'Telefon', 'address' => 'Adres', 'city' => 'Miejscowość',
         'postcode' => 'Kod pocztowy', 'nip' => 'NIP', 'website' => 'Strona internetowa',
         'short_name' => 'Skrócona nazwa firmy', 'tagline' => 'Opis firmy', 'offer_tagline' => 'Opis na ofertach',
+        'logo_background_color' => 'Tło logo na logowaniu i ikonach',
         'primary_color' => 'Kolor firmowy', 'enabled_modules' => 'Włączone moduły', 'welcome_page_mode' => 'Strona powitalna',
         'status' => 'Status', 'priority' => 'Priorytet', 'progress' => 'Postęp', 'number' => 'Numer',
         'assigned_to' => 'Osoba odpowiedzialna', 'user_id' => 'Użytkownik',

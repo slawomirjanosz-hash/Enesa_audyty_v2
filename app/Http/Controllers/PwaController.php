@@ -15,7 +15,7 @@ class PwaController extends Controller
     public function manifest(): JsonResponse
     {
         $brand = CompanySettings::query()->first();
-        $version = $brand?->updated_at?->timestamp ?? 1;
+        $version = $brand?->brandingVersion() ?? '1';
 
         return response()->json([
             'id' => '/',
@@ -52,7 +52,7 @@ class PwaController extends Controller
 
     public function icon(int $size): Response
     {
-        abort_unless(in_array($size, [180, 192, 512], true), 404);
+        abort_unless(in_array($size, [32, 180, 192, 512], true), 404);
         $brand = CompanySettings::query()->first();
         $binary = $brand?->logo_data ? base64_decode($brand->logo_data, true) : false;
         if (! $binary && $brand?->logo_path && Storage::disk('public')->exists($brand->logo_path)) {
@@ -64,8 +64,9 @@ class PwaController extends Controller
         $canvas = imagecreatetruecolor($size, $size);
         $rgb = str_split(substr($brand?->primaryColor() ?? '#1A4D3A', 1), 2);
         $color = imagecolorallocate($canvas, hexdec($rgb[0]), hexdec($rgb[1]), hexdec($rgb[2]));
-        $white = imagecolorallocate($canvas, 255, 255, 255);
-        imagefill($canvas, 0, 0, $logo ? $white : $color);
+        $backgroundRgb = str_split(substr($brand?->logoBackgroundColor() ?? '#FFFFFF', 1), 2);
+        $background = imagecolorallocate($canvas, hexdec($backgroundRgb[0]), hexdec($backgroundRgb[1]), hexdec($backgroundRgb[2]));
+        imagefill($canvas, 0, 0, $logo ? $background : $color);
         // Keep the entire logo inside the safe area of Android's adaptive icons.
         if ($logo) {
             $scale = ($size * 0.68) / max(imagesx($logo), imagesy($logo));

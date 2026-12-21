@@ -47,6 +47,7 @@ class CompanySettings extends Model
         'logo_path',
         'logo_data',
         'logo_mime',
+        'logo_background_color',
         'primary_color',
         'welcome_page_mode',
         'enabled_modules',
@@ -118,6 +119,18 @@ class CompanySettings extends Model
         }
 
         return 'profile.edit';
+    }
+
+    public function logoBackgroundColor(): ?string
+    {
+        return preg_match('/^#[0-9A-Fa-f]{6}$/', (string) $this->logo_background_color)
+            ? strtoupper($this->logo_background_color)
+            : null;
+    }
+
+    public function brandingVersion(): string
+    {
+        return ($this->updated_at?->timestamp ?? 1).'-'.ltrim($this->logoBackgroundColor() ?? 'default', '#');
     }
 
     public function primaryColor(): string
