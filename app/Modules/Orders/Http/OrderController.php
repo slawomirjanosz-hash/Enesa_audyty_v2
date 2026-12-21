@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\Document;
 use App\Modules\Orders\Models\LegalOrder;
+use App\Modules\Orders\Models\OrderAiSetting;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderTask;
 use App\Modules\Orders\Services\OrderAccess;
@@ -124,9 +125,15 @@ class OrderController extends Controller
 
     private function detail(Request $r, LegalOrder $order): array
     {
-        $order->load(['company', 'owner', 'members', 'tasks.assignee', 'times.user', 'times.task', 'events.user', 'proceedings', 'documents', 'messages']);
+        $order->load(['company', 'owner', 'members', 'tasks.assignee', 'tasks.draft.document', 'tasks.draft.sourceMessage.mailbox', 'times.user', 'times.task', 'events.user', 'proceedings', 'documents', 'messages.mailbox']);
 
         return ['order' => $order, 'workers' => $this->access->workers(), 'canManage' => $this->access->manage($r->user(), $order),
+            'moveTargets' => LegalOrder::visibleTo($r->user())->whereKeyNot($order->id)->whereNotIn('status', ['completed', 'cancelled'])->latest('id')->limit(100)->get(),
+            'aiAvailable' => (static function () {
+                $ai = OrderAiSetting::configured();
+
+                return $ai->enabled && $ai->ready();
+            })(),
             'canBill' => $this->access->allowed($r->user(), 'orders.billing'), 'statuses' => LegalOrder::STATUSES, 'taskStatuses' => OrderTask::STATUSES];
     }
 

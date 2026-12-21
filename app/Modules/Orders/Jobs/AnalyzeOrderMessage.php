@@ -8,6 +8,7 @@ use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderMessage;
 use App\Modules\Orders\Models\OrderTask;
 use App\Modules\Orders\Services\OrderAnalyzer;
+use App\Modules\Orders\Services\OrderTaskDrafts;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
@@ -53,7 +54,12 @@ class AnalyzeOrderMessage implements ShouldQueue
                 return;
             }
             foreach ($data['tasks'] as $i => $task) {
-                OrderTask::firstOrCreate(['source_key' => 'message:'.$message->id.':ai:'.$i], $task + ['legal_order_id' => $order->id, 'assigned_to' => $order->owner_id, 'status' => 'proposed']);
+                $prepareDocument = $task['document_requested'] ?? false;
+                unset($task['document_requested']);
+                $createdTask = OrderTask::firstOrCreate(['source_key' => 'message:'.$message->id.':ai:'.$i], $task + ['legal_order_id' => $order->id, 'assigned_to' => $order->owner_id, 'status' => 'proposed']);
+                if ($prepareDocument && $createdTask->wasRecentlyCreated) {
+                    app(OrderTaskDrafts::class)->request($createdTask);
+                }
             }
             if (count($data['tasks'])) {
                 OrderTask::where('source_key', 'message:'.$message->id.':review')->where('status', 'proposed')->delete();

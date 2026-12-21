@@ -2,18 +2,32 @@
 @section('page-title','Zlecenie')
 @section('content')
 @include('orders.style')
-<div class="orders">
-<div class="app-search-header"><div><p class="o-muted">{{ $order->number() }} · {{ $order->company->name }}</p><h1>{{ $order->title }}</h1><span class="o-badge">{{ $statuses[$order->status] }}</span></div><div class="o-actions">
-<a class="o-btn" target="_blank" rel="noopener" href="{{ route('orders.report',[$order,'audience'=>'internal']) }}">Raport wewnętrzny</a>
-<a class="o-btn" target="_blank" rel="noopener" href="{{ route('orders.report',[$order,'audience'=>'client']) }}">Raport dla klienta</a>
-<a class="o-btn" href="{{ route('orders.report',[$order,'audience'=>'client','format'=>'pdf']) }}">Pobierz PDF</a>
-</div></div>
-@include('orders.flash')
-<div class="o-tabs"><a href="{{ route('orders.index') }}">Wszystkie zlecenia</a><a href="#overview">Ocena i zakres</a><a href="#tasks">Zadania</a><a href="#messages">Korespondencja</a><a href="#documents">Dokumenty</a><a href="#time">Czas i rozliczenie</a><a href="#proceedings">Postępowania i pisma</a><a href="#history">Historia</a></div>
-@php($closed=in_array($order->status,['completed','cancelled'],true))
-<section id="overview" class="o-card"><h2>Ocena i zakres zlecenia</h2>
-@if($canManage)
-<form method="POST" action="{{ route('orders.update',$order) }}" class="o-form">@csrf @method('PUT')
+@include('orders.workspace-style')
+@php
+    $closed = in_array($order->status, ['completed', 'cancelled'], true);
+    $proposed = $order->tasks->where('status','proposed')->count();
+    $completed = $order->tasks->where('status','completed')->count();
+    $activeTasks = $order->tasks->whereNotIn('status',['completed','cancelled'])->count();
+@endphp
+<div class="orders case-workspace">
+    <a class="case-back" href="{{ route('orders.index') }}"><i class="ti ti-arrow-left" aria-hidden="true"></i>Wszystkie zlecenia<span>/ {{ $order->number() }}</span></a>
+    @include('orders.flash')
+    <header class="case-hero">
+        <div class="case-hero-main"><div class="case-hero-kicker"><span class="case-eyebrow">PRZESTRZEŃ PRACY</span><span class="case-state {{ $closed ? 'neutral' : 'teal' }}">{{ $statuses[$order->status] }}</span></div><h1>{{ $order->title }}</h1><p class="case-client"><i class="ti ti-building-community" aria-hidden="true"></i>{{ $order->company->name }}</p>
+            <div class="case-hero-meta"><span><i class="ti ti-user-circle" aria-hidden="true"></i>{{ $order->owner?->name ?? 'Prowadzący nieprzypisany' }}</span><span><i class="ti ti-calendar-event" aria-hidden="true"></i>{{ $order->due_date ? 'Termin: '.$order->due_date->format('d.m.Y') : 'Termin do ustalenia' }}</span></div>
+            <details class="case-report-menu"><summary><i class="ti ti-file-analytics" aria-hidden="true"></i>Raporty i podsumowania<i class="ti ti-chevron-down" aria-hidden="true"></i></summary><div class="o-actions"><a class="o-btn" target="_blank" rel="noopener" href="{{ route('orders.report',[$order,'audience'=>'internal']) }}">Raport wewnętrzny</a><a class="o-btn" target="_blank" rel="noopener" href="{{ route('orders.report',[$order,'audience'=>'client']) }}">Raport dla klienta</a><a class="o-btn" href="{{ route('orders.report',[$order,'audience'=>'client','format'=>'pdf']) }}">Pobierz PDF</a></div></details>
+        </div>
+        <div class="case-focus"><span class="case-focus-icon"><i class="ti {{ $closed ? 'ti-circle-check' : 'ti-arrow-up-right' }}" aria-hidden="true"></i></span><p class="case-eyebrow">{{ $closed ? 'ZLECENIE ZAMKNIĘTE' : 'TWÓJ NASTĘPNY KROK' }}</p><h2>{{ $closed ? 'Praca podsumowana' : ($proposed ? 'Sprawdź propozycje zadań' : ($activeTasks ? 'Przejdź do pracy' : 'Ułóż plan działania')) }}</h2><p>{{ $closed ? 'Dokumenty i historia zlecenia są nadal dostępne poniżej.' : ($proposed ? 'Zdecyduj, które zadania należy wykonać. Projekt z AI może pomóc Ci zacząć.' : ($activeTasks ? 'Wybierz zadanie. Możesz przygotować projekt dokumentu albo zapisać wynik pracy.' : 'Dodaj zadanie lub poproś AI o propozycje na podstawie korespondencji.')) }}</p><a class="case-focus-button" href="{{ $closed ? '#history' : '#tasks' }}">{{ $closed ? 'Zobacz historię' : ($proposed ? 'Przejrzyj zadania' : 'Otwórz plan pracy') }}<i class="ti ti-arrow-right" aria-hidden="true"></i></a></div>
+    </header>
+    <div class="case-metrics"><a href="#tasks"><span class="case-metric-icon amber"><i class="ti ti-clipboard-check" aria-hidden="true"></i></span><div><strong>{{ $proposed }}</strong><span>do zatwierdzenia</span></div></a><a href="#tasks"><span class="case-metric-icon teal"><i class="ti ti-progress-check" aria-hidden="true"></i></span><div><strong>{{ $completed }} <small>/ {{ $order->tasks->count() }}</small></strong><span>zadań wykonanych</span></div></a><a href="#messages"><span class="case-metric-icon blue"><i class="ti ti-mail" aria-hidden="true"></i></span><div><strong>{{ $order->messages->count() }}</strong><span>wiadomości w sprawie</span></div></a></div>
+    <nav class="o-tabs case-section-nav" aria-label="Sekcje zlecenia"><a href="#tasks"><i class="ti ti-list-check" aria-hidden="true"></i>Zadania</a><a href="#messages"><i class="ti ti-mail" aria-hidden="true"></i>Korespondencja</a><a href="#overview">Dane zlecenia</a><a href="#documents">Dokumenty</a><a href="#time">Czas i rozliczenie</a><a href="#proceedings">Postępowania i pisma</a><a href="#history">Historia</a></nav>
+    @include('orders.tasks')
+    @include('orders.messages')
+    <section id="overview" class="o-card case-overview"><div class="case-section-heading"><div><p class="case-eyebrow">KONTEKST SPRAWY</p><h2>Dane i zakres zlecenia</h2></div><i class="ti ti-notes case-section-icon" aria-hidden="true"></i></div>
+        <p class="o-body case-overview-description">{{ \Illuminate\Support\Str::limit($order->description ?? 'Uzupełnij opis, aby zespół wiedział, jaki jest cel zlecenia.', 500) }}</p>
+        @if($order->assessment)<div class="case-assessment"><strong>Ustalenia prowadzącego</strong><p class="o-body">{{ $order->assessment }}</p></div>@endif
+        @if($order->summary)<div class="case-assessment"><strong>Podsumowanie wyniku</strong><p class="o-body">{{ $order->summary }}</p></div>@endif
+        @if($canManage)<details class="case-disclosure"><summary><span><i class="ti ti-pencil" aria-hidden="true"></i>Edytuj dane, zespół i zakres zlecenia</span><i class="ti ti-chevron-down" aria-hidden="true"></i></summary><div class="case-editor"><form method="POST" action="{{ route('orders.update',$order) }}" class="o-form">@csrf @method('PUT')
 <label>Tytuł<input name="title" value="{{ old('title',$order->title) }}" required maxlength="255"></label>
 <label>Opis zlecenia<textarea name="description">{{ old('description',$order->description) }}</textarea></label>
 <div class="o-grid"><label>Status<select name="status">@foreach($statuses as $key=>$label)<option value="{{ $key }}" @selected(old('status',$order->status)===$key)>{{ $label }}</option>@endforeach</select></label>
@@ -28,38 +42,9 @@
 @if($canBill)<div class="o-grid"><label>Stawka godzinowa netto (PLN)<input name="hourly_rate" inputmode="decimal" value="{{ old('hourly_rate',number_format($order->hourly_rate_cents/100,2,'.','')) }}"></label>
 <label>Uzgodniona kwota końcowa netto (PLN, opcjonalnie)<input name="fixed_amount" inputmode="decimal" value="{{ old('fixed_amount',$order->fixed_amount_cents!==null?number_format($order->fixed_amount_cents/100,2,'.',''):'') }}"></label></div>@endif
 <button class="o-btn primary">Zapisz zlecenie</button>
-</form>
-@else
-<p class="o-body">{{ $order->description }}</p><p><strong>Prowadzący:</strong> {{ $order->owner?->name }} · <strong>Planowany termin:</strong> {{ $order->due_date?->format('d.m.Y') ?? 'Nie ustalono' }}</p>
-<p class="o-body">{{ $order->assessment }}</p><p class="o-body">{{ $order->summary }}</p>
-@endif
-@if($order->completed_at)<p class="o-muted">Faktyczne zakończenie: {{ $order->completed_at->timezone('Europe/Warsaw')->format('d.m.Y H:i') }}</p>@endif
-</section>
-<section id="tasks" class="o-card"><h2>Zadania</h2>
-@forelse($order->tasks as $task)
-<div class="o-item" id="task-{{ $task->id }}"><h3>{{ $task->title }}</h3><span class="o-badge">{{ $taskStatuses[$task->status] }}</span>
-<p class="o-muted">{{ $task->assignee?->name ?? 'Nieprzypisane' }} · Termin: {{ $task->due_date?->format('d.m.Y') ?? 'Nie ustalono' }} · Wykonano: {{ $task->completed_at?->timezone('Europe/Warsaw')->format('d.m.Y H:i') ?? '—' }}</p>
-<p class="o-body">{{ $task->description }}</p>@if($task->result)<p class="o-body"><strong>Wynik:</strong> {{ $task->result }}</p>@endif
-@if(!$closed && ($canManage || $task->assigned_to===auth()->id()))
-<details><summary>Obsłuż zadanie</summary><form method="POST" action="{{ route('orders.tasks.update',[$order,$task]) }}" class="o-form">@csrf @method('PUT')
-@if($canManage)
-<label>Tytuł<input name="title" value="{{ $task->title }}" required maxlength="255"></label><label>Opis<textarea name="description">{{ $task->description }}</textarea></label>
-<div class="o-grid"><label>Wykonawca<select name="assigned_to"><option value="">Nieprzypisane</option>@foreach($workers->filter(fn($w)=>$w->id===$order->owner_id || $order->members->contains('id',$w->id)) as $worker)<option value="{{ $worker->id }}" @selected($task->assigned_to===$worker->id)>{{ $worker->name }}</option>@endforeach</select></label>
-<label>Termin planowany<input name="due_date" type="date" value="{{ $task->due_date?->format('Y-m-d') }}"></label></div>
-@endif
-<label>Status<select name="status">@foreach($taskStatuses as $key=>$label)@if($canManage || $key!=='proposed')<option value="{{ $key }}" @selected($task->status===$key)>{{ $label }}</option>@endif @endforeach</select></label>
-<label>Wynik wykonania<textarea name="result">{{ $task->result }}</textarea></label>
-@if($task->status==='proposed' && $canManage)<div class="o-actions"><button class="o-btn primary" name="status" value="todo">Zatwierdź zadanie</button><button class="o-btn">Zapisz propozycję</button></div>@else<button class="o-btn primary">Zapisz zadanie</button>@endif
-</form></details>
-@endif
-</div>
-@empty<p class="o-muted">Nie dodano jeszcze zadań.</p>@endforelse
-@if($canManage && !$closed)<details><summary>Dodaj zadanie</summary><form method="POST" action="{{ route('orders.tasks.store',$order) }}" class="o-form">@csrf
-<label>Tytuł<input name="title" required maxlength="255"></label><label>Opis<textarea name="description"></textarea></label>
-<div class="o-grid"><label>Wykonawca<select name="assigned_to"><option value="">Nieprzypisane</option>@foreach($workers->filter(fn($w)=>$w->id===$order->owner_id || $order->members->contains('id',$w->id)) as $worker)<option value="{{ $worker->id }}">{{ $worker->name }}</option>@endforeach</select></label>
-<label>Termin planowany<input name="due_date" type="date"></label></div><button class="o-btn primary">Dodaj zadanie</button></form></details>@endif
-</section>
-@include('orders.messages')
+</form></div></details>@endif
+        @if($order->completed_at)<p class="o-muted">Zakończono {{ $order->completed_at->timezone('Europe/Warsaw')->format('d.m.Y H:i') }}</p>@endif
+    </section>
 <section id="documents" class="o-card"><h2>Dokumenty</h2>
 <div class="o-scroll"><table class="o-table"><thead><tr><th>Plik</th><th>Etap</th><th>Wersja</th><th>Rozmiar</th><th>Dodano</th></tr></thead><tbody>
 @forelse($order->documents as $document)<tr><td><a href="{{ route('orders.download',[$order,$document]) }}">{{ $document->original_filename }}</a></td><td>{{ ['source'=>'Źródłowy','draft'=>'Roboczy','approved'=>'Zatwierdzony'][$document->legal_stage] ?? 'Źródłowy' }}</td><td>{{ $document->legal_version }}</td><td data-sort-value="{{ $document->size }}">{{ $document->formattedSize() }}</td><td data-sort-value="{{ $document->created_at->timestamp }}">{{ $document->created_at->format('d.m.Y H:i') }}</td></tr>
@@ -91,4 +76,5 @@
 @foreach($order->events->sortByDesc('id') as $event)<div class="o-item"><p class="o-muted">{{ $event->created_at->timezone('Europe/Warsaw')->format('d.m.Y H:i') }} · {{ $event->user?->name ?? 'System' }}</p><div class="o-body">{{ $event->description }}</div></div>@endforeach
 </section>
 </div>
+<script src="{{ asset('js/order-workspace.js') }}" defer></script>
 @endsection

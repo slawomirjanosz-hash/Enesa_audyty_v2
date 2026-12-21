@@ -56,3 +56,12 @@ Dostawca, model i klucz są odczytywane wyłącznie z konfiguracji serwera. Form
 `ORDERS_AI_PROVIDER` (anthropic/openai, domyślnie anthropic), `ORDERS_AI_MODEL` (domyślnie ten sam model co skanowanie Enesy: claude-haiku-4-5-20251001), `ORDERS_AI_API_KEY` (opcjonalny osobny klucz).
 Dla Anthropic brak osobnego klucza oznacza użycie istniejącego `ANTHROPIC_API_KEY` Enesy. Dla OpenAI należy podać osobny `ORDERS_AI_API_KEY` i odpowiedni model.
 Po zmianie zmiennych odśwież cache konfiguracji i uruchom ponownie procesy kolejki. Samo ustawienie klucza nie włącza analizy: wymaga przełącznika w panelu. Dotychczasowe klucze w bazie nie są używane.
+
+## Karta pracy i projekty AI
+Karta zlecenia zaczyna się od następnego kroku, czytelnych kart zadań i korespondencji. Pełny formularz danych jest rozwijany osobno. Dokumenty, rejestr czasu, postępowania i historia zachowują dotychczasowe funkcje.
+
+Analiza wiadomości może oznaczyć zadanie jako wymagające dokumentu. Takie zadanie automatycznie otrzymuje roboczy projekt; przy istniejących zadaniach prowadzący może użyć „Przygotuj projekt z AI”. Generowanie działa w kolejce `orders`, wymaga włączonego AI i ponownie sprawdza uprawnienia oraz stan sprawy. Nie zatwierdza ani nie kończy zadania.
+
+Projekt powstaje na podstawie treści wiadomości, opisu zadania i danych tej sprawy. Zawartość załączników nie jest odczytywana. AI nie potwierdza kompletności prawnej projektu. Plik DOCX jest oznaczony jako projekt do weryfikacji, a brakujące dane jako `[BRAK DANYCH: …]`. Plik jest zapisywany na prywatnym dysku dokumentów i podlega uprawnieniom zlecenia. Kolejna wersja zachowuje poprzednie pliki.
+
+Jeżeli brakuje danych, przy zadaniu pojawia się edytowalny szkic prośby o uzupełnienie. Adresat wynika wyłącznie z wiadomości źródłowej; model nie wybiera odbiorcy. Szkic nie jest wysyłany automatycznie. Przycisk wysyłki uruchamia istniejący mechanizm odpowiedzi w wątku, bez automatycznych załączników. Błędy AI i przekroczenie czasu pokazują możliwość ponowienia zamiast sugerować wykonanie zadania.

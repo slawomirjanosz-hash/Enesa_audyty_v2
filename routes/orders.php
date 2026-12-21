@@ -3,6 +3,7 @@
 use App\Modules\Orders\Http\OrderController;
 use App\Modules\Orders\Http\OrderMailController;
 use App\Modules\Orders\Http\OrderSettingsController;
+use App\Modules\Orders\Http\OrderTaskDraftController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('zlecenia')->name('orders.')->middleware(['auth', 'staff.role', 'app.module:orders'])->group(function () {
@@ -30,6 +31,8 @@ Route::prefix('zlecenia')->name('orders.')->middleware(['auth', 'staff.role', 'a
     Route::post('/ustawienia/skrzynki/{mailbox}/sync', [OrderSettingsController::class, 'sync'])->name('settings.sync');
     Route::get('/{order}', [OrderController::class, 'show'])->whereNumber('order')->name('show');
     Route::put('/{order}', [OrderController::class, 'update'])->name('update');
+    Route::get('/{order}/zadania/{task}/projekt-ai', [OrderTaskDraftController::class, 'show'])->name('tasks.draft.status');
+    Route::post('/{order}/zadania/{task}/projekt-ai', [OrderTaskDraftController::class, 'store'])->name('tasks.draft');
     Route::post('/{order}/zadania', [OrderController::class, 'taskStore'])->name('tasks.store');
     Route::put('/{order}/zadania/{task}', [OrderController::class, 'taskUpdate'])->name('tasks.update');
     Route::post('/{order}/czas', [OrderController::class, 'time'])->name('time');

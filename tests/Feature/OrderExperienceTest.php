@@ -1,0 +1,215 @@
+<?php
+
+use App\Models\Company;
+use App\Models\CompanySettings;
+use App\Models\Document;
+use App\Models\User;
+use App\Modules\Orders\Jobs\AnalyzeOrderMessage;
+use App\Modules\Orders\Jobs\PrepareOrderTaskDraft;
+use App\Modules\Orders\Models\LegalOrder;
+use App\Modules\Orders\Models\OrderAiSetting;
+use App\Modules\Orders\Models\OrderMailbox;
+use App\Modules\Orders\Models\OrderMessage;
+use App\Modules\Orders\Services\OrderAnalyzer;
+use App\Modules\Orders\Services\OrderDraftGenerator;
+use App\Modules\Orders\Services\OrderTaskDrafts;
+use Illuminate\Http\Client\Factory;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+
+function experienceWorker(): User
+{
+    $user = User::factory()->create(['is_active' => true]);
+    $user->assignRole(Role::findOrCreate('superadmin', 'web'));
+
+    return $user;
+}
+
+function experienceCase(User $owner): array
+{
+    $client = Company::create(['name' => 'Klient testowy', 'company_type' => 'client', 'status' => 'active', 'is_owner' => false]);
+    $order = LegalOrder::create(['title' => 'Umowa kupna-sprzedaży samochodu', 'company_id' => $client->id, 'owner_id' => $owner->id, 'status' => 'assessment']);
+    $mailbox = OrderMailbox::firstOrCreate(['email' => 'biuro@example.invalid'], ['imap_host' => 'imap.example.invalid', 'imap_port' => 993, 'smtp_host' => 'smtp.example.invalid', 'smtp_port' => 587, 'username' => 'login', 'password' => 'private', 'enabled' => true]);
+    $message = $order->messages()->create(['mailbox_id' => $mailbox->id, 'source_key' => 'fixture-'.$order->id, 'message_id' => 'request-'.$order->id.'@example.invalid', 'subject' => 'Proszę o umowę', 'body' => 'Proszę przygotować umowę kupna-sprzedaży samochodu. Cena: 25000 zł.', 'sender' => 'klient@example.invalid', 'recipient' => $mailbox->email, 'direction' => 'incoming', 'received_at' => now()]);
+    $task = $order->tasks()->create(['title' => 'Przygotuj projekt umowy', 'description' => 'Umowa kupna-sprzedaży', 'assigned_to' => $owner->id, 'status' => 'proposed', 'source_key' => 'message:'.$message->id.':ai:0']);
+
+    return [$order, $task, $message];
+}
+
+function experienceResponse(array $overrides = []): array
+{
+    return array_replace(['kind' => 'document', 'title' => 'Umowa kupna-sprzedaży', 'summary' => 'Przygotowano roboczy projekt. Uzupełnij dane stron.', 'content' => "UMOWA\nCena wynosi 25000 zł.\nSprzedający: [BRAK DANYCH: Dane sprzedającego]", 'missing_fields' => ['Dane sprzedającego', 'Numer VIN'], 'email_subject' => 'Dane do umowy', 'email_body' => "Dzień dobry,\nprosimy o dane sprzedającego i numer VIN."], $overrides);
+}
+
+function experienceFake(array $data): void
+{
+    Http::swap(new Factory);
+    Http::preventStrayRequests();
+    Http::fake(['api.anthropic.com/*' => Http::response(['stop_reason' => 'end_turn', 'content' => [['type' => 'text', 'text' => json_encode($data)]]])]);
+}
+
+beforeEach(function () {
+    config(['orders.profile' => 'general', 'orders.real_mail' => false, 'orders.document_disk' => 's3', 'orders.ai.provider' => 'anthropic', 'orders.ai.model' => 'test-model', 'orders.ai.api_key' => 'test-key']);
+    CompanySettings::create(['name' => 'Kancelaria testowa', 'enabled_modules' => ['dashboard', 'orders']]);
+    OrderAiSetting::create(['id' => 1, 'enabled' => true]);
+    Queue::fake();
+    Http::preventStrayRequests();
+    Storage::fake('s3');
+});
+
+test('case detail prioritizes actionable tasks and readable correspondence over the edit form', function () {
+    $owner = experienceWorker();
+    [$order, $task] = experienceCase($owner);
+    $page = $this->actingAs($owner)->get(route('orders.show', $order))->assertOk()
+        ->assertSee('TWÓJ NASTĘPNY KROK')->assertSee('Zatwierdź zadanie')->assertSee('Przygotuj projekt z AI')
+        ->assertSee('Zaproponuj zadania z tej wiadomości')->assertDontSee('Analizuj przez AI');
+    $html = $page->getContent();
+    expect(strpos($html, 'id="tasks"'))->toBeLessThan(strpos($html, 'id="messages"'));
+    expect(strpos($html, 'id="messages"'))->toBeLessThan(strpos($html, 'id="overview"'));
+    $this->put(route('orders.tasks.update', [$order, $task]), ['title' => $task->title, 'description' => $task->description, 'assigned_to' => $owner->id, 'status' => 'todo'])->assertSessionHasNoErrors();
+    expect($task->fresh()->status)->toBe('todo');
+});
+
+test('draft requests are idempotent and produce a private Word file with missing data and an unsent reply', function () {
+    $owner = experienceWorker();
+    [$order, $task] = experienceCase($owner);
+    $this->actingAs($owner)->post(route('orders.tasks.draft', [$order, $task]))->assertSessionHasNoErrors();
+    $this->post(route('orders.tasks.draft', [$order, $task]))->assertSessionHasNoErrors();
+    Queue::assertPushed(PrepareOrderTaskDraft::class, 1);
+    $draft = $task->draft()->firstOrFail();
+    experienceFake(experienceResponse());
+    $job = new PrepareOrderTaskDraft($draft->id, $draft->request_token);
+    $job->handle(new OrderDraftGenerator);
+    $job->handle(new OrderDraftGenerator);
+    $draft->refresh();
+    expect($draft->status)->toBe('ready')->and($draft->version)->toBe(1)->and($draft->missing_fields)->toHaveCount(2);
+    expect($task->fresh()->status)->toBe('proposed');
+    expect(Document::withoutGlobalScopes()->where('legal_order_id', $order->id)->count())->toBe(1);
+    expect(OrderMessage::where('direction', 'outgoing')->count())->toBe(0);
+    Storage::disk('s3')->assertExists($draft->document->stored_path);
+    $file = Storage::disk('s3')->path($draft->document->stored_path);
+    $zip = new ZipArchive;
+    expect($zip->open($file))->toBeTrue();
+    $xml = $zip->getFromName('word/document.xml');
+    $zip->close();
+    expect($xml)->toContain('PROJEKT ROBOCZY', '[BRAK DANYCH: Numer VIN]', '25000');
+    $this->get(route('orders.download', [$order, $draft->document]))->assertOk();
+    $this->get(route('orders.tasks.draft.status', [$order, $task]))->assertOk()->assertJsonPath('status', 'ready');
+    $this->get(route('orders.show', $order))->assertOk()->assertSee('Pobierz projekt Word')->assertSee('Gotowy mail z prośbą o brakujące dane')->assertSee('klient@example.invalid');
+    Http::assertSentCount(1);
+});
+
+test('a complete draft needs no clarification email and regeneration preserves previous document versions', function () {
+    $owner = experienceWorker();
+    [$order, $task] = experienceCase($owner);
+    experienceFake(experienceResponse(['missing_fields' => [], 'content' => 'Uzgodniony tekst projektu.']));
+    $service = new OrderTaskDrafts;
+    $first = $service->request($task, $owner->id);
+    (new PrepareOrderTaskDraft($first->id, $first->request_token))->handle(new OrderDraftGenerator);
+    expect($first->fresh()->email_body)->toBeNull();
+    $second = $service->request($task, $owner->id, true);
+    (new PrepareOrderTaskDraft($second->id, $second->request_token))->handle(new OrderDraftGenerator);
+    expect($second->fresh()->version)->toBe(2);
+    expect(Document::withoutGlobalScopes()->where('legal_order_id', $order->id)->count())->toBe(2);
+    expect(OrderMessage::where('direction', 'outgoing')->count())->toBe(0);
+});
+
+test('AI may decline non-document work and malformed or failed responses never produce a document', function () {
+    $owner = experienceWorker();
+    [$order, $task] = experienceCase($owner);
+    $service = new OrderTaskDrafts;
+    $draft = $service->request($task, $owner->id);
+    experienceFake(experienceResponse(['kind' => 'unsupported', 'summary' => 'Spotkanie wymaga udziału prowadzącego.', 'content' => null, 'missing_fields' => []]));
+    (new PrepareOrderTaskDraft($draft->id, $draft->request_token))->handle(new OrderDraftGenerator);
+    expect($draft->fresh()->status)->toBe('unsupported');
+    $draft = $service->request($task, $owner->id);
+    experienceFake(experienceResponse(['email_subject' => "Subject\r\nBcc: other@example.invalid"]));
+    (new PrepareOrderTaskDraft($draft->id, $draft->request_token))->handle(new OrderDraftGenerator);
+    expect($draft->fresh()->status)->toBe('failed');
+    $draft = $service->request($task, $owner->id);
+    Http::fake(['api.anthropic.com/*' => Http::response(['error' => 'PRIVATE-PROVIDER-RESPONSE'], 503)]);
+    (new PrepareOrderTaskDraft($draft->id, $draft->request_token))->handle(new OrderDraftGenerator);
+    expect($draft->fresh()->status)->toBe('failed')->and($draft->fresh()->summary)->not->toContain('PRIVATE-PROVIDER-RESPONSE');
+    expect(Document::withoutGlobalScopes()->where('legal_order_id', $order->id)->count())->toBe(0);
+});
+
+test('draft creation viewing and download respect case boundaries and disabled AI', function () {
+    $owner = experienceWorker();
+    [$order, $task] = experienceCase($owner);
+    $outsider = User::factory()->create(['is_active' => true]);
+    $outsider->assignRole(Role::findOrCreate('lawyer', 'web'));
+    $outsider->givePermissionTo(Permission::findOrCreate('orders.view', 'web'));
+    $this->actingAs($outsider)->post(route('orders.tasks.draft', [$order, $task]))->assertNotFound();
+    $this->get(route('orders.tasks.draft.status', [$order, $task]))->assertNotFound();
+    $order->members()->attach($outsider);
+    $this->post(route('orders.tasks.draft', [$order, $task]))->assertForbidden();
+    $this->actingAs($owner);
+    [$other] = experienceCase($owner);
+    $this->post(route('orders.tasks.draft', [$other, $task]))->assertNotFound();
+    OrderAiSetting::current()->update(['enabled' => false]);
+    $this->post(route('orders.tasks.draft', [$order, $task]))->assertSessionHasErrors('ai');
+    Queue::assertNothingPushed();
+    Http::assertNothingSent();
+});
+
+test('a worker rechecks closure and revoked access before using AI', function () {
+    $owner = experienceWorker();
+    [$order, $task] = experienceCase($owner);
+    $draft = (new OrderTaskDrafts)->request($task, $owner->id);
+    $order->update(['status' => 'completed']);
+    (new PrepareOrderTaskDraft($draft->id, $draft->request_token))->handle(new OrderDraftGenerator);
+    expect($draft->fresh()->status)->toBe('failed');
+    Http::assertNothingSent();
+});
+
+test('document tasks recognized during analysis automatically queue a draft without sending mail', function () {
+    $owner = experienceWorker();
+    [$order, $task, $message] = experienceCase($owner);
+    $task->delete();
+    $analyzer = Mockery::mock(OrderAnalyzer::class);
+    $analyzer->shouldReceive('analyze')->once()->andReturn(['summary' => 'Prośba o umowę.', 'tasks' => [['title' => 'Przygotuj umowę', 'description' => 'Projekt umowy', 'due_date' => null, 'document_requested' => true]]]);
+    (new AnalyzeOrderMessage($message->id))->handle($analyzer);
+    expect($order->tasks()->count())->toBe(1);
+    Queue::assertPushed(PrepareOrderTaskDraft::class, 1);
+    expect(OrderMessage::where('direction', 'outgoing')->count())->toBe(0);
+});
+
+test('missing markers always produce clarification questions and Word text is XML escaped', function () {
+    $owner = experienceWorker();
+    [$order, $task] = experienceCase($owner);
+    experienceFake(experienceResponse(['missing_fields' => [], 'email_subject' => null, 'email_body' => null,
+        'content' => 'A & B <w:p> [BRAK DANYCH: Numer VIN]']));
+    $generator = new OrderDraftGenerator;
+    $data = $generator->generate($task);
+    expect($data['missing_fields'])->toBe(['Numer VIN'])->and($data['email_body'])->toContain('Numer VIN');
+    $binary = $generator->document($data);
+    $path = tempnam(sys_get_temp_dir(), 'draft-test-');
+    try {
+        file_put_contents($path, $binary);
+        $zip = new ZipArchive;
+        expect($zip->open($path))->toBeTrue();
+        $xml = $zip->getFromName('word/document.xml');
+        $zip->close();
+        $dom = new DOMDocument;
+        expect($dom->loadXML($xml))->toBeTrue();
+        expect($xml)->toContain('&amp;', '&lt;w:p&gt;');
+    } finally {
+        unlink($path);
+    }
+});
+
+test('an interrupted worker exposes retry without overriding a newer request', function () {
+    $owner = experienceWorker();
+    [$order, $task] = experienceCase($owner);
+    $service = new OrderTaskDrafts;
+    $draft = $service->request($task, $owner->id);
+    $oldJob = new PrepareOrderTaskDraft($draft->id, $draft->request_token);
+    $oldJob->failed(new RuntimeException('PRIVATE-ERROR'));
+    expect($draft->fresh()->status)->toBe('failed')->and($draft->fresh()->summary)->not->toContain('PRIVATE-ERROR');
+    $draft = $service->request($task, $owner->id);
+    $oldJob->failed(new RuntimeException('Old worker'));
+    expect($draft->fresh()->status)->toBe('queued');
+});
