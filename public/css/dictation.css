@@ -1,0 +1,13 @@
+.dictation-target{padding-inline-end:48px!important}
+.dictation-dock{position:fixed;inset:auto;margin:0;padding:0;border:0;background:transparent;color:var(--green,var(--brand,#1a4d3a));overflow:visible;z-index:2147483640;font:13px/1.45 Arial,sans-serif}
+.dictation-dock[hidden],.dictation-status[hidden]{display:none!important}
+.dictation-dock .dictation-toggle{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:30px;min-width:30px;height:30px;min-height:30px;padding:5px;margin:0;border:1px solid #cbd7d1;border-radius:7px;background:#fff;color:inherit;cursor:pointer;box-shadow:none}
+.dictation-toggle svg{width:18px;height:18px;pointer-events:none}
+.dictation-toggle:hover{background:#edf3ef}
+.dictation-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.dictation-toggle[aria-pressed="true"]{background:#a52b2b;border-color:#a52b2b;color:#fff}
+.dictation-toggle[aria-disabled="true"]{color:#7b8680;background:#f4f5f3}
+.dictation-status{position:absolute;right:0;top:calc(100% + 6px);display:block;box-sizing:border-box;width:300px;max-width:calc(100vw - 24px);padding:10px 12px;border:1px solid #cbd7d1;border-radius:8px;background:#fff;color:#23372f;box-shadow:0 3px 14px #0002;overflow-wrap:anywhere;white-space:normal}
+@media(pointer:coarse){.dictation-dock .dictation-toggle{width:44px;min-width:44px;height:44px;min-height:44px}.dictation-target{min-height:44px}}
+@media(forced-colors:active){.dictation-toggle[aria-pressed="true"]{outline:3px solid Highlight}}
+@media print{.dictation-dock{display:none!important}.dictation-target{padding-inline-end:initial!important}}

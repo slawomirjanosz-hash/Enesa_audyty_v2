@@ -17,7 +17,7 @@ class SecurityHeaders
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
+        $response->headers->set('Permissions-Policy', 'camera=(), microphone=(self), geolocation=(self)');
         $response->headers->set(
             'Content-Security-Policy',
             "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; "
