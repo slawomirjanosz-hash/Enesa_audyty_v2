@@ -921,8 +921,8 @@ class OfferController extends Controller
         if ($offer->company?->address) {
             $oCell->addText($offer->company->address, ['size' => 10]);
         }
-        if ($offer->company?->city) {
-            $oCell->addText($offer->company->city, ['size' => 10]);
+        if ($offer->company?->postcode || $offer->company?->city) {
+            $oCell->addText(trim(($offer->company->postcode ?? '').' '.($offer->company->city ?? '')), ['size' => 10]);
         }
         if ($offer->company?->nip) {
             $oCell->addText('NIP: '.$offer->company->nip, ['size' => 10]);

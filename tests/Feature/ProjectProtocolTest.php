@@ -11,7 +11,7 @@ beforeEach(function () {
     $this->admin = User::factory()->create();
     $this->admin->assignRole(Role::findOrCreate('admin'));
     $this->project = Project::create(['number' => 'PR/2026/014', 'name' => 'Modernizacja instalacji technologicznej', 'status' => 'active', 'manager_id' => $this->admin->id]);
-    $this->supplier = Company::create(['company_type' => 'supplier', 'name' => 'Przykładowy dostawca Sp. z o.o.', 'status' => 'active', 'nip' => '1234567890', 'address' => 'Przemysłowa 12', 'city' => 'Katowice']);
+    $this->supplier = Company::create(['company_type' => 'supplier', 'name' => 'Przykładowy dostawca Sp. z o.o.', 'status' => 'active', 'nip' => '1234567890', 'address' => 'Przemysłowa 12', 'postcode' => '40-020', 'city' => 'Katowice']);
     CompanySettings::create(['name' => 'Firma testowa', 'primary_color' => '#203D60', 'address' => 'Techniczna 10', 'city' => 'Warszawa', 'postcode' => '00-001', 'nip' => '9876543210']);
     $this->data = ['revision' => 0, 'supplier_company_id' => $this->supplier->id, 'acceptance_date' => '2026-09-21', 'kind' => 'partial', 'outcome' => 'reserved', 'invoice_decision' => 'conditional',
         'place' => 'Zakład produkcyjny, hala nr 2', 'reference' => 'ZAM/2026/128', 'description' => 'Odbiór dostawy armatury oraz montażu instalacji. Sprawdzono zgodność z zamówieniem i dokumentacją techniczną.',
@@ -66,8 +66,10 @@ test('project protocols save totals snapshots and render branded pdf with signat
     $protocol = ProjectProtocol::firstOrFail();
     expect($protocol->totals())->toBe(['net' => 246912, 'vat' => 56790, 'gross' => 303702]);
     CompanySettings::first()->update(['name' => 'Zmieniona nazwa']);
-    $this->supplier->update(['name' => 'Zmieniony dostawca']);
+    $this->supplier->update(['name' => 'Zmieniony dostawca', 'postcode' => '99-999']);
     expect($protocol->issuer_snapshot['name'])->toBe('Firma testowa')->and($protocol->supplier_snapshot['name'])->toBe('Przykładowy dostawca Sp. z o.o.');
+    expect($protocol->supplier_snapshot['postcode'])->toBe('40-020');
+    expect(view('projects.protocols.pdf', compact('protocol'))->render())->toContain('40-020 Katowice')->not->toContain('99-999');
     $this->get(route('projects.show', [$this->project, 'tab' => 'protocols']))->assertOk()->assertSee($protocol->number)->assertSee('Protokoły odbioru dostawców');
     $this->get(route('projects.protocols.edit', [$this->project, $protocol]))->assertOk();
     $response = $this->get(route('projects.protocols.pdf', [$this->project, $protocol]));
@@ -151,7 +153,7 @@ test('pdf filename contains protocol number and safe bounded title for preview a
 });
 
 test('client acceptance uses the project customer and produces a signed-off works form without supplier prices', function () {
-    $client = Company::create(['company_type' => 'client', 'name' => 'Odbiorca prac', 'status' => 'active']);
+    $client = Company::create(['company_type' => 'client', 'name' => 'Odbiorca prac', 'status' => 'active', 'address' => '16 Lipca 14', 'postcode' => '41-506', 'city' => 'Chorzów']);
     $this->project->update(['company_id' => $client->id]);
     $create = route('projects.protocols.create', [$this->project, 'direction' => 'client']);
     $this->get($create)->assertOk()->assertSee('Odbiorca prac')->assertSee('Opis wykonanych prac')
@@ -164,11 +166,12 @@ test('client acceptance uses the project customer and produces a signed-off work
     expect($protocol->direction)->toBe('client')->and($protocol->number)->toStartWith('POK/')
         ->and($protocol->supplier_company_id)->toBeNull()->and($protocol->items)->toBe([])
         ->and($protocol->invoice_conditions)->toBeNull()->and($protocol->client_snapshot['name'])->toBe($client->name);
-    $client->update(['name' => 'Zmieniona nazwa klienta']);
+    expect($protocol->client_snapshot['postcode'])->toBe('41-506');
+    $client->update(['name' => 'Zmieniona nazwa klienta', 'postcode' => '99-999']);
     $this->get(route('projects.show', [$this->project, 'tab' => 'protocols']))->assertOk()
         ->assertSee('Odbiór od dostawcy')->assertSee('Odbiór u klienta')->assertSee('Odbiorca prac');
     $html = view('projects.protocols.pdf', compact('protocol'))->render();
-    expect($html)->toContain('<h1 class="text">Odbiór instalacji</h1>', 'Odbiorca prac', 'Jan Kowalski, Maria Wiśniewska', 'ZAM/2026/128')
+    expect($html)->toContain('<h1 class="text">Odbiór instalacji</h1>', 'Odbiorca prac', 'Jan Kowalski, Maria Wiśniewska', 'ZAM/2026/128', '41-506 Chorzów')
         ->not->toContain('Cena netto', 'Fakturowanie:', 'Protokół odbioru prac u klienta');
     $pdf = route('projects.protocols.pdf', [$this->project, $protocol]);
     $this->get($pdf)->assertOk()->assertHeader('Content-Type', 'application/pdf');

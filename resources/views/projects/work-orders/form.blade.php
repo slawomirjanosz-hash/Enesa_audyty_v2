@@ -27,7 +27,7 @@
 <div class="ed-card">
     <div class="doc-header-bar"><span class="offer-num">ZLECENIE REALIZACJI PRAC</span><span>{{$project->number}} · {{$project->name}}</span></div>
     <div class="doc-parties">
-        <div class="doc-party"><div class="field-label">Zamawiający</div><strong>{{$companySettings?->name ?? config('app.name')}}</strong><div>{{$companySettings?->address}} · {{$companySettings?->city}}</div></div>
+        <div class="doc-party"><div class="field-label">Zamawiający</div><strong>{{$companySettings?->name ?? config('app.name')}}</strong><div>{{$companySettings?->address}} · {{ trim(($companySettings?->postcode ?? '').' '.($companySettings?->city ?? '')) }}</div></div>
         <div class="doc-party"><label class="field-label" for="wo-supplier">Wykonawca</label><select id="wo-supplier" name="supplier_company_id" class="field-input"><option value="">Wybierz dostawcę</option>@foreach($suppliers as $company)<option value="{{$company->id}}" @selected(old('supplier_company_id',$order->supplier_company_id)==$company->id)>{{$company->name}} · {{$company->nip}}</option>@endforeach</select></div>
     </div>
     <div class="doc-title-wrap"><label class="field-label" for="wo-title">Tytuł zlecenia *</label><input id="wo-title" class="doc-title-input" name="title" maxlength="255" required value="{{old('title',$order->title)}}"></div>

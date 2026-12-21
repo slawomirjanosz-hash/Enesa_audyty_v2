@@ -214,7 +214,7 @@ class ProjectProtocolController extends Controller
                 if (! $customer) {
                     throw ValidationException::withMessages(['reference' => 'Przypisz klienta w danych projektu, aby zapisać protokół odbioru u klienta.']);
                 }
-                $clientSnapshot = $customer->only(['name', 'address', 'city', 'nip']);
+                $clientSnapshot = $customer->only(['name', 'address', 'postcode', 'city', 'nip']);
             }
             $snapshot = $existing ? $protocol->issuer_snapshot : [
                 'name' => $issuer?->name ?: config('app.name'), 'address' => $issuer?->address, 'city' => $issuer?->city, 'postcode' => $issuer?->postcode, 'nip' => $issuer?->nip,
@@ -223,7 +223,7 @@ class ProjectProtocolController extends Controller
                 'project_number' => $project->number, 'project_name' => $project->name,
             ];
             $supplierSnapshot = ! $supplier ? [] : ($existing && $protocol->supplier_company_id === $supplier->id
-                ? $protocol->supplier_snapshot : $supplier->only(['name', 'address', 'city', 'nip']));
+                ? $protocol->supplier_snapshot : $supplier->only(['name', 'address', 'postcode', 'city', 'nip']));
             $protocol->fill($data + ['project_id' => $project->id, 'issuer_snapshot' => $snapshot, 'supplier_snapshot' => $supplierSnapshot,
                 'client_snapshot' => $clientSnapshot,
                 'signature_data' => $signature, 'revision' => $existing ? $protocol->revision + 1 : 1]);

@@ -74,10 +74,11 @@ test('issued orders freeze snapshots and require recorded contractor confirmatio
 });
 
 test('pdf and word share the order scope prices and contacts without client names private notes or offer validity', function () {
+    $this->supplier->update(['address' => '16 Lipca 14', 'postcode' => '41-506', 'city' => 'Chorzów']);
     $order = saveWorkOrder($this);
     $documents = app(ProjectWorkOrderDocument::class);
     $html = $documents->html($order);
-    expect($html)->toContain('ROBOCZE', 'Zamawiający', 'Wykonawca', 'SAT-2705-00', '27 675,00', '17 400,00')
+    expect($html)->toContain('ROBOCZE', 'Zamawiający', 'Wykonawca', 'SAT-2705-00', '27 675,00', '17 400,00', '41-506 Chorzów')
         ->not->toContain('Poufny klient', 'Wewnętrzna poufna notatka', 'Oferta handlowa przygotowana', 'Oferta ważna');
     $this->get(route('projects.work-orders.document', [$this->project, $order]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
     $response = $this->get(route('projects.work-orders.document', [$this->project, $order, 'format' => 'docx']))->assertOk();

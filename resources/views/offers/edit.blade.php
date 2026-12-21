@@ -387,6 +387,7 @@ body.table-column-resizing, body.table-column-resizing * { cursor:col-resize !im
                         <option value="{{ $c->id }}"
                             data-name="{{ $c->name }}"
                             data-address="{{ $c->address ?? '' }}"
+                            data-postcode="{{ $c->postcode ?? '' }}"
                             data-city="{{ $c->city ?? '' }}"
                             data-nip="{{ $c->nip ?? '' }}"
                             data-email="{{ $c->email ?? '' }}"
@@ -399,8 +400,8 @@ body.table-column-resizing, body.table-column-resizing * { cursor:col-resize !im
                     <div class="doc-party-name" id="disp-name">{{ $offer->company?->name ?? '—' }}</div>
                     <div class="doc-party-line" id="disp-details">
                         {{ $offer->company?->address ?? '' }}
-                        @if($offer->company?->address && $offer->company?->city), @endif
-                        {{ $offer->company?->city ?? '' }}
+                        @if($offer->company?->address && ($offer->company?->postcode || $offer->company?->city)), @endif
+                        {{ trim(($offer->company?->postcode ?? '').' '.($offer->company?->city ?? '')) }}
                         @if($offer->company?->nip)<br>NIP: {{ $offer->company->nip }}@endif
                         @if($offer->company?->email)<br>{{ $offer->company->email }}@endif
                     </div>
@@ -1323,8 +1324,9 @@ function updateCompanyInfo(sel) {
     document.getElementById('disp-name').textContent = opt.dataset.name || '—';
     let details = '';
     if (opt.dataset.address) details += opt.dataset.address;
-    if (opt.dataset.address && opt.dataset.city) details += ', ';
-    if (opt.dataset.city) details += opt.dataset.city;
+    const locality = [opt.dataset.postcode, opt.dataset.city].filter(Boolean).join(' ');
+    if (opt.dataset.address && locality) details += ', ';
+    if (locality) details += locality;
     if (opt.dataset.nip) details += '\nNIP: ' + opt.dataset.nip;
     if (opt.dataset.email) details += '\n' + opt.dataset.email;
     document.getElementById('disp-details').innerText = details;

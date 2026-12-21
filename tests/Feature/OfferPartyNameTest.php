@@ -21,8 +21,10 @@ test('offer exports keep the recipient legal form together and preserve stored n
     $this->actingAs($user);
     CompanySettings::create(['name' => 'PRINŻ CIESZYN SP. Z O. O.', 'primary_color' => '#204060']);
     $name = 'CIEPŁOWNIA RYDUŁTOWY SP. Z O.O.';
-    $company = Company::create(['name' => $name, 'company_type' => 'client']);
+    $company = Company::create(['name' => $name, 'company_type' => 'client', 'address' => '16 Lipca 14', 'postcode' => '41-506', 'city' => 'Chorzów']);
     $offer = Offer::create(['company_id' => $company->id, 'offer_number' => 'OF-WRAP', 'status' => 'w_toku', 'offer_title' => 'Oferta testowa']);
+    $this->get(route('offers.edit', $offer))->assertOk()->assertSee('41-506 Chorzów')->assertSee('data-postcode="41-506"', false);
+    expect(view('offers.pdf', ['offer' => $offer, 'companySettings' => CompanySettings::first(), 'logoBase64' => null])->render())->toContain('41-506 Chorzów');
     $pdf = $this->get(route('offers.pdf', $offer))->assertOk()->getContent();
     if ($dir = getenv('OFFER_PARTY_PREVIEW_DIR')) {
         file_put_contents($dir.'/party-name.pdf', $pdf);
@@ -32,6 +34,6 @@ test('offer exports keep the recipient legal form together and preserve stored n
     $zip->open($word->baseResponse->getFile()->getPathname());
     $xml = $zip->getFromName('word/document.xml');
     $zip->close();
-    expect($xml)->toContain("CIEPŁOWNIA RYDUŁTOWY SP.\u{00A0}Z\u{00A0}O.O.");
+    expect($xml)->toContain("CIEPŁOWNIA RYDUŁTOWY SP.\u{00A0}Z\u{00A0}O.O.", '41-506 Chorzów');
     expect($company->fresh()->name)->toBe($name);
 });

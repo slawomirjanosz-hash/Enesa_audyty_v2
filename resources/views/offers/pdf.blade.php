@@ -197,7 +197,7 @@ th, td { margin: 0; }
         <div class="party-name">{{ app(\App\Services\OfferContentService::class)->partyName($offer->company->name ?? '—') }}</div>
         <div class="party-det">
             @if($offer->company->address ?? false){{ $offer->company->address }}<br>@endif
-            @if($offer->company->city ?? false){{ $offer->company->city }}<br>@endif
+            @if($offer->company?->postcode || $offer->company?->city){{ trim(($offer->company->postcode ?? '').' '.($offer->company->city ?? '')) }}<br>@endif
             @if($offer->company->nip ?? false)NIP: {{ $offer->company->nip }}<br>@endif
             @if($offer->company->email ?? false){{ $offer->company->email }}<br>@endif
             @if($offer->company->phone ?? false)tel. {{ $offer->company->phone }}@endif

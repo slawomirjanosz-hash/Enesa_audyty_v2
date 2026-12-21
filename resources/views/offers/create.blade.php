@@ -159,7 +159,7 @@
                 <div class="doc-party-name">{{ $offerRequest->company?->name }}</div>
                 <div class="doc-party-line">
                     {{ $offerRequest->company?->address ?? '' }}
-                    @if($offerRequest->company?->city), {{ $offerRequest->company->city }} @endif
+                    @if($offerRequest->company?->postcode || $offerRequest->company?->city), {{ trim(($offerRequest->company->postcode ?? '').' '.($offerRequest->company->city ?? '')) }} @endif
                 </div>
             @endif
             @error('company_id')<div style="font-size:11px;color:#B91C1C;margin-top:4px;">{{ $message }}</div>@enderror
