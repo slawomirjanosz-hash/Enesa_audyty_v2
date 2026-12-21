@@ -14,7 +14,7 @@ class OrderAiClient
             throw new \RuntimeException('AI_NOT_CONFIGURED');
         }
         if ($settings->provider === 'anthropic') {
-            $response = Http::withHeaders(['x-api-key' => $settings->api_key, 'anthropic-version' => '2023-06-01'])->timeout(90)
+            $response = Http::withHeaders(['x-api-key' => $settings->api_key, 'anthropic-version' => '2023-06-01'])->timeout($maxTokens > 4096 ? 90 : 65)
                 ->post('https://api.anthropic.com/v1/messages', ['model' => $settings->model, 'max_tokens' => $maxTokens, 'system' => $system, 'messages' => [['role' => 'user', 'content' => $content]]]);
             if (! $response->successful()) {
                 throw new \RuntimeException('AI_REQUEST_FAILED');
@@ -25,7 +25,7 @@ class OrderAiClient
             }
             $text = collect($json['content'] ?? [])->where('type', 'text')->pluck('text')->implode('');
         } else {
-            $response = Http::withToken($settings->api_key)->timeout(90)->post('https://api.openai.com/v1/chat/completions',
+            $response = Http::withToken($settings->api_key)->timeout($maxTokens > 4096 ? 90 : 65)->post('https://api.openai.com/v1/chat/completions',
                 ['model' => $settings->model, 'max_tokens' => $maxTokens, 'store' => false, 'messages' => [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $content]], 'response_format' => ['type' => 'json_object']]);
             if (! $response->successful()) {
                 throw new \RuntimeException('AI_REQUEST_FAILED');
