@@ -31,7 +31,7 @@
 @foreach($visibleColumns as $key=>$label)
 @php
     $columnPeople = $vehicleColumnResponsibilities->get($key)?->user_ids ?? [];
-    $names = $vehicleResponsibilityPeople->filter(fn ($person) => !$columnPeople || in_array($person->id, $columnPeople, true))->pluck('name')->implode(', ');
+    $names = $vehicleResponsibilityPeople->filter(fn ($person) => in_array($person->id, $columnPeople, true))->pluck('name')->implode(', ');
     $responsibilityHint = ($names ? 'Odpowiedzialni: '.$names.'.' : 'Brak aktywnych osób odpowiedzialnych.').($canAssignVehicleColumns ? ' Kliknij, aby zmienić.' : '');
 @endphp
 <th title="{{$label}}" data-sort-label="{{$label}}" @if(in_array($key,['registration_number','fuel_card_number'])) data-sort-type="text" @endif><span data-sort-title>{{\App\Models\HrVehicle::SHORT_COLUMNS[$key] ?? $label}}</span><span data-table-header-controls title="{{$responsibilityHint}}"><button class="vehicle-column-person {{$columnPeople ? 'assigned' : ''}}" type="button" @disabled(!$canAssignVehicleColumns) aria-label="Odpowiedzialni za: {{$label}}" title="{{$responsibilityHint}}" @if($canAssignVehicleColumns) onclick="event.stopPropagation();openVehicleColumnResponsibility(@js($key))" @endif><i class="ti ti-user-cog" aria-hidden="true"></i>@if($columnPeople)<small>{{count($columnPeople)}}</small>@endif</button></span></th>

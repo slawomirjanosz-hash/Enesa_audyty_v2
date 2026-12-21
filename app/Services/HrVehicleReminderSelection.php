@@ -25,16 +25,13 @@ class HrVehicleReminderSelection
         $receivesColumn = function (string $field, int $id) use ($assignments, $managerIds): bool {
             $assigned = $assignments->get(HrVehicleColumnResponsibility::columnFor($field))?->user_ids ?? [];
 
-            // Revoked/inactive assignees never receive mail; an explicit assignment
-            // does not silently subscribe other managers when its users lose access.
-            return $managerIds->contains($id) && ($assigned === [] || in_array($id, $assigned, true));
+            // Only explicitly selected, eligible subscribers receive fleet mail.
+            // An empty or missing selection subscribes nobody.
+            return $managerIds->contains($id) && in_array($id, $assigned, true);
         };
         foreach (HrVehicle::with(['responsibleUser', 'locationPeriods'])->where('is_active', true)->get() as $vehicle) {
             $recipients = $vehicle->type === 'company' ? $managerIds->all() : [];
             $ownerId = null;
-            if ($vehicle->type === 'company' && $vehicle->responsible_user_id) {
-                $recipients[] = $ownerId = $vehicle->responsible_user_id;
-            }
             if ($vehicle->type === 'private' && $vehicle->responsible_user_id === ($vehicle->created_by ?? $vehicle->user_id)) {
                 $recipients[] = $ownerId = $vehicle->responsible_user_id;
             }

@@ -2,6 +2,7 @@
 
 use App\Models\CompanySettings;
 use App\Models\HrVehicle;
+use App\Models\HrVehicleColumnResponsibility;
 use App\Models\User;
 use App\Services\HrVehicleLocationPlan;
 use App\Services\HrVehicleReminderSelection;
@@ -69,6 +70,7 @@ test('overlaps are rejected and scopes protect plans and private cars', function
 test('expired locations notify managers while permanent assignments never expire', function () {
     $manager = locationPlanPerson(false);
     $manager->givePermissionTo(Permission::findOrCreate('hr.vehicles.responsible'));
+    HrVehicleColumnResponsibility::where('column_key', 'usage_location')->firstOrFail()->update(['user_ids' => [$manager->id]]);
     $car = HrVehicle::create(['name' => 'Auto', 'registration_number' => 'PLAN-4', 'type' => 'company']);
     app(HrVehicleLocationPlan::class)->save($car, [['location' => 'A', 'starts_on' => '2026-11-01', 'ends_on' => '2026-11-02']], 0);
     $this->travelTo(Carbon::parse('2026-11-03 08:00', 'Europe/Warsaw'));

@@ -7,6 +7,7 @@ use App\Models\HrVehicleColumnResponsibility;
 use App\Models\User;
 use App\Services\HrVehicleReminderSelection;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Mail;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
@@ -79,7 +80,7 @@ test('fleet responsibility allows editing assigned and default columns without a
     $this->actingAs($admin)->get($index)->assertOk()->assertSee('Odpowiedzialni: '.$person->name.'. Kliknij, aby zmienić.');
 });
 
-test('column-specific dates reach assigned managers and the linked owner without leaking other columns or private cars', function () {
+test('column-specific dates reach only subscribers without automatically including linked owners', function () {
     $insurance = columnPerson();
     $inspection = columnPerson();
     $owner = columnPerson(false);
@@ -91,7 +92,7 @@ test('column-specific dates reach assigned managers and the linked owner without
     $groups = app(HrVehicleReminderSelection::class)->groups();
     expect($groups[$insurance->id]->count())->toBe(1)->and($groups[$insurance->id]->first()['message'])->toContain(HrVehicle::COLUMNS['insurance_expires_at']);
     expect($groups[$inspection->id]->count())->toBe(1)->and($groups[$inspection->id]->first()['message'])->toContain(HrVehicle::COLUMNS['inspection_due_at']);
-    expect($groups[$owner->id]->count())->toBe(2);
+    expect($groups->has($owner->id))->toBeFalse();
     expect($groups->flatten(1)->pluck('vehicle.registration_number')->unique()->all())->toBe(['FLEET-COL']);
     $insurance->revokePermissionTo('hr.vehicles.responsible');
     $groups = app(HrVehicleReminderSelection::class)->groups();
@@ -119,11 +120,11 @@ test('Monday missing data is filtered per column including service book and regi
     expect(app(HrVehicleReminderSelection::class)->groups())->toBeEmpty();
 });
 
-test('empty column selections preserve default recipients and manager controls keep sorting labels', function () {
+test('empty column selections subscribe nobody and manager controls keep sorting labels', function () {
     $admin = columnPerson(true, true);
     $second = columnPerson();
     HrVehicle::create(['type' => 'company', 'name' => 'Domyślne', 'registration_number' => 'DEFAULT-COL', 'inspection_due_at' => '2026-10-26']);
-    expect(app(HrVehicleReminderSelection::class)->groups()->keys()->sort()->values()->all())->toBe([$admin->id, $second->id]);
+    expect(app(HrVehicleReminderSelection::class)->groups())->toBeEmpty();
     $this->actingAs($admin)->get(route('hr.index', ['tab' => 'vehicles']))->assertOk()->assertSee('data-table-header-controls', false)->assertSee('Odpowiedzialni za:')->assertSee('vehicle-column-responsibility-modal')->assertSee($second->name);
     $this->actingAs($second)->get(route('hr.index', ['tab' => 'vehicles']))->assertOk()->assertDontSee('id="vehicle-column-responsibility-modal"', false);
 });
@@ -138,4 +139,25 @@ test('several people can share a column without duplicate notifications for a li
     $groups = app(HrVehicleReminderSelection::class)->groups();
     expect($groups->has($other->id))->toBeFalse()->and($groups->count())->toBe(2);
     expect($groups[$first->id]->count())->toBe(1)->and($groups[$second->id]->count())->toBe(1);
+});
+
+test('removing the final subscriber disables dates and missing field mail even for the company car owner', function () {
+    Mail::fake();
+    $this->travelTo(Carbon::parse('2026-10-26 08:00', 'Europe/Warsaw'));
+    $person = columnPerson();
+    $other = columnPerson();
+    columnAssign('registration_document', [$person->id]);
+    columnAssign('inspection_due_at', [$person->id]);
+    $car = HrVehicle::create(['type' => 'company', 'name' => 'Braki dokumentu', 'registration_number' => 'EMPTY-SUB', 'inspection_due_at' => '2026-10-25']);
+    $car->forceFill(['responsible_user_id' => $other->id])->save();
+    $groups = app(HrVehicleReminderSelection::class)->groups();
+    expect($groups->keys()->all())->toBe([$person->id]);
+    expect($groups[$person->id]->pluck('message')->implode(' '))->toContain('Następny przegląd', 'Dowód rejestracyjny');
+    columnAssign('registration_document', []);
+    columnAssign('inspection_due_at', []);
+    expect(app(HrVehicleReminderSelection::class)->groups())->toBeEmpty();
+    $this->artisan('hr:send-vehicle-reminders --scheduled')->assertSuccessful();
+    Mail::assertNothingSent();
+    HrVehicleColumnResponsibility::whereIn('column_key', ['registration_document', 'inspection_due_at'])->delete();
+    expect(app(HrVehicleReminderSelection::class)->groups())->toBeEmpty();
 });

@@ -2,6 +2,7 @@
 
 use App\Models\ActivityLog;
 use App\Models\HrVehicle;
+use App\Models\HrVehicleColumnResponsibility;
 use App\Models\User;
 use App\Services\HrVehicleReminderSelection;
 use App\Services\UserPermissions;
@@ -112,6 +113,7 @@ test('fleet notifications follow only individual subscribers and never include a
     app(UserPermissions::class)->apply($second, $this->manager, ['hr.delegations.view']);
     HrVehicle::create(['type' => 'company', 'name' => 'Służbowy', 'registration_number' => 'COMPANY', 'inspection_due_at' => now()->subDay()]);
     HrVehicle::create(['type' => 'private', 'name' => 'Prywatny', 'registration_number' => 'PRIVATE', 'created_by' => $second->id, 'user_id' => $second->id, 'inspection_due_at' => now()->subDay()]);
+    HrVehicleColumnResponsibility::where('column_key', 'inspection_due_at')->firstOrFail()->update(['user_ids' => [$first->id, $second->id]]);
     $groups = app(HrVehicleReminderSelection::class)->groups();
     expect($groups->keys()->all())->toBe([$first->id]);
     expect($groups->first()->pluck('vehicle.registration_number')->unique()->all())->toBe(['COMPANY']);

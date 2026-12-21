@@ -3,6 +3,7 @@
 use App\Mail\HrVehicleReminder;
 use App\Models\CompanySettings;
 use App\Models\HrVehicle;
+use App\Models\HrVehicleColumnResponsibility;
 use App\Models\HrVehicleLocation;
 use App\Models\User;
 use App\Services\HrVehicleReminderSelection;
@@ -28,6 +29,10 @@ function fleetResponsibility(User $user): void
     $role = Role::findOrCreate('fleet_responsible');
     $role->givePermissionTo(Permission::findOrCreate('hr.vehicles.responsible'));
     $user->assignRole($role);
+    foreach (array_keys(HrVehicle::COLUMNS) as $column) {
+        $assignment = HrVehicleColumnResponsibility::firstOrCreate(['column_key' => $column], ['user_ids' => [], 'revision' => 1]);
+        $assignment->update(['user_ids' => array_values(array_unique([...($assignment->user_ids ?? []), $user->id]))]);
+    }
 }
 
 function fleetVehicle(array $attributes = []): HrVehicle
@@ -248,6 +253,8 @@ test('role responsibility is a template for new users without subscribing existi
     $newPerson = fleetUser();
     $newPerson->assignRole($role);
     app(UserPermissions::class)->initialize($newPerson);
+    expect(app(HrVehicleReminderSelection::class)->groups())->toBeEmpty();
+    HrVehicleColumnResponsibility::where('column_key', 'insurance_expires_at')->firstOrFail()->update(['user_ids' => [$newPerson->id]]);
     expect(app(HrVehicleReminderSelection::class)->groups()->keys()->all())->toBe([$newPerson->id]);
 });
 
