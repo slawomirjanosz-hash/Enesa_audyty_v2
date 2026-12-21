@@ -21,5 +21,5 @@
 @include('boards.create-task')
 @include('boards.cards',['personalBoard'=>true,'boardManage'=>false])
 @if($cards->isEmpty() && $leaveTasks->isEmpty())<p>Nie masz przypisanych zadań w tym widoku.</p>@endif
-<p>Wyświetlono {{$cards->count()+$leaveTasks->count()}} z {{$cards->total()+$leaveTasks->count()}} zadań.@if($cards->hasPages()) Liczniki kolumn dotyczą tej strony.@endif</p>{{$cards->links()}}
+<p>Wyświetlono {{$cards->count()+$leaveTasks->count()}} z {{$cards->total()+$leaveTasks->count()}} zadań.@if($cards->hasPages() && !$archivedBoard) Liczniki kolumn dotyczą tej strony.@endif</p>{{$cards->links()}}
 @endsection

@@ -367,7 +367,6 @@ class CrmController extends Controller
         DB::transaction(function () use ($task) {
             $task = app(PersonalBoardService::class)->crm(auth()->user())->lockForUpdate()->findOrFail($task->id);
             $this->authorize('delete', $task);
-            abort_unless(app(TaskCompletionService::class)->complete($task), 422, 'Archiwizować można tylko wykonane zadania potwierdzone przez wszystkich wykonawców.');
             $task->update(['deleted_by' => auth()->id()]);
             $task->delete();
         });

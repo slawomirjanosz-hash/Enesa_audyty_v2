@@ -597,7 +597,7 @@
                         @else
                         <a class="btn-icon" href="{{route('board.open',['kind'=>'task','id'=>$task->id])}}" title="Podgląd zadania" aria-label="Podgląd zadania"><i class="ti ti-eye"></i></a>
                         @endcan
-                        @if(auth()->user()->can('delete', $task) && app(\App\Services\TaskCompletionService::class)->complete($task))
+                        @if(auth()->user()->can('delete', $task))
                         <form method="POST" action="{{ route('crm.tasks.destroy', $task) }}" style="display:inline;" onsubmit="return confirm('Zarchiwizować zadanie?')">
                             @csrf @method('DELETE')
                             <button type="submit" class="btn-icon btn-icon-archive" title="Archiwizuj zadanie" aria-label="Archiwizuj zadanie"><i class="ti ti-archive" aria-hidden="true"></i></button>
@@ -669,7 +669,7 @@
                         @else
                         <a class="btn-icon" href="{{route('board.open',['kind'=>'task','id'=>$task->id])}}" title="Podgląd zadania" aria-label="Podgląd zadania"><i class="ti ti-eye"></i></a>
                         @endcan
-                        @if(auth()->user()->can('delete', $task) && app(\App\Services\TaskCompletionService::class)->complete($task))
+                        @if(auth()->user()->can('delete', $task))
                         <form method="POST" action="{{ route('crm.tasks.destroy', $task) }}" style="display:inline;" onsubmit="return confirm('Zarchiwizować zadanie?')">
                             @csrf @method('DELETE')
                             <button type="submit" class="btn-icon btn-icon-archive" title="Archiwizuj zadanie" aria-label="Archiwizuj zadanie"><i class="ti ti-archive" aria-hidden="true"></i></button>
@@ -697,27 +697,11 @@
     if (!auth()->user()->can('board.team.view') && !app(\App\Services\AuditorAccessService::class)->hasFullAccess(auth()->user())) {
         $archiveQuery->where(fn($q) => $q->where('assigned_to',auth()->id())->orWhereHas('participants',fn($p)=>$p->whereKey(auth()->id())));
     }
-    $archiveCards = $archiveQuery->with(['project','audit','stage','assignee','participants'])->orderByDesc('deleted_at')->orderByDesc('id')->paginate(90,['*'],'archive_page')->appends(['tab'=>'trash']);
+    $archiveCards = \App\Support\TableSort::apply($archiveQuery->with(['project','audit','stage','assignee','participants'])->orderByDesc('deleted_at'), request(), ['title'=>'title','status'=>'status','due_date'=>'due_date','deleted_at'=>'deleted_at'], 'archive')->paginate(90,['*'],'archive_page')->appends(['tab'=>'trash'])->withQueryString();
 @endphp
 @include('boards.cards',['cards'=>$archiveCards,'archivedBoard'=>true,'boardManage'=>false,'personalBoard'=>true])
 {{$archiveCards->links()}}
 <h2>Archiwum zadań CRM</h2>
-<div class="table-card" style="margin-bottom:16px;">
-    <div class="table-card-header">
-        <div class="table-card-title"><i class="ti ti-chart-bar" style="color:var(--green);margin-right:6px;"></i> Zarchiwizowane zadania według przypisanej osoby</div>
-    </div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;padding:16px;">
-        @forelse($trashTaskSummary as $person => $count)
-            <div style="min-width:170px;background:#FAFAF6;border:1px solid #E5E1D8;border-radius:9px;padding:11px 13px;">
-                <div style="font-size:12px;color:#666;">{{ $person }}</div>
-                <div style="font-size:20px;font-weight:800;color:var(--green);margin-top:3px;">{{ $count }}</div>
-            </div>
-        @empty
-            <div style="font-size:13px;color:#999;">Brak zarchiwizowanych zadań CRM.</div>
-        @endforelse
-    </div>
-</div>
-
 <div class="table-card">
     <div class="table-card-header">
         <div class="table-card-title"><i class="ti ti-trash" style="color:#B91C1C;margin-right:6px;"></i> Zarchiwizowane zadania ({{ $trashTasks->count() }})</div>
@@ -725,7 +709,7 @@
     </div>
     <div style="overflow-x:auto;">
         <table class="crm-table">
-            <thead><tr><th>Zadanie</th><th>Firma</th><th>Przypisany</th><th>Termin</th><th>Zarchiwizowano</th><th>Zarchiwizował</th><th>Akcje</th></tr></thead>
+            <thead><tr><th>Zadanie</th><th>Firma</th><th>Przypisany</th><th>Termin</th><th>Status</th><th>Zarchiwizowano</th><th>Zarchiwizował</th><th>Akcje</th></tr></thead>
             <tbody id="trash-tasks-tbody">
                 @forelse($trashTasks as $task)
                     <tr>
@@ -733,6 +717,7 @@
                         <td style="font-size:12px;color:#666;">{{ $task->company?->name ?? '—' }}</td>
                         <td style="font-size:12px;">@include('partials.task-confirmations', ['completionTask' => $task])</td>
                         <td data-sort-value="{{ $task->due_date?->format('Y-m-d') }} {{ $task->scheduled_time }}" style="font-size:12px;color:#666;">{{ $task->due_date?->format('d.m.Y') ?? '—' }} @if($task->scheduled_time) · {{ substr($task->scheduled_time,0,5) }} @endif</td>
+                        <td data-sort-value="{{$task->status}}">{{['todo'=>'To Do','in_progress'=>'W trakcie','done'=>'Zrobione'][$task->status] ?? $task->status}}</td>
                         <td data-sort-value="{{ $task->deleted_at?->timestamp }}" style="font-size:12px;color:#666;">{{ $task->deleted_at?->format('d.m.Y H:i') ?? '—' }}</td>
                         <td style="font-size:12px;color:#666;">{{ $task->deletedBy?->name ?? '—' }}</td>
                         <td>
@@ -744,7 +729,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" style="padding:28px;text-align:center;color:#999;">Brak zarchiwizowanych zadań CRM.</td></tr>
+                    <tr><td colspan="8" style="padding:28px;text-align:center;color:#999;">Brak zarchiwizowanych zadań CRM.</td></tr>
                 @endforelse
             </tbody>
         </table>

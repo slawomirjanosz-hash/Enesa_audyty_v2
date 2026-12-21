@@ -102,7 +102,6 @@ class BoardController extends Controller
             abort_unless($owner && $access->manage($request->user(), $owner), 403);
             abort_unless(app(TaskCompletionService::class)->canEditContent($card, $request->user()), 403);
             abort_unless($card->revision === (int) $data['revision'], 409, 'Zadanie zmieniło się w międzyczasie. Odśwież tablicę.');
-            abort_unless(app(TaskCompletionService::class)->complete($card), 422, 'Archiwizować można tylko zadania wykonane i potwierdzone przez wszystkich wykonawców.');
             $card->delete();
         });
 

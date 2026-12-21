@@ -43,7 +43,6 @@ test('new calendar task is one CRM record with collaboration completion archive 
     }
     $this->putJson(route('board.participants', ['crm', $task->id]), ['participants' => [$participant->id], 'revision' => $task->board_revision])->assertOk();
     $this->patchJson(route('board.crm.status', $task), ['status' => 'done', 'revision' => $task->fresh()->board_revision])->assertOk()->assertJsonPath('status', 'in_progress');
-    $this->patchJson(route('board.archive', ['crm', $task->id]), ['restore' => false, 'revision' => $task->fresh()->board_revision])->assertUnprocessable();
     $this->actingAs($participant)->get(route('calendar.index', ['month' => '2026-11']))->assertOk()->assertSee($task->title);
     $this->patchJson(route('board.crm.status', $task), ['status' => 'done', 'revision' => $task->fresh()->board_revision])->assertOk()->assertJsonPath('status', 'done');
     $this->patchJson(route('board.archive', ['crm', $task->id]), ['restore' => false, 'revision' => $task->fresh()->board_revision])->assertForbidden();

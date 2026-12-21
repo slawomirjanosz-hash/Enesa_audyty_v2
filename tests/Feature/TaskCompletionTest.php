@@ -71,7 +71,7 @@ test('each executor confirms independently before completion and archiving acros
     $status = route($kind === 'crm' ? 'board.crm.status' : 'board.status', $task);
     $revision = $kind === 'crm' ? 'board_revision' : 'revision';
     $archive = route('board.archive', [$type, $task->id]);
-    $this->actingAs($admin)->patchJson($archive, ['revision' => 1, 'restore' => false])->assertStatus(422);
+
     $this->actingAs($worker)->patchJson($status, ['revision' => 1, 'status' => 'in_progress'])->assertOk()->assertJsonPath('status', 'in_progress');
     expect($task->fresh()->completion_confirmations)->toBe([]);
     $this->actingAs($admin)->patchJson($status, ['revision' => $task->fresh()->$revision, 'status' => 'todo'])->assertOk()->assertJsonPath('status', 'todo');
