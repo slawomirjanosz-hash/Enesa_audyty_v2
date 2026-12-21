@@ -9,6 +9,7 @@ use App\Models\Offer;
 use App\Models\OfferRequest;
 use App\Models\Project;
 use App\Models\Task;
+use App\Modules\Orders\Http\OrderController;
 use App\Services\AuditorAccessService;
 use App\Services\CompanyReliabilityAccess;
 use App\Services\QuestionnairePendingActions;
@@ -20,6 +21,9 @@ class DashboardController extends Controller
 {
     public function index(Request $request)
     {
+        if (config('orders.profile') === 'law') {
+            return app(OrderController::class)->dashboard($request);
+        }
         $access = app(AuditorAccessService::class);
         $user = $request->user();
         $lastSeenTaskId = $user->dashboard_tasks_seen_id ?? 0;

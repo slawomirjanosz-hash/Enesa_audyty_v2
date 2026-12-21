@@ -1,3 +1,7 @@
+/bootstrap/cache/law-local-*.php
+/.env.law-local
+/storage/app/law-local.sqlite*
+/storage/app/private/law-local-access.txt
 *.log
 .DS_Store
 .env

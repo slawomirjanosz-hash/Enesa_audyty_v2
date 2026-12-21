@@ -17,6 +17,7 @@ class RegistrationController extends Controller
 {
     public function showForm()
     {
+        abort_if(config('orders.profile') === 'law', 404);
         if ((CompanySettings::query()->value('welcome_page_mode') ?? 'audit') !== 'audit') {
             return redirect()->route('home');
         }
@@ -26,6 +27,7 @@ class RegistrationController extends Controller
 
     public function register(Request $request)
     {
+        abort_if(config('orders.profile') === 'law', 404);
         $cleanNip = Company::normalizeNip($request->nip);
         $request->merge(['nip' => $cleanNip]);
 

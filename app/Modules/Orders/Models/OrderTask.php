@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Modules\Orders\Models;
+
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class OrderTask extends Model
+{
+    protected $table = 'legal_order_tasks';
+
+    protected $guarded = ['id'];
+
+    public const STATUSES = ['proposed' => 'Do zatwierdzenia', 'todo' => 'Do wykonania', 'in_progress' => 'W toku', 'waiting' => 'Oczekujące', 'completed' => 'Wykonane', 'cancelled' => 'Anulowane'];
+
+    protected function casts(): array
+    {
+        return ['due_date' => 'date', 'started_at' => 'datetime', 'completed_at' => 'datetime'];
+    }
+
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(LegalOrder::class, 'legal_order_id');
+    }
+
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to')->withTrashed();
+    }
+}

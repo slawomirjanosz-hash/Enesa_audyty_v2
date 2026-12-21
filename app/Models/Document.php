@@ -3,9 +3,11 @@
 namespace App\Models;
 
 use App\Models\Concerns\TracksDocumentStorage;
+use App\Modules\Orders\Models\LegalOrder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Schema;
 
 class Document extends Model
 {
@@ -13,9 +15,24 @@ class Document extends Model
 
     protected $fillable = [
         'company_id', 'offer_id', 'audit_id', 'project_id', 'project_document_folder_id', 'audit_document_folder_id', 'type',
+        'legal_order_id', 'legal_stage', 'legal_version', 'legal_disk',
         'original_filename', 'stored_path', 'mime_type', 'size', 'uploaded_by', 'storage_owner_id',
         'contract_kind',
     ];
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope('legal_order_private', function ($query) {
+            if (! request()->routeIs('orders.*') && Schema::hasColumn('documents', 'legal_order_id')) {
+                $query->whereNull('documents.legal_order_id');
+            }
+        });
+    }
+
+    public function legalOrder(): BelongsTo
+    {
+        return $this->belongsTo(LegalOrder::class);
+    }
 
     public function company(): BelongsTo
     {

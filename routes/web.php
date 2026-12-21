@@ -99,6 +99,7 @@ require __DIR__.'/expenses.php';
 require __DIR__.'/financial-plans.php';
 require __DIR__.'/company-reliability.php';
 require __DIR__.'/internal-applications.php';
+require __DIR__.'/orders.php';
 Route::middleware(['auth', 'staff.role', 'app.module:audits', 'app.permission:audits.manage'])->group(function () {
     Route::get('/audits/{audit}/iso-context-review', [IsoContextReviewController::class, 'show'])->name('audits.iso-review.show');
     Route::post('/audits/{audit}/iso-context-review', [IsoContextReviewController::class, 'update'])->name('audits.iso-review.update');

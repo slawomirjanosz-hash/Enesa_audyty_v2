@@ -7,6 +7,7 @@ use App\Models\CompanyReliabilityReport;
 use App\Models\CylinderImport;
 use App\Models\CylinderInspection;
 use App\Models\CylinderProtocol;
+use App\Models\Document;
 use App\Models\ExpenseInvoice;
 use App\Models\FinancialPlan;
 use App\Models\FinancialPlanChange;
@@ -25,7 +26,7 @@ use Illuminate\Support\Str;
 class ActivityLogService
 {
     public const HIDDEN_FIELDS = [
-        'password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'external_url',
+        'api_key', 'username', 'password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes', 'external_url',
         'avatar_data', 'signature_data', 'public_gantt_token', 'token', 'api_token', 'created_at', 'updated_at',
     ];
 
@@ -33,6 +34,10 @@ class ActivityLogService
 
     public function recordModel(Model $model, string $action): void
     {
+        // Historia zleceń pozostaje w zakresie uprawnień zespołu.
+        if (str_starts_with($model::class, 'App\\Modules\\Orders\\') || ($model instanceof Document && $model->getAttribute('legal_order_id'))) {
+            return;
+        }
         if ($model instanceof InternalMessage || $model instanceof InternalConversation || $model instanceof ActivityLog || $model instanceof ExpenseInvoice || $model instanceof HrLeave || $model instanceof HrLeaveApprovalTask || ! app()->bound('request') || ! request()->route()) {
             return;
         }

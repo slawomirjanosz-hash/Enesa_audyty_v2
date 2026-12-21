@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+if [[ "${ENESA_WORKSPACE_PROFILE:-general}" == "law" ]]; then
+    exec bash deploy/start-law.sh
+fi
+
 php artisan storage:link --force
 php artisan migrate --force
 php artisan db:seed --class=SuperAdminSeeder --force

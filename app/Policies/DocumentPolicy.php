@@ -2,8 +2,10 @@
 
 namespace App\Policies;
 
+use App\Models\CompanySettings;
 use App\Models\Document;
 use App\Models\User;
+use App\Modules\Orders\Services\OrderAccess;
 use App\Policies\Concerns\HandlesStaffAccess;
 use App\Services\AuditorAccessService;
 
@@ -13,6 +15,10 @@ class DocumentPolicy
 
     public function view(User $user, Document $document): bool
     {
+        if ($document->legal_order_id) {
+            return CompanySettings::moduleIsEnabled('orders') && $document->legalOrder && app(OrderAccess::class)->view($user, $document->legalOrder);
+        }
+
         return app(AuditorAccessService::class)->canViewDocument($user, $document);
     }
 

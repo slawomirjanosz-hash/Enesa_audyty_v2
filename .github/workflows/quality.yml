@@ -2,7 +2,7 @@ name: Quality
 
 on:
   push:
-    branches: [main]
+    branches: [main, codex/kancelaria]
   pull_request:
 
 jobs:

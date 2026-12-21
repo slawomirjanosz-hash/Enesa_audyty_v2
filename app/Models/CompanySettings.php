@@ -12,6 +12,7 @@ class CompanySettings extends Model
 
     public const APP_MODULES = [
         'dashboard' => 'Dashboard',
+        'orders' => 'Zlecenia',
         'calendar' => 'Kalendarz',
         'hr' => 'HR',
         'crm' => 'CRM i firmy',
@@ -28,7 +29,7 @@ class CompanySettings extends Model
 
     public static function defaultModules(): array
     {
-        return array_values(array_diff(array_keys(self::APP_MODULES), ['cylinders', 'warehouse', 'expenses']));
+        return array_values(array_diff(array_keys(self::APP_MODULES), ['cylinders', 'warehouse', 'expenses', 'orders']));
     }
 
     protected $fillable = [
@@ -63,6 +64,10 @@ class CompanySettings extends Model
 
     public function moduleEnabled(string $module): bool
     {
+        if (config('orders.profile') === 'law') {
+            return in_array($module, ['dashboard', 'orders'], true);
+        }
+
         return in_array($module, $this->enabled_modules ?? self::defaultModules(), true);
     }
 
@@ -91,6 +96,10 @@ class CompanySettings extends Model
 
     public static function moduleIsEnabled(string $module): bool
     {
+        if (config('orders.profile') === 'law') {
+            return in_array($module, ['dashboard', 'orders'], true);
+        }
+
         return static::query()->first()?->moduleEnabled($module) ?? in_array($module, self::defaultModules(), true);
     }
 
@@ -98,6 +107,7 @@ class CompanySettings extends Model
     {
         $routes = [
             'dashboard' => 'dashboard',
+            'orders' => 'orders.index',
             'calendar' => 'calendar.index',
             'crm' => 'crm.index',
             'offers' => 'offers.index',

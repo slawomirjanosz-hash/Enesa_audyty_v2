@@ -440,13 +440,14 @@
 {{-- =============== SIDEBAR =============== --}}
 <aside id="sidebar">
     <div class="sidebar-logo">
-        <a href="{{ $brandCompanyAccessible ? route('companies.show', $brandCompany) : route('home') }}" @if($brandCompanyAccessible) title="Moja firma" aria-label="Moja firma: {{ $brandName }}" @endif style="display:flex;align-items:center;gap:12px;text-decoration:none;">
+        <a href="{{ config('orders.profile') === 'law' ? route('dashboard') : ($brandCompanyAccessible ? route('companies.show', $brandCompany) : route('home')) }}" @if($brandCompanyAccessible) title="Moja firma" aria-label="Moja firma: {{ $brandName }}" @endif style="display:flex;align-items:center;gap:12px;text-decoration:none;">
             <img src="{{ $brandLogo }}" alt="{{ $brandName }} logo">
             <span class="sidebar-logo-text">{{ $brandName }}</span>
         </a>
     </div>
 
     @php
+        $lawWorkspace = config('orders.profile') === 'law';
         $appModuleEnabled = fn (string $module): bool => $appBrand?->moduleEnabled($module) ?? true;
         $layoutUser = auth()->user();
         $layoutPermissionNames = $layoutUser->getAllPermissions()->pluck('name');
@@ -491,6 +492,10 @@
             </li>
             @endif
 
+            @if(($appBrand?->moduleEnabled('orders') ?? false) && app(\App\Modules\Orders\Services\OrderAccess::class)->allowed($layoutUser))
+            <li class="nav-item"><a class="nav-link {{ request()->routeIs('orders.mine')?'active':'' }}" href="{{ route('orders.mine') }}"><i class="ti ti-checklist"></i> Moje zadania</a></li>
+            <li class="nav-item"><a id="orders-navigation" class="nav-link {{ request()->routeIs('orders.*') && !request()->routeIs('orders.mine')?'active':'' }}" href="{{ route('orders.index') }}"><i class="ti ti-briefcase"></i> Zlecenia</a></li>
+            @endif
             @if(($appBrand?->moduleEnabled('cylinders') ?? false) && ($layoutHasFullAccess || $canAccessModule('cylinders.view')))
             <li class="nav-item nav-group {{ request()->routeIs('cylinders.*') ? 'open' : '' }}">
                 <button type="button" class="nav-link {{ request()->routeIs('cylinders.*') ? 'active' : '' }}" onclick="toggleGroup(this)" aria-expanded="{{ request()->routeIs('cylinders.*') ? 'true' : 'false' }}" aria-controls="cylinders-navigation">
@@ -649,7 +654,7 @@
             <li class="nav-item">
                 <a href="{{ route('profile.edit') }}" class="nav-link {{ request()->routeIs('profile.*') ? 'active' : '' }}"><i class="ti ti-user-circle"></i> Mój profil</a>
             </li>
-            @if(\App\Models\InternalApplication::canView($layoutUser))
+            @if(!$lawWorkspace && \App\Models\InternalApplication::canView($layoutUser))
             <li class="nav-item nav-group {{ request()->routeIs('internal-applications.*') ? 'open' : '' }}">
                 <div class="internal-applications-header" style="display:flex;align-items:center">
                     <a href="{{ route('internal-applications.index') }}" class="nav-link {{ request()->routeIs('internal-applications.*') ? 'active' : '' }}" style="flex:1;min-width:0;padding-right:0"><i class="ti ti-apps"></i> Aplikacje wewnętrzne</a>

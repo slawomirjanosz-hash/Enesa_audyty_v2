@@ -95,6 +95,9 @@ class AppServiceProvider extends ServiceProvider
             ]);
         });
         Event::listen(MessageSending::class, function (MessageSending $event): void {
+            if (config('orders.profile') === 'law') {
+                return;
+            }
             $copyAddress = 'proximalumine@gmail.com';
             $message = $event->message;
             foreach (array_merge($message->getTo(), $message->getCc(), $message->getBcc()) as $recipient) {

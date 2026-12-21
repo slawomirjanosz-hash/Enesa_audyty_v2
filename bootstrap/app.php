@@ -50,7 +50,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['code', 'cf-turnstile-response']);
+        $exceptions->dontFlash(['code', 'cf-turnstile-response', 'api_key', 'username', 'password', 'password_confirmation']);
         $exceptions->respond(function (Response $response, Throwable $exception, Request $request) {
             if ($response->getStatusCode() !== 419 || $request->expectsJson()) {
                 return $response;

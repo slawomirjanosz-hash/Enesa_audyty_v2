@@ -13,6 +13,14 @@ class RolePermissionCatalog
     public static function groups(): array
     {
         return [
+            'orders' => ['label' => 'Zlecenia', 'permissions' => [
+                'orders.view' => 'Dostęp do własnych zleceń i zadań',
+                'orders.create' => 'Tworzenie zleceń',
+                'orders.manage' => 'Zarządzanie dostępnymi zleceniami, zespołem i klientami',
+                'orders.team.view' => 'Podgląd wszystkich zleceń kancelarii',
+                'orders.billing' => 'Stawki i rozliczenia dostępnych zleceń',
+                'orders.settings' => 'Konfiguracja skrzynek i AI',
+            ]],
             'dashboard' => ['label' => 'Dashboard', 'permissions' => [
                 'dashboard.view' => 'Wejście do zakładki Dashboard',
                 'dashboard.documents.view' => 'Podgląd dokumentów klientów na Dashboardzie',

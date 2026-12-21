@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Modules\Orders\Models\LegalOrder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -25,6 +26,11 @@ class Company extends Model
                 }
             }
         });
+    }
+
+    public function legalOrders(): HasMany
+    {
+        return $this->hasMany(LegalOrder::class);
     }
 
     protected $fillable = [

@@ -8,16 +8,17 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 use App\Models\ActivityLog;
+use App\Models\CompanySettings;
 use App\Models\User;
 use App\Services\AccountSecurityService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 
-Schedule::command('tasks:send-overdue-reminders')->weekdays()->at('08:00')->timezone('Europe/Warsaw')->withoutOverlapping();
-Schedule::command('projects:sync-schedule-delays')->everyMinute()->withoutOverlapping();
-Schedule::command('calendar:sync-google')->everyFiveMinutes()->withoutOverlapping(10);
-Schedule::command('hr:send-leave-reminders')->dailyAt('08:00')->timezone('Europe/Warsaw')->withoutOverlapping();
-Schedule::command('hr:send-vehicle-reminders')->dailyAt('08:00')->timezone('Europe/Warsaw')->withoutOverlapping();
+Schedule::command('tasks:send-overdue-reminders')->when(fn () => collect(['crm', 'projects', 'audits'])->contains(fn ($module) => CompanySettings::moduleIsEnabled($module)))->weekdays()->at('08:00')->timezone('Europe/Warsaw')->withoutOverlapping();
+Schedule::command('projects:sync-schedule-delays')->when(fn () => CompanySettings::moduleIsEnabled('projects'))->everyMinute()->withoutOverlapping();
+Schedule::command('calendar:sync-google')->when(fn () => CompanySettings::moduleIsEnabled('calendar'))->everyFiveMinutes()->withoutOverlapping(10);
+Schedule::command('hr:send-leave-reminders')->when(fn () => CompanySettings::moduleIsEnabled('hr'))->dailyAt('08:00')->timezone('Europe/Warsaw')->withoutOverlapping();
+Schedule::command('hr:send-vehicle-reminders')->when(fn () => CompanySettings::moduleIsEnabled('hr'))->dailyAt('08:00')->timezone('Europe/Warsaw')->withoutOverlapping();
 
 Artisan::command('accounts:reset-authenticator {email} {--force}', function () {
     $user = User::where('email', $this->argument('email'))->firstOrFail();

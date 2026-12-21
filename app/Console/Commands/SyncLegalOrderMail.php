@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Models\CompanySettings;
+use App\Modules\Orders\Jobs\SyncOrderMailbox;
+use App\Modules\Orders\Models\OrderMailbox;
+use Illuminate\Console\Command;
+
+class SyncLegalOrderMail extends Command
+{
+    protected $signature = 'orders:sync-mail';
+
+    protected $description = 'Zleca pobranie wiadomości dla aktywnych skrzynek modułu Zlecenia';
+
+    public function handle(): int
+    {
+        if (! CompanySettings::moduleIsEnabled('orders') || ! config('orders.real_mail')) {
+            return self::SUCCESS;
+        }
+        OrderMailbox::where('enabled', true)->each(fn ($box) => SyncOrderMailbox::dispatch($box->id));
+        $this->info('Zlecono synchronizację aktywnych skrzynek.');
+
+        return self::SUCCESS;
+    }
+}

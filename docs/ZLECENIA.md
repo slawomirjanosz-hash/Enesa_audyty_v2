@@ -1,0 +1,52 @@
+# Zlecenia w Enesie
+Jedna instalacja obsługuje jedną firmę. Wspólne konta, uprawnienia, klienci i dokumenty Enesy; zadania zleceń mają osobny zakres i nie trafiają do CRM, lejka, projektów ani audytów.
+
+## Uruchomienie
+Po instalacji zależności wykonaj migracje. W osobnej instalacji kancelarii ustaw ENESA_WORKSPACE_PROFILE=law i wykonaj php artisan orders:configure. Polecenie zmienia konfigurację modułów bieżącej bazy, dlatego nie uruchamiaj go w instalacji audytowej.
+Moduł można też włączyć samodzielnie w Ustawienia → Dane firmy → Moduły aplikacji.
+Superadministrator korzysta ze wspólnego logowania Enesy i zakłada użytkowników. Rola lawyer jest szablonem podstawowych uprawnień; istniejące indywidualne uprawnienia nie są automatycznie nadpisywane.
+Uprawnienia: orders.view, orders.create, orders.manage, orders.team.view, orders.billing, orders.settings. orders.team.view daje podgląd wszystkich zleceń. Bez niego widoczne są wyłącznie zlecenia prowadzone przez użytkownika lub przypisane do jego zespołu. Pracownik może prowadzić przypisane zadania; zmiana zespołu wymaga orders.manage. Konto klienta nie ma dostępu.
+
+## Poczta i kolejki
+Konfiguracja skrzynek i reguł: Zlecenia → Poczta i AI. Wymagany dokładny adres nadawcy, klient oraz prowadzący.
+ORDERS_REAL_MAIL=false blokuje rzeczywiste połączenia. Włączenie następuje świadomie przez konfigurację instalacji.
+Worker: php artisan queue:work --queue=orders,default --tries=1 --timeout=300
+W produkcji ustaw DB_QUEUE_RETRY_AFTER=360, aby czas ponownej rezerwacji był dłuższy niż timeout workera.
+Scheduler: php artisan schedule:work. Na Railway usługa Zadania uruchamia kolejkę i scheduler, a usługa Kancelaria obsługuje WWW. Obie korzystają z prywatnego bucketu S3 przez ORDERS_DOCUMENT_DISK=s3.
+Synchronizacja co pięć minut; ręcznie php artisan orders:sync-mail albo Pobierz teraz.
+Odbiór używa PEEK i nie oznacza wiadomości jako przeczytanych. Deduplikacja jest trwała w bazie, osobna dla każdej skrzynki. Łączenie wątków używa Message-ID/References/In-Reply-To, a nie tematu. Nadawcy spoza reguł są ignorowani.
+Nowe zlecenie ma propozycję zadania do oceny również bez AI. Anthropic/OpenAI po zapisaniu klucza i włączeniu analizy przygotowuje propozycje, które zatwierdza prowadzący. Nie wyznacza się terminów bez informacji z maila ani automatycznie terminów procesowych.
+Treść wiadomości jest wyświetlana jako tekst. Nie wykonuje instrukcji z maili. Klucze, loginy i hasła są szyfrowane; komunikaty błędów nie zawierają odpowiedzi dostawców ani sekretów.
+Wysyłka wyłącznie po kliknięciu Wyślij, z oryginalnej skrzynki, do nadawcy wybranej wiadomości. Wątek zostaje zachowany. Błąd nie ustawia sent_at. Brak automatycznej ponownej wysyłki po niepewnym wyniku SMTP; sprawdź folder wysłanych przed ponowieniem.
+
+## Dokumenty i raporty
+Prywatne pliki korzystają z tabeli documents Enesy i są dostępne przez kartę zlecenia. Nie pojawiają się w ogólnych listach dokumentów. Wersję i etap dokumentu podaje użytkownik; automatyczne porównywanie i generowanie szablonów to kolejny etap.
+Rejestr czasu zapisuje rzeczywiste minuty oraz stawkę z chwili zapisu. Późniejsza zmiana stawki nie zmienia historii. Kwota uzgodniona zastępuje wyliczenie godzinowe. Aplikacja nie wystawia faktury.
+Raport HTML do druku i PDF. Raport dla klienta pomija ocenę wewnętrzną, notatki, korespondencję, niezakończone zadania i niezatwierdzone dokumenty. Nie wpisuj poufnych notatek do pól opisu i końcowego podsumowania przeznaczonych dla klienta.
+Zakończenie wymaga podsumowania i zamknięcia/anulowania otwartych zadań.
+Sekcja Postępowania przechowuje sąd, sygnaturę, uczestników oraz identyfikator KRZ. Pobieranie prywatnych akt KRZ, generowanie pism i ich składanie nie jest jeszcze połączone. Można wgrywać pobrane dokumenty źródłowe.
+
+## Stan zależności
+Wersja wdrożeniowa ma zaktualizowane zależności PHP. composer audit --locked i npm audit --audit-level=low nie zgłaszają podatności. Zmiany są odizolowane na gałęzi codex/kancelaria; istniejące instalacje Enesy pozostają na swoich dotychczasowych gałęziach.
+
+## Weryfikacja
+php artisan test --compact tests/Feature/LegalOrdersTest.php
+
+Sprawdzenie lokalne 19.12.2026: 48 testów, 369 asercji (26 scenariuszy modułu i 22 regresje istniejących funkcji Enesy). Przez HTTP potwierdzono logowanie, dashboard, listę i kartę zlecenia, Moje zadania, konfigurację, raport HTML/PDF oraz wylogowanie. Rzeczywisty transport SMTP sprawdzono na lokalnym serwerze bez przekazywania poczty na zewnątrz. Automatyczna ocena wyglądu w przeglądarce została zablokowana przez narzędzie komputerowe.
+Testy obejmują granice dostępu, wyłączenie modułu, sortowanie, przebieg zadania, rozliczenie, dokumenty i raporty, deduplikację i wątki poczty, awarię SMTP oraz analizę AI na kontrolowanych odpowiedziach HTTP.
+Rzeczywiste IMAP/SMTP i płatne AI wymagają odrębnego sprawdzenia z danymi firmy. Nie wysyłamy testowych wiadomości do zewnętrznych odbiorców.
+
+## Lokalny profil kancelarii
+Uruchom URUCHOM-KANCELARIE.cmd. Osobna baza SQLite: storage/app/law-local.sqlite, ustawienia: .env.law-local. Dane logowania lokalnego są zapisane wyłącznie w storage/app/private/law-local-access.txt. Pliki te są pomijane przez Git.
+Lokalna konfiguracja wyłącza rzeczywistą pocztę i AI. Dwa lokalne konta: superadministrator i pracownik. Dane przykładowego zlecenia można edytować i usuwać przez bazę lokalną; nie są publikowane.
+
+## Railway — Kancelaria
+Projekt: https://railway.com/project/454ba04a-07fa-4647-b7c4-cfcd2d1ff0d9
+Aplikacja: https://kancelaria-production.up.railway.app
+Kod: wspólne repozytorium Enesa_audyty_v2, gałąź codex/kancelaria.
+Usługi: Kancelaria (WWW), Zadania (kolejka orders/default i scheduler), Postgres oraz prywatny bucket dokumenty-kancelarii. Baza nie ma publicznego proxy TCP.
+APP_KEY i SUPERADMIN_PASSWORD powstały bezpośrednio w zmiennych Railway, bez lokalnego zapisu. PostgreSQL i S3 są podłączone referencjami zmiennych Railway; worker dziedziczy APP_KEY z usługi WWW. Nie zmieniaj APP_KEY po zapisaniu danych pocztowych lub skonfigurowaniu Authenticatora.
+Pierwsze logowanie: slawomir.janosz@gmail.com; początkowe hasło znajduje się w zmiennej SUPERADMIN_PASSWORD usługi Kancelaria. Przy pierwszym logowaniu należy skonfigurować Authenticator. Kolejnych użytkowników tworzy superadministrator.
+Produkcja nie uruchamia orders:local-init i nie zawiera lokalnych przykładowych klientów, zleceń ani kont pracowników.
+Poczta rzeczywista i dostawcy AI są wyłączeni do czasu podania danych firmy. Wysyłka systemowych powiadomień e-mail wymaga osobnej konfiguracji mailera.
+Weryfikacja po wdrożeniu: railway ssh --service Kancelaria -- php artisan orders:deployment-check --storage. Polecenie nie wyświetla sekretów; zapisuje i usuwa wyłącznie swój jednorazowy obiekt testowy w bucketcie.

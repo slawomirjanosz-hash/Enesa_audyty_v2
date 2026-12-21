@@ -1,4 +1,4 @@
-<form method="GET" action="{{ url()->current() }}" class="app-view-toggle" aria-label="Widok {{ request()->routeIs('projects.*') ? 'projektów' : 'audytów' }}">
+<form method="GET" action="{{ url()->current() }}" class="app-view-toggle" aria-label="Widok {{ request()->routeIs('orders.*') ? 'zleceń' : (request()->routeIs('projects.*') ? 'projektów' : 'audytów') }}">
     @foreach(request()->except('view') as $key => $value)
         @if(is_scalar($value))<input type="hidden" name="{{ $key }}" value="{{ $value }}">@endif
     @endforeach
