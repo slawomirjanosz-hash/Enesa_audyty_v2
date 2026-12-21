@@ -17,6 +17,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Rules\SafeDocumentUpload;
 use App\Services\AuditorAccessService;
+use App\Services\DocumentImagePreview;
 use App\Services\GoogleCalendarTaskService;
 use App\Services\ProjectGanttImportService;
 use App\Services\ProjectScheduleDelayService;
@@ -409,6 +410,10 @@ class AuditController extends Controller
         abort_unless($document->audit_id === $audit->id, 404);
         $this->authorize('view', $document);
         abort_unless(Storage::disk('local')->exists($document->stored_path), 404);
+
+        if ($request->query('preview') === 'image') {
+            return app(DocumentImagePreview::class)->response($document);
+        }
 
         return Storage::disk('local')->download($document->stored_path, $document->original_filename);
     }

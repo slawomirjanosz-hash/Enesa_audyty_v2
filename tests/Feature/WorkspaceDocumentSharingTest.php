@@ -8,6 +8,7 @@ use App\Models\Project;
 use App\Models\User;
 use App\Services\AuditorAccessService;
 use App\Services\WorkspaceDocumentSharing;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -207,3 +208,30 @@ test('shared file names in the global index do not expose hidden ancestor paths 
     $this->actingAs($this->reader)->get(route('documents.index'))->assertOk()->assertSee('widoczny.pdf')
         ->assertDontSee('Tajny kontrakt')->assertDontSee('Ukryty podkatalog')->assertDontSee('niewidoczny.pdf');
 });
+
+test('converted image previews use the same live sharing boundaries as downloads', function (string $kind) {
+    config(['documents.image_converter' => 'sharing-test-converter']);
+    Process::preventStrayProcesses();
+    Process::fake(function ($process) {
+        $arguments = $process->command;
+        $path = substr(end($arguments), 5);
+        $image = imagecreatetruecolor(2, 2);
+        imagejpeg($image, $path);
+        imagedestroy($image);
+
+        return Process::result();
+    });
+    $file = workspaceSharingDocument($this, $kind, null, 'zdjecie.heic');
+    $secret = workspaceSharingDocument($this, $kind, null, 'ukryte.heic');
+    workspaceSharingUpdate($this, $kind, $file, [$this->reader->id]);
+    $this->actingAs($this->reader);
+    foreach ([route($kind.'s.documents.download', [$this->$kind, $file, 'preview' => 'image']), route('documents.download', [$file, 'preview' => 'image'])] as $url) {
+        $response = $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+        @unlink($response->baseResponse->getFile()->getPathname());
+    }
+    $this->get(route($kind.'s.documents.download', [$this->$kind, $secret, 'preview' => 'image']))->assertForbidden();
+    $this->actingAs($this->manager);
+    workspaceSharingUpdate($this, $kind, $file);
+    $this->actingAs($this->reader)->get(route('documents.download', [$file, 'preview' => 'image']))->assertForbidden();
+    Process::assertRanTimes(fn ($process) => $process->command[0] === 'sharing-test-converter', 2);
+})->with(['project', 'audit']);

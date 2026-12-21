@@ -190,9 +190,12 @@ class AuditorAccessService
 
     public function canViewDocument(User $user, Document $document): bool
     {
-        if (app(WorkspaceDocumentSharing::class)->sharedDocument($user, $document)) {
-            return true;
-        }
+        return $this->canViewDocumentNormally($user, $document)
+            || app(WorkspaceDocumentSharing::class)->sharedDocument($user, $document);
+    }
+
+    private function canViewDocumentNormally(User $user, Document $document): bool
+    {
         if ($document->offer_id !== null && ! $this->hasFullViewAccess($user)
             && (! $document->offer || ! $user->can('view', $document->offer))) {
             return false;
