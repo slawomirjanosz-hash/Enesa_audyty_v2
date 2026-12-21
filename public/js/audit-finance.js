@@ -63,15 +63,15 @@ function renderProjectCashflow() {
     projectCashflowChart?.destroy();
     projectCashflowChart = new Chart(context, {
         data: {labels: rows.map(([key]) => financePeriodLabel(key, cashflowState.mode)), datasets: [
-            {type:'bar', label:'Faktury', data:invoice, backgroundColor:'rgba(22,163,74,.72)', borderColor:'#15803d', borderWidth:1},
-            {type:'bar', label:'Koszty', data:cost, backgroundColor:'rgba(220,38,38,.66)', borderColor:'#b91c1c', borderWidth:1},
-            {type:'bar', label:'Planowane faktury', data:plannedInvoice, backgroundColor:'rgba(124,58,237,.35)', borderColor:'#7c3aed', borderWidth:1},
-            {type:'bar', label:'Planowane koszty', data:plannedCost, backgroundColor:'rgba(245,158,11,.35)', borderColor:'#d97706', borderWidth:1},
-            {type:'line', label:'Zysk / strata', data:result, borderColor:'#2563eb', backgroundColor:'#2563eb', borderWidth:3, pointRadius:4, tension:.25},
-            {type:'line', label:'Prognozowany wynik', data:forecast, borderColor:'#7c3aed', backgroundColor:'#7c3aed', borderDash:[7,5], borderWidth:2, pointRadius:2, tension:.25},
-            {type:'line', label:'Wartość kontraktu', data:contract, borderColor:'#64748b', borderDash:[3,5], borderWidth:1, pointRadius:0},
+            {type:'bar', label:'Faktury', stack:'income', data:invoice, backgroundColor:'rgba(22,163,74,.72)', borderColor:'#15803d', borderWidth:1},
+            {type:'bar', label:'Koszty', stack:'costs', data:cost, backgroundColor:'rgba(220,38,38,.66)', borderColor:'#b91c1c', borderWidth:1},
+            {type:'bar', label:'Planowane faktury', stack:'income', data:plannedInvoice, backgroundColor:'rgba(124,58,237,.35)', borderColor:'#7c3aed', borderWidth:1},
+            {type:'bar', label:'Planowane koszty', stack:'costs', data:plannedCost, backgroundColor:'rgba(245,158,11,.35)', borderColor:'#d97706', borderWidth:1},
+            {type:'line', label:'Zysk / strata', stack:'result', data:result, borderColor:'#2563eb', backgroundColor:'#2563eb', borderWidth:3, pointRadius:4, tension:.25},
+            {type:'line', label:'Prognozowany wynik', stack:'forecast', data:forecast, borderColor:'#7c3aed', backgroundColor:'#7c3aed', borderDash:[7,5], borderWidth:2, pointRadius:2, tension:.25},
+            {type:'line', label:'Wartość kontraktu', stack:'contract', data:contract, borderColor:'#64748b', borderDash:[3,5], borderWidth:1, pointRadius:0},
         ]},
-        options: {responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false}, plugins:{tooltip:{callbacks:{label:context => context.dataset.label + ': ' + Number(context.raw).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' zł'}}}, scales:{y:{beginAtZero:true,ticks:{callback:value => Number(value).toLocaleString('pl-PL') + ' zł'}},x:{grid:{display:false}}}},
+        options: {responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false}, plugins:{tooltip:{callbacks:{label:context => context.dataset.label + ': ' + Number(context.raw).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' zł'}}}, scales:{y:{stacked:true,beginAtZero:true,ticks:{callback:value => Number(value).toLocaleString('pl-PL') + ' zł'}},x:{stacked:true,grid:{display:false}}}},
     });
     renderCashflowOverview(allRows, pageSize);
     range.textContent = rows.length ? financePeriodLabel(rows[0][0], cashflowState.mode) + ' – ' + financePeriodLabel(rows.at(-1)[0], cashflowState.mode) : 'Brak danych';
