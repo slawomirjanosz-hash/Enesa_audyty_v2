@@ -91,6 +91,9 @@ class OrderInbox
     public function sync(OrderMailbox $box): void
     {
         foreach (app(MailProvider::class)->receive($box) as $data) {
+            if (! OrderMailbox::whereKey($box->id)->exists()) {
+                return;
+            }
             $this->ingest($box, $data);
         }
         $box->update(['synced_at' => now(), 'sync_status' => 'Pobrano poprawnie']);

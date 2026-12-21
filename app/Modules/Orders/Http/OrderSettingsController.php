@@ -11,6 +11,7 @@ use App\Modules\Orders\Models\OrderSenderRule;
 use App\Modules\Orders\Services\MailProvider;
 use App\Modules\Orders\Services\OrderAccess;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -76,7 +77,7 @@ class OrderSettingsController extends Controller
         $this->check($r);
         $r->merge(['email' => mb_strtolower(trim((string) $r->email))]);
         $data = $r->validate([
-            'email' => ['required', 'email', 'max:255', Rule::unique('legal_mailboxes', 'email')->ignore($mailbox->id)],
+            'email' => ['required', 'email', 'max:255', Rule::unique('legal_mailboxes', 'email')->whereNull('deleted_at')->ignore($mailbox->id)],
             'imap_host' => 'required|string|max:255', 'imap_port' => 'required|integer|min:1|max:65535',
             'smtp_host' => 'required|string|max:255', 'smtp_port' => 'required|integer|min:1|max:65535',
             'imap_encryption' => 'required|in:ssl,tls', 'smtp_encryption' => 'required|in:ssl,tls',
@@ -89,6 +90,9 @@ class OrderSettingsController extends Controller
                 unset($data[$field]);
             }
         }
+        if (! $mailbox->exists) {
+            $mailbox = OrderMailbox::onlyTrashed()->where('email', $data['email'])->first() ?? $mailbox;
+        }
         unset($data['after_save']);
         $mailbox->fill($data);
         $mailbox->enabled = $r->boolean('enabled');
@@ -99,6 +103,7 @@ class OrderSettingsController extends Controller
         if ($mailbox->isDirty(['email', 'smtp_host', 'smtp_port', 'smtp_encryption', 'username', 'password'])) {
             $mailbox->smtp_test_status = null;
         }
+        $mailbox->deleted_at = null;
         $mailbox->save();
         if ($r->input('after_save') === 'test_imap' && config('orders.real_mail')) {
             $ok = $this->testConnection($mailbox, 'imap');
@@ -107,6 +112,20 @@ class OrderSettingsController extends Controller
         }
 
         return $this->backToMailbox($mailbox)->with('success', 'Zapisano skrzynkę. Każdego obsługiwanego klienta dodaj jako osobną regułę tej skrzynki.');
+    }
+
+    public function mailboxDestroy(Request $r, OrderMailbox $mailbox)
+    {
+        $this->check($r);
+        $r->validate(['confirm_delete' => 'required|accepted']);
+        DB::transaction(function () use ($mailbox) {
+            $box = OrderMailbox::whereKey($mailbox->id)->lockForUpdate()->firstOrFail();
+            $box->update(['enabled' => false, 'username' => '', 'password' => '', 'imap_test_status' => null, 'smtp_test_status' => null, 'sync_status' => null]);
+            $box->senderRules()->delete();
+            $box->delete();
+        });
+
+        return redirect()->route('orders.settings')->with('success', 'Usunięto połączenie skrzynki i jej reguły. Pobrane wiadomości, zlecenia, dokumenty i historia pozostały zachowane.');
     }
 
     public function mailboxStatus(Request $r, OrderMailbox $mailbox)

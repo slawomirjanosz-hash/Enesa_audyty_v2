@@ -9,7 +9,7 @@
 <div class="o-actions"><form method="POST" action="{{ route('orders.messages.analyze',[$order,$message]) }}">@csrf<button class="o-btn">Analizuj przez AI</button></form></div>
 <details><summary>Przypisz do innego zlecenia</summary><form method="POST" action="{{ route('orders.messages.move',[$order,$message]) }}" class="o-form">@csrf
 <label>Numer ID docelowego zlecenia<input type="number" name="target_id" min="1" required></label><p class="o-muted">Przenoszona jest wiadomość. Zadania i dokumenty pozostają w obecnym zleceniu.</p><button class="o-btn">Zmień przypisanie</button></form></details>
-@if($message->mailbox_id && !$closed)
+@if($message->mailbox && !$closed)
 <details><summary>Przygotuj odpowiedź</summary><form method="POST" action="{{ route('orders.messages.reply',[$order,$message]) }}" class="o-form">@csrf
 <input type="hidden" name="send_token" value="{{ (string)\Illuminate\Support\Str::uuid() }}">
 <p><strong>Nadawca:</strong> {{ $message->mailbox->email }}<br><strong>Odbiorca:</strong> {{ $message->sender }}</p>

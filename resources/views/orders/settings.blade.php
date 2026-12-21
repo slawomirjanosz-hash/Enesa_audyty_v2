@@ -64,6 +64,11 @@
                             </div>
                         @endforeach
                     </div>
+                    <form method="POST" action="{{ route('orders.settings.mailbox.destroy', $box) }}" onsubmit="return confirm('Usunąć połączenie tej skrzynki, jej dane logowania i reguły? Pobrane wiadomości, zlecenia, dokumenty i historia pozostaną zachowane. Poczta na serwerze nie zostanie usunięta.');" data-no-draft>
+                        @csrf @method('DELETE')
+                        <input type="hidden" name="confirm_delete" value="1">
+                        <button class="o-btn mail-delete" type="submit"><i class="ti ti-trash" aria-hidden="true"></i> Usuń skrzynkę</button>
+                    </form>
                     <p class="mail-operation-note">Test SMTP sprawdza samo połączenie — nie wysyła wiadomości do klientów. Przy błędzie wybierz <a class="mail-help-link" href="{{ route('orders.settings.mailbox.edit', $box) }}">Edytuj połączenie</a>.</p>
                 </section>
                 <section class="o-card" aria-labelledby="rules-heading">

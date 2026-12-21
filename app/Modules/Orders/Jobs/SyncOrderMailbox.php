@@ -34,8 +34,8 @@ class SyncOrderMailbox implements ShouldBeUnique, ShouldQueue
         if (! CompanySettings::moduleIsEnabled('orders')) {
             return;
         }
-        $box = OrderMailbox::findOrFail($this->mailboxId);
-        if (! $box->enabled) {
+        $box = OrderMailbox::find($this->mailboxId);
+        if (! $box || ! $box->enabled) {
             return;
         }
         try {

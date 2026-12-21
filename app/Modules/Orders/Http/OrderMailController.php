@@ -72,7 +72,7 @@ class OrderMailController extends Controller
     public function reply(Request $r, LegalOrder $order, OrderMessage $message)
     {
         $this->check($r, $order, $message);
-        abort_unless($message->direction === 'incoming' && $message->mailbox_id, 422, 'Wybierz wiadomość odebraną z podłączonej skrzynki.');
+        abort_unless($message->direction === 'incoming' && $message->mailbox, 422, 'Wybierz wiadomość odebraną z podłączonej skrzynki.');
         $data = $r->validate(['subject' => ['required', 'string', 'max:255', 'not_regex:/[\r\n]/'], 'body' => 'required|string|max:50000', 'send_token' => 'required|uuid']);
         DB::transaction(function () use ($message, $order, $data, $r) {
             LegalOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
