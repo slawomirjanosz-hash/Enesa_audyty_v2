@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Http;
 
 class OrderAiClient
 {
-    public function complete(string $system, string $content, int $maxTokens = 4096): array
+    public function complete(string $system, string $content, int $maxTokens = 4096, ?array $schema = null): array
     {
         $settings = OrderAiSetting::configured();
         if (! $settings->enabled || ! $settings->ready()) {
@@ -15,7 +15,7 @@ class OrderAiClient
         }
         if ($settings->provider === 'anthropic') {
             $response = Http::withHeaders(['x-api-key' => $settings->api_key, 'anthropic-version' => '2023-06-01'])->timeout($maxTokens > 4096 ? 90 : 65)
-                ->post('https://api.anthropic.com/v1/messages', ['model' => $settings->model, 'max_tokens' => $maxTokens, 'system' => $system, 'messages' => [['role' => 'user', 'content' => $content]]]);
+                ->post('https://api.anthropic.com/v1/messages', ['model' => $settings->model, 'max_tokens' => $maxTokens, 'system' => $system, 'messages' => [['role' => 'user', 'content' => $content]]] + ($schema ? ['output_config' => ['format' => ['type' => 'json_schema', 'schema' => $schema]]] : []));
             if (! $response->successful()) {
                 throw new \RuntimeException('AI_REQUEST_FAILED');
             }

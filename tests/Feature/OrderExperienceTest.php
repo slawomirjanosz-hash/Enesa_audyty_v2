@@ -236,3 +236,14 @@ test('a queued draft cannot run for a removed task and existing files remain ava
     expect($draft->fresh()->status)->toBe('failed');
     Http::assertNothingSent();
 });
+
+test('task draft requests enforce the complete document and clarification JSON schema', function () {
+    $owner = experienceWorker();
+    [$order, $task] = experienceCase($owner);
+    experienceFake(experienceResponse());
+    $data = (new OrderDraftGenerator)->generate($task);
+    Http::assertSent(fn ($request) => $request['output_config']['format']['type'] === 'json_schema'
+        && $request['output_config']['format']['schema']['additionalProperties'] === false
+        && in_array('recommended_actions', $request['output_config']['format']['schema']['required'], true));
+    expect($data['kind'])->toBe('document');
+});

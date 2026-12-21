@@ -24,7 +24,7 @@ PROMPT;
             'order' => ['title' => $task->order->title, 'description' => mb_substr($task->order->description ?? '', 0, 15000)],
             'client' => ['name' => $task->order->company->name, 'address' => $task->order->company->address, 'nip' => $task->order->company->nip],
             'messages' => $task->order->messages()->where('direction', 'incoming')->latest('id')->limit(8)->get(['subject', 'body'])->map(fn ($m) => ['subject' => $m->subject, 'body' => mb_substr($m->body, 0, 8000)])->all()], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-        $data = app(OrderAiClient::class)->complete($system, $content, 8192);
+        $data = app(OrderAiClient::class)->complete($system, $content, 8192, OrderAiSchema::draft());
         $data = Validator::make($data, [
             'kind' => 'required|in:document,unsupported', 'title' => 'required|string|max:255', 'summary' => 'required|string|max:5000',
             'content' => 'required_if:kind,document|nullable|string|max:80000', 'missing_fields' => 'present|array|max:40', 'missing_fields.*' => 'required|string|max:500',

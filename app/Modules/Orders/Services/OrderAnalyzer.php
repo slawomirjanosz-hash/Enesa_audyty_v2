@@ -17,7 +17,7 @@ Zaproponuj do 15 konkretnych zadań. Nie duplikuj istniejących zadań. document
 Zwróć wyłącznie JSON: {"summary":"podsumowanie", "missing_fields":["konkretny brak i powód"], "next_steps":[{"action":"co zrobić","reason":"dlaczego i na podstawie której wiadomości lub ustalenia"}], "email_subject":"temat prośby lub null", "email_body":"pełna treść prośby lub null", "warnings":["niepewność do sprawdzenia"], "tasks":[{"title":"tytuł","description":"konkretne instrukcje","due_date":null,"document_requested":false}]}.
 PROMPT;
         $content = json_encode(['sender' => $message->sender, 'received_at' => $message->received_at?->toIso8601String(), 'subject' => $message->subject, 'body' => mb_substr($message->body, 0, 35000), 'case_context' => app(OrderCaseContext::class)->forOrder($message->order)], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-        $data = app(OrderAiClient::class)->complete($system, $content);
+        $data = app(OrderAiClient::class)->complete($system, $content, 4096, OrderAiSchema::analysis());
         $data = Validator::make($data, [
             'summary' => 'required|string|max:5000', 'tasks' => 'present|array|max:15', 'tasks.*.title' => 'required|string|max:255', 'tasks.*.description' => 'required|string|max:10000', 'tasks.*.due_date' => 'present|nullable|date_format:Y-m-d', 'tasks.*.document_requested' => 'sometimes|boolean',
             'missing_fields' => 'sometimes|array|max:40', 'missing_fields.*' => 'required|string|max:500',

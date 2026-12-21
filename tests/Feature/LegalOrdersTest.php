@@ -542,3 +542,20 @@ test('analysis status respects case boundaries and sanitizes interrupted jobs', 
     expect($message->fresh()->analysis_status)->toBe('manual')->and($message->fresh()->analysis_summary)->not->toContain('PRIVATE_PROVIDER_SECRET');
     $this->getJson($url)->assertOk()->assertJson(['status' => 'manual']);
 });
+
+test('analysis requests schema constrained JSON from Anthropic and rejects malformed output without sending mail', function () {
+    Queue::fake();
+    Http::preventStrayRequests();
+    $owner = orderWorker();
+    $message = (new OrderInbox)->ingest(orderMailbox($owner), orderIncoming());
+    config(['orders.ai.provider' => 'anthropic', 'orders.ai.model' => 'test-model', 'orders.ai.api_key' => 'private-test-key']);
+    OrderAiSetting::current()->fill(['enabled' => true])->save();
+    Http::fake(['api.anthropic.com/*' => Http::response(['stop_reason' => 'end_turn', 'content' => [['type' => 'text', 'text' => '{invalid JSON']]])]);
+    (new AnalyzeOrderMessage($message->id))->handle(new OrderAnalyzer);
+    Http::assertSent(fn ($request) => $request['output_config']['format']['type'] === 'json_schema'
+        && $request['output_config']['format']['schema']['additionalProperties'] === false
+        && in_array('email_body', $request['output_config']['format']['schema']['required'], true)
+        && $request['output_config']['format']['schema']['properties']['tasks']['items']['additionalProperties'] === false);
+    expect($message->fresh()->analysis_status)->toBe('manual')->and($message->fresh()->analysis_summary)->toContain('nieprawidłowym formacie')->not->toContain('{invalid JSON');
+    Queue::assertNotPushed(SendOrderReply::class);
+});

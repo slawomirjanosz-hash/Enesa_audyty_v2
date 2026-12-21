@@ -13,6 +13,7 @@ use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class AnalyzeOrderMessage implements ShouldBeUnique, ShouldQueue
 {
@@ -49,7 +50,9 @@ class AnalyzeOrderMessage implements ShouldBeUnique, ShouldQueue
         try {
             $data = $analyzer->analyze($message);
         } catch (\Throwable $e) {
-            $message->update(['analysis_status' => 'manual', 'analysis_summary' => 'Analiza niedostępna. Oceń wiadomość i utwórz lub popraw zadania ręcznie.']);
+            $message->update(['analysis_status' => 'manual', 'analysis_summary' => $e instanceof \JsonException || $e instanceof ValidationException
+                ? 'AI zwróciło wynik w nieprawidłowym formacie. Ponów analizę przyciskiem poniżej. Żaden mail nie został wysłany.'
+                : 'Nie udało się uzyskać kompletnej odpowiedzi AI. Ponów analizę przyciskiem poniżej. Możesz również obsłużyć zlecenie ręcznie.']);
 
             return;
         }
