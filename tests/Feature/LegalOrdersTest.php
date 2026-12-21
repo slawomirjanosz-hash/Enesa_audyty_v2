@@ -443,7 +443,7 @@ test('law installation blocks public account registration', function () {
 test('orders AI uses server credentials and settings never expose or accept them', function () {
     config(['orders.ai.provider' => 'anthropic', 'orders.ai.model' => 'server-model', 'orders.ai.api_key' => null, 'services.anthropic.key' => 'server-secret']);
     $admin = orderWorker('superadmin');
-    $this->actingAs($admin)->get(route('orders.settings'))->assertOk()
+    $this->actingAs($admin)->get(route('orders.settings', ['section' => 'analysis']))->assertOk()
         ->assertSee('AI jest skonfigurowane.')->assertDontSee('server-secret')->assertDontSee('server-model')
         ->assertDontSee('name="api_key"', false)->assertDontSee('name="model"', false)->assertDontSee('name="provider"', false);
     $this->post(route('orders.settings.ai'), ['enabled' => 1, 'api_key' => 'browser-secret', 'model' => 'browser-model', 'provider' => 'openai'])->assertSessionHasNoErrors();

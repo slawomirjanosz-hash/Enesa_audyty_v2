@@ -8,7 +8,7 @@ Superadministrator korzysta ze wspólnego logowania Enesy i zakłada użytkownik
 Uprawnienia: orders.view, orders.create, orders.manage, orders.team.view, orders.billing, orders.settings. orders.team.view daje podgląd wszystkich zleceń. Bez niego widoczne są wyłącznie zlecenia prowadzone przez użytkownika lub przypisane do jego zespołu. Pracownik może prowadzić przypisane zadania; zmiana zespołu wymaga orders.manage. Konto klienta nie ma dostępu.
 
 ## Poczta i kolejki
-Konfiguracja skrzynek i reguł: Zlecenia → Poczta i AI. Wymagany dokładny adres nadawcy, klient oraz prowadzący.
+Konfiguracja skrzynek i reguł: Zlecenia → Ustawienia poczty. „Dodaj skrzynkę” tworzy nowy adres; „Edytuj połączenie” zmienia wskazaną skrzynkę i zachowuje jej reguły oraz wiadomości. Puste pola loginu i hasła w edycji zachowują zapisane dane dostępowe. Każda skrzynka ma osobną listę reguł klientów z edycją i wstrzymaniem. Dodawanie reguły nie nadpisuje istniejącej reguły tego samego nadawcy. Analiza wiadomości (AI) ma osobną zakładkę i przycisk „Zapisz ustawienia analizy”. Wymagany dokładny adres nadawcy, klient oraz prowadzący.
 ORDERS_REAL_MAIL=false blokuje rzeczywiste połączenia. Włączenie następuje świadomie przez konfigurację instalacji.
 Worker: php artisan queue:work --queue=orders,default --tries=1 --timeout=300
 W produkcji ustaw DB_QUEUE_RETRY_AFTER=360, aby czas ponownej rezerwacji był dłuższy niż timeout workera.

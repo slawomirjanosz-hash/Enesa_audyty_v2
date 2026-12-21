@@ -15,6 +15,14 @@ Route::prefix('zlecenia')->name('orders.')->middleware(['auth', 'staff.role', 'a
     Route::post('/klienci', [OrderController::class, 'clientStore'])->name('clients.store');
     Route::get('/ustawienia', [OrderSettingsController::class, 'index'])->name('settings');
     Route::post('/ustawienia/ai', [OrderSettingsController::class, 'ai'])->name('settings.ai');
+    Route::get('/ustawienia/skrzynki/nowa', [OrderSettingsController::class, 'mailboxCreate'])->name('settings.mailbox.create');
+    Route::get('/ustawienia/skrzynki/{mailbox}/edytuj', [OrderSettingsController::class, 'mailboxEdit'])->name('settings.mailbox.edit');
+    Route::put('/ustawienia/skrzynki/{mailbox}', [OrderSettingsController::class, 'mailboxUpdate'])->name('settings.mailbox.update');
+    Route::patch('/ustawienia/skrzynki/{mailbox}/status', [OrderSettingsController::class, 'mailboxStatus'])->name('settings.mailbox.status');
+    Route::get('/ustawienia/skrzynki/{mailbox}/reguly/nowa', [OrderSettingsController::class, 'ruleCreate'])->name('settings.rule.create');
+    Route::get('/ustawienia/skrzynki/{mailbox}/reguly/{rule}/edytuj', [OrderSettingsController::class, 'ruleEdit'])->name('settings.rule.edit');
+    Route::put('/ustawienia/skrzynki/{mailbox}/reguly/{rule}', [OrderSettingsController::class, 'ruleUpdate'])->name('settings.rule.update');
+    Route::patch('/ustawienia/skrzynki/{mailbox}/reguly/{rule}/status', [OrderSettingsController::class, 'ruleStatus'])->name('settings.rule.status');
     Route::post('/ustawienia/skrzynki', [OrderSettingsController::class, 'mailbox'])->name('settings.mailbox');
     Route::post('/ustawienia/skrzynki/{mailbox}/reguly', [OrderSettingsController::class, 'rule'])->name('settings.rule');
     Route::post('/ustawienia/skrzynki/{mailbox}/test/{kind}', [OrderSettingsController::class, 'test'])->whereIn('kind', ['imap', 'smtp'])->name('settings.test');

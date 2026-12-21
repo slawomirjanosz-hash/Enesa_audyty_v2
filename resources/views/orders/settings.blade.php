@@ -1,43 +1,84 @@
 @extends('layouts.app')
-@section('page-title','Zlecenia — poczta i AI')
+@section('page-title','Ustawienia poczty')
 @section('content')
 @include('orders.style')
-<div class="orders"><h1>Poczta i AI</h1>@include('orders.navigation') @include('orders.flash')
-<section class="o-card"><h2>Analiza zleceń</h2><p class="o-muted">AI proponuje zadania. Pracownik zatwierdza zakres i terminy. Ręczna obsługa działa również bez klucza.</p>
-<form method="POST" action="{{ route('orders.settings.ai') }}" class="o-form" data-no-draft>@csrf
-<p class="o-muted">{{ $ai->ready() ? 'AI jest skonfigurowane.' : 'AI wymaga konfiguracji przez administratora.' }}</p>
-<label class="o-check"><input type="checkbox" name="enabled" value="1" @checked($ai->enabled)> Włącz analizę wiadomości</label>
-<p class="o-muted">Włączenie analizy oznacza przekazywanie treści maili do wybranego dostawcy AI. Załączniki nie są analizowane.</p><button class="o-btn primary">Zapisz AI</button>
-</form></section>
-<section class="o-card"><h2>Skrzynki firmowe</h2>
-<p class="o-muted">Odbiór obejmuje wyłącznie nadawców przypisanych w regułach. Połączenia z serwerami: {{ config('orders.real_mail')?'włączone':'wyłączone w konfiguracji instalacji' }}.</p>
-@foreach($mailboxes as $box)
-<div class="o-item"><h3>{{ $box->email }}</h3><span class="o-badge">{{ $box->enabled?'Aktywna':'Wyłączona' }}</span>
-<p class="o-muted">IMAP: {{ $box->imap_host }}:{{ $box->imap_port }} · {{ $box->imap_encryption }}<br>SMTP: {{ $box->smtp_host }}:{{ $box->smtp_port }} · {{ $box->smtp_encryption }}</p>
-<p>Test odbioru: {{ $box->imap_test_status ?? 'Nie wykonano' }}<br>Test SMTP: {{ $box->smtp_test_status ?? 'Nie wykonano' }}<br>Synchronizacja: {{ $box->sync_status ?? 'Nie wykonano' }}</p>
-<div class="o-actions">@foreach(['imap'=>'Test odbioru','smtp'=>'Test SMTP'] as $kind=>$label)<form method="POST" action="{{ route('orders.settings.test',[$box,$kind]) }}">@csrf<button class="o-btn">{{ $label }}</button></form>@endforeach
-<form method="POST" action="{{ route('orders.settings.sync',$box) }}">@csrf<button class="o-btn primary">Pobierz teraz</button></form></div>
-<h4>Reguły nadawców</h4>
-@foreach($box->senderRules as $rule)<p>{{ $rule->sender_email }} → {{ $rule->company?->name }} · {{ $rule->owner?->name }} · {{ $rule->enabled?'aktywna':'wyłączona' }}</p>@endforeach
-<details><summary>Dodaj lub zmień regułę</summary><form method="POST" action="{{ route('orders.settings.rule',$box) }}" class="o-form">@csrf
-<label>Dokładny adres nadawcy<input type="email" name="sender_email" required></label>
-<div class="o-grid"><label>Klient<select name="company_id" required>@foreach($companies as $company)<option value="{{ $company->id }}">{{ $company->name }}</option>@endforeach</select></label>
-<label>Prowadzący<select name="owner_id" required>@foreach($workers as $worker)<option value="{{ $worker->id }}">{{ $worker->name }}</option>@endforeach</select></label></div>
-<label>Stawka godzinowa netto (PLN)<input name="hourly_rate" inputmode="decimal" value="0.00"></label>
-<label class="o-check"><input type="checkbox" name="enabled" value="1" checked> Aktywna reguła</label>
-<p class="o-muted">Wpisanie istniejącego adresu aktualizuje regułę. Nowe zlecenia otrzymają wskazanego klienta, prowadzącego i stawkę.</p><button class="o-btn">Zapisz regułę</button></form></details>
-</div>@endforeach
-<details><summary>Dodaj lub zmień skrzynkę</summary>
-<form method="POST" action="{{ route('orders.settings.mailbox') }}" class="o-form" data-no-draft>@csrf
-<label>Adres skrzynki<input name="email" type="email" required></label>
-<div class="o-grid"><label>Serwer IMAP<input name="imap_host" required></label><label>Port IMAP<input name="imap_port" type="number" min="1" max="65535" value="993" required></label>
-<label>Szyfrowanie IMAP<select name="imap_encryption"><option value="ssl">SSL/TLS</option><option value="tls">STARTTLS</option></select></label>
-<label>Serwer SMTP<input name="smtp_host" required></label><label>Port SMTP<input name="smtp_port" type="number" min="1" max="65535" value="587" required></label>
-<label>Szyfrowanie SMTP<select name="smtp_encryption"><option value="tls">STARTTLS</option><option value="ssl">SSL/TLS</option></select></label></div>
-<label>Login<input name="username" autocomplete="off"></label><label>Hasło<input name="password" type="password" autocomplete="new-password"></label>
-<label class="o-check"><input name="enabled" type="checkbox" value="1"> Aktywna skrzynka</label>
-<p class="o-muted">Przy zmianie istniejącej skrzynki podaj ten sam adres. Puste pola loginu i hasła zachowują zapisane dane dostępowe.</p><button class="o-btn primary">Zapisz skrzynkę</button>
-</form></details>
-</section>
+@include('orders.settings-style')
+<div class="orders">
+    <div class="mail-header">
+        <div><h1 class="mail-page-title">Ustawienia poczty</h1><p class="mail-lead">Wybierz skrzynkę i określ, od których klientów pobierać wiadomości oraz komu przydzielać nowe zlecenia.</p></div>
+        @if($section === 'mailboxes')<a class="o-btn primary" href="{{ route('orders.settings.mailbox.create') }}"><i class="ti ti-plus" aria-hidden="true"></i> Dodaj skrzynkę</a>@endif
+    </div>
+    @include('orders.navigation')
+    @include('orders.flash')
+    <nav class="mail-local-tabs" aria-label="Ustawienia poczty">
+        <a href="{{ route('orders.settings') }}" @if($section === 'mailboxes') aria-current="page" @endif>Podłączone skrzynki <span class="o-muted">({{ $mailboxes->count() }})</span></a>
+        <a href="{{ route('orders.settings', ['section' => 'analysis']) }}" @if($section === 'analysis') aria-current="page" @endif>Analiza wiadomości (AI)</a>
+    </nav>
+    @if($section === 'analysis')
+        <section class="o-card mail-ai-card">
+            <div class="mail-section-head"><div><h2>Propozycje zadań z wiadomości</h2><p class="o-muted">AI pomaga ustalić, co trzeba zrobić. Decyzję o rozpoczęciu pracy podejmuje pracownik.</p></div><span class="mail-state {{ $ai->enabled ? 'active' : '' }}">{{ $ai->enabled ? 'Analiza włączona' : 'Analiza wyłączona' }}</span></div>
+            <div class="mail-ai-explanation">
+                <article><strong>1. Wiadomość klienta</strong><p>System pobiera tylko wiadomości od nadawców z aktywnych reguł wybranej skrzynki.</p></article>
+                <article><strong>2. Propozycja pracy</strong><p>AI proponuje zadania i termin, jeśli klient podał go w wiadomości. Załączniki nie są analizowane.</p></article>
+                <article><strong>3. Twoja decyzja</strong><p>Pracownik poprawia i zatwierdza propozycje. AI nie wysyła odpowiedzi ani nie wykonuje zadań za pracownika.</p></article>
+            </div>
+            <p class="o-muted mail-provider">{{ $ai->ready() ? 'AI jest skonfigurowane.' : 'AI wymaga konfiguracji przez administratora.' }} @if($ai->ready()) Dostawca: {{ $ai->provider === 'anthropic' ? 'Anthropic' : 'OpenAI' }}.@endif Ręczne tworzenie zadań jest zawsze dostępne.</p>
+            <form method="POST" action="{{ route('orders.settings.ai') }}" class="o-form" data-no-draft>
+                @csrf
+                <label class="o-check mail-toggle-row"><input type="hidden" name="enabled" value="0"><input type="checkbox" name="enabled" value="1" @checked(old('enabled', $ai->enabled)) @disabled(!$ai->ready())> Automatycznie analizuj pobrane wiadomości</label>
+                <p class="o-muted">Włączenie tej opcji oznacza przekazywanie treści pobranych wiadomości do dostawcy AI wskazanego powyżej.</p>
+                <div class="mail-form-actions"><button class="o-btn primary" type="submit">Zapisz ustawienia analizy</button></div>
+            </form>
+        </section>
+    @else
+        @unless(config('orders.real_mail'))<div class="mail-info warning"><i class="ti ti-alert-circle" aria-hidden="true"></i><div>Połączenia z pocztą są wyłączone w konfiguracji instalacji. Możesz skonfigurować skrzynki i reguły; testy i pobieranie będą dostępne po włączeniu połączeń przez administratora.</div></div>@endunless
+        @if($mailboxes->isEmpty())
+            <section class="o-card"><div class="mail-empty"><i class="ti ti-mail" aria-hidden="true"></i><h2>Podłącz pierwszą skrzynkę</h2><p>Dodaj adres, z którego kancelaria ma odbierać wiadomości. Następnie przypisz do niego reguły klientów — np. pięciu nadawców, z których każdy trafia do innego klienta.</p><a class="o-btn primary" href="{{ route('orders.settings.mailbox.create') }}">Dodaj pierwszą skrzynkę</a></div></section>
+        @else
+        <div class="mail-workspace">
+            <aside class="o-card mail-sidebar"><h2>Twoje skrzynki</h2><nav aria-label="Wybierz skrzynkę">
+                @foreach($mailboxes as $box)
+                    <a class="mail-box-link" href="{{ route('orders.settings', ['mailbox' => $box->id]) }}" @if($selectedMailbox->id === $box->id) aria-current="page" @endif><strong>{{ $box->email }}</strong><span class="mail-state {{ $box->enabled ? 'active' : '' }}">{{ $box->enabled ? 'Odbiór włączony' : 'Odbiór wstrzymany' }}</span><small>Reguły klientów: {{ $box->senderRules->count() }} · aktywne: {{ $box->senderRules->where('enabled', true)->count() }}</small></a>
+                @endforeach
+            </nav></aside>
+            <div class="mail-detail">
+                @php
+                    $box = $selectedMailbox;
+                @endphp
+                <section class="o-card" aria-labelledby="mailbox-heading">
+                    <div class="mail-section-head"><div><h2 id="mailbox-heading">{{ $box->email }}</h2><span class="mail-state {{ $box->enabled ? 'active' : '' }}">{{ $box->enabled ? 'Odbiór włączony' : 'Odbiór wstrzymany' }}</span></div><a class="o-btn" href="{{ route('orders.settings.mailbox.edit', $box) }}"><i class="ti ti-settings" aria-hidden="true"></i> Edytuj połączenie</a></div>
+                    <div class="o-actions">
+                        <form method="POST" action="{{ route('orders.settings.sync', $box) }}">@csrf<button class="o-btn primary" @disabled(!config('orders.real_mail') || !$box->enabled || !$box->senderRules->where('enabled', true)->count())><i class="ti ti-refresh" aria-hidden="true"></i> Pobierz wiadomości</button></form>
+                        <form method="POST" action="{{ route('orders.settings.mailbox.status', $box) }}">@csrf @method('PATCH')<input type="hidden" name="enabled" value="{{ $box->enabled ? 0 : 1 }}"><button class="o-btn">{{ $box->enabled ? 'Wstrzymaj odbiór' : 'Włącz odbiór' }}</button></form>
+                    </div>
+                    <p class="mail-operation-note">Pobieranie obejmuje również wcześniejsze wiadomości z folderu Odebrane od nadawców z aktywnych reguł. Stan przeczytania na serwerze pozostaje bez zmian.</p>
+                    @unless($box->enabled)<p class="mail-operation-note">Odbiór jest wstrzymany. Możesz poprawić konfigurację i wykonać testy przed włączeniem skrzynki.</p>@endunless
+                    <div class="mail-status-grid" id="connection">
+                        @foreach(['imap' => 'Odbiór wiadomości', 'smtp' => 'Połączenie do wysyłania', 'sync' => 'Ostatnie pobranie'] as $kind => $label)
+                            @php
+                                $status = $kind === 'sync' ? $box->sync_status : $box->{$kind.'_test_status'};
+                                $ok = $status && (str_starts_with($status, 'Połączenie poprawne') || str_starts_with($status, 'Pobrano poprawnie'));
+                            @endphp
+                            <div class="mail-status-card {{ $status && !$ok ? 'failure' : '' }}"><strong>{{ $label }}</strong><span class="mail-state {{ $ok ? 'active' : ($status ? 'warning' : '') }}">{{ $ok ? 'Poprawnie' : ($status ? 'Wymaga uwagi' : 'Nie sprawdzono') }}</span><p>{{ $status ?? ($kind === 'sync' ? 'Nie pobrano jeszcze wiadomości.' : 'Wykonaj test po zapisaniu danych połączenia.') }}</p>
+                            @if($kind !== 'sync')<form method="POST" action="{{ route('orders.settings.test', [$box, $kind]) }}" style="margin-top:12px">@csrf<button class="o-btn" @disabled(!config('orders.real_mail'))>{{ $kind === 'imap' ? 'Test odbioru' : 'Test SMTP' }}</button></form>@else @if($box->synced_at)<p>{{ $box->synced_at->format('d.m.Y H:i') }}</p>@endif @endif
+                            </div>
+                        @endforeach
+                    </div>
+                    <p class="mail-operation-note">Test SMTP sprawdza samo połączenie — nie wysyła wiadomości do klientów. Przy błędzie wybierz <a class="mail-help-link" href="{{ route('orders.settings.mailbox.edit', $box) }}">Edytuj połączenie</a>.</p>
+                </section>
+                <section class="o-card" aria-labelledby="rules-heading">
+                    <div class="mail-section-head"><div><h2 id="rules-heading">Reguły klientów</h2><p class="o-muted">Reguły dotyczą wyłącznie skrzynki <strong>{{ $box->email }}</strong>. Każdy nadawca może mieć innego klienta, prowadzącego i stawkę.</p></div><a class="o-btn primary" href="{{ route('orders.settings.rule.create', $box) }}"><i class="ti ti-plus" aria-hidden="true"></i> Dodaj regułę</a></div>
+                    @if($box->senderRules->isEmpty())<div class="mail-empty"><h2>Wskaż pierwszego nadawcę</h2><p>Bez aktywnych reguł żadna wiadomość nie zostanie pobrana. Dodaj adres klienta, z którego korespondencja ma tworzyć zlecenia.</p><a class="o-btn" href="{{ route('orders.settings.rule.create', $box) }}">Dodaj pierwszą regułę</a></div>
+                    @else
+                    <div class="o-scroll" tabindex="0" aria-label="Reguły klientów tej skrzynki"><table class="o-table mail-rules-table"><thead><tr><th>Nadawca</th><th>Klient</th><th>Prowadzący</th><th>Stawka netto / h</th><th>Status</th><th data-no-sort>Akcje</th></tr></thead><tbody>
+                        @foreach($box->senderRules as $rule)<tr><td class="mail-sender">{{ $rule->sender_email }}</td><td>{{ $rule->company?->name ?? 'Brak klienta' }}</td><td>{{ $rule->owner?->name ?? 'Brak prowadzącego' }}</td><td data-sort-value="{{ $rule->hourly_rate_cents }}">{{ number_format($rule->hourly_rate_cents / 100, 2, ',', ' ') }} zł</td><td data-sort-value="{{ $rule->enabled ? 'Aktywna' : 'Wstrzymana' }}"><span class="mail-state {{ $rule->enabled ? 'active' : '' }}">{{ $rule->enabled ? 'Aktywna' : 'Wstrzymana' }}</span></td><td><div class="mail-row-actions"><a class="o-btn" href="{{ route('orders.settings.rule.edit', [$box, $rule]) }}" aria-label="Edytuj regułę dla {{ $rule->sender_email }}">Edytuj</a><form method="POST" action="{{ route('orders.settings.rule.status', [$box, $rule]) }}">@csrf @method('PATCH')<input type="hidden" name="enabled" value="{{ $rule->enabled ? 0 : 1 }}"><button class="o-btn" aria-label="{{ $rule->enabled ? 'Wstrzymaj' : 'Włącz' }} regułę dla {{ $rule->sender_email }}">{{ $rule->enabled ? 'Wstrzymaj' : 'Włącz' }}</button></form></div></td></tr>@endforeach
+                    </tbody></table></div>
+                    @endif
+                    <p class="mail-operation-note">Każdy dokładny adres nadawcy dodaj jako osobną regułę. Odpowiedzi w tym samym wątku trafią do istniejącego zlecenia; nowy wątek utworzy nowe zlecenie do oceny.</p>
+                </section>
+            </div>
+        </div>
+        @endif
+    @endif
 </div>
 @endsection
