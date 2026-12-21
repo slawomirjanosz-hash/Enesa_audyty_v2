@@ -241,12 +241,13 @@
             <div class="empty" id="project-cashflow-empty" {{$financeChartData->isEmpty()?'':'hidden'}}>Dodaj koszt, fakturę albo planowany materiał, aby zobaczyć interaktywny wykres.</div>
             <div id="project-cashflow-content" {{$financeChartData->isEmpty()?'hidden':''}}>
                 <div class="chart-toolbar">
-                    <span class="tool-label">Grupowanie:</span>
+                    <span class="tool-label">Widok:</span>
                     @foreach(['day'=>'Dzień','week'=>'Tydzień','month'=>'Miesiąc','year'=>'Rok'] as $mode=>$label)<button type="button" class="tool-btn cashflow-mode {{$mode==='month'?'active':''}}" data-mode="{{$mode}}">{{$label}}</button>@endforeach
                     <button type="button" class="tool-btn" id="cashflow-prev">‹ Wcześniej</button><span class="chart-range" id="cashflow-range"></span><button type="button" class="tool-btn" id="cashflow-next">Dalej ›</button>
                     <button type="button" class="tool-btn active" id="cashflow-cumulative">Narastająco</button><button type="button" class="tool-btn" id="cashflow-reset">Resetuj</button>
                 </div>
                 <div class="chart-shell"><canvas id="project-cashflow-chart"></canvas></div>
+@include('partials.finance-chart-range')
                 <div class="chart-overview-shell"><canvas id="project-cashflow-overview"></canvas></div>
             </div>
         </div>
@@ -352,12 +353,13 @@
         </div>
         @if($financeChartData->isEmpty())<div class="empty">Dodaj koszt lub fakturę, aby zobaczyć interaktywny wykres.</div>@else
         <div class="chart-toolbar">
-            <span class="tool-label">Grupowanie:</span>
+            <span class="tool-label">Widok:</span>
             @foreach(['day'=>'Dzień','week'=>'Tydzień','month'=>'Miesiąc','year'=>'Rok'] as $mode=>$label)<button type="button" class="tool-btn cashflow-mode {{$mode==='month'?'active':''}}" data-mode="{{$mode}}">{{$label}}</button>@endforeach
             <button type="button" class="tool-btn" id="cashflow-prev">‹ Wcześniej</button><span class="chart-range" id="cashflow-range"></span><button type="button" class="tool-btn" id="cashflow-next">Dalej ›</button>
             <button type="button" class="tool-btn active" id="cashflow-cumulative">Narastająco</button><button type="button" class="tool-btn" id="cashflow-reset">Resetuj</button>
         </div>
         <div class="chart-shell"><canvas id="project-cashflow-chart"></canvas></div>
+@include('partials.finance-chart-range')
         @endif
     </div>
     @if($canEdit)<div class="card"><h2>Dodaj pozycję finansową</h2><form method="POST" action="{{route('projects.finances.store',$project)}}">@csrf<div class="grid2"><div class="field"><label>Rodzaj</label><select name="type"><option value="cost">Koszt</option><option value="invoice">Faktura dla klienta</option></select></div><div class="field"><label>Nazwa</label><input name="name" required></div><div class="field"><label>Numer dokumentu</label><input name="document_number"></div><div class="field"><label>Data</label><input type="date" name="entry_date" value="{{now()->format('Y-m-d')}}" required></div><div class="field"><label>Kwota netto</label><input type="number" step="0.01" min="0" name="amount" required></div><div class="field"><label>Status</label><select name="status"><option value="planned">Planowana</option><option value="issued">Wystawiona / zaksięgowana</option><option value="paid">Opłacona</option></select></div></div><button class="btn" style="margin-top:12px">Dodaj pozycję</button></form></div>@endif
@@ -653,6 +655,7 @@
 <script src="{{asset('js/project-gantt-colors.js')}}?v=1"></script>
 <script src="{{asset('js/project-gantt-delays.js')}}?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="{{asset('js/finance-cashflow.js')}}?v={{filemtime(public_path('js/finance-cashflow.js'))}}"></script>
 <script>
 const projectTimelineItems = @json($timelineItems);
 const projectFinanceItems = @json($financeChartData);
@@ -706,8 +709,6 @@ const projectRequirementItems = @json($requirementItems);
 const canViewMaterialPrices = @json($canViewMaterialPrices);
 const canViewServicePrices = @json($canViewServicePrices);
 let projectGantt = null;
-let projectCashflowChart = null;
-let projectCashflowOverview = null;
 let projectGanttMode = 'Week';
 
 function openProjectTab(id, button) {
@@ -1188,100 +1189,9 @@ document.getElementById('gantt-share')?.addEventListener('click', async () => {
         catch { window.prompt('Skopiuj publiczny link do harmonogramu:', data.url); }
     } catch (error) { alert(error.message); }
 });
-const cashflowState = {mode: 'month', cumulative: true, offset: 0};
-function financePeriodKey(date, mode) {
-    if (mode === 'day') return date;
-    if (mode === 'month') return date.slice(0, 7);
-    if (mode === 'year') return date.slice(0, 4);
-    const value = new Date(date + 'T12:00:00');
-    value.setDate(value.getDate() - ((value.getDay() + 6) % 7));
-    return localDate(value);
-}
-function financePeriodLabel(key, mode) {
-    if (mode === 'year') return key;
-    if (mode === 'month') return new Date(key + '-01T12:00:00').toLocaleDateString('pl-PL', {month:'short', year:'numeric'});
-    if (mode === 'week') return 'Tydz. ' + new Date(key + 'T12:00:00').toLocaleDateString('pl-PL');
-    return new Date(key + 'T12:00:00').toLocaleDateString('pl-PL');
-}
-function groupedFinanceData() {
-    const grouped = new Map();
-    projectFinanceItems.forEach(item => {
-        const key = financePeriodKey(item.date, cashflowState.mode);
-        if (!grouped.has(key)) grouped.set(key, {invoice:0, plannedInvoice:0, cost:0, plannedCost:0});
-        const row = grouped.get(key);
-        if (item.type === 'invoice' && item.status === 'planned') row.plannedInvoice += Number(item.amount);
-        else if (item.type === 'cost' && item.status === 'planned') row.plannedCost += Number(item.amount);
-        else row[item.type] += Number(item.amount);
-    });
-    return [...grouped.entries()].sort((a, b) => a[0].localeCompare(b[0]));
-}
-function renderProjectCashflow() {
-    if (typeof Chart === 'undefined') return;
-    const emptyState = document.getElementById('project-cashflow-empty');
-    const chartContent = document.getElementById('project-cashflow-content');
-    if (!projectFinanceItems.length) {
-        projectCashflowChart?.destroy(); projectCashflowChart = null;
-        projectCashflowOverview?.destroy(); projectCashflowOverview = null;
-        if (emptyState) emptyState.hidden = false;
-        if (chartContent) chartContent.hidden = true;
-        return;
-    }
-    if (emptyState) emptyState.hidden = true;
-    if (chartContent) chartContent.hidden = false;
-    const allRows = groupedFinanceData();
-    const pageSize = {day:31, week:16, month:12, year:6}[cashflowState.mode];
-    const maxOffset = Math.max(0, allRows.length - pageSize);
-    cashflowState.offset = Math.max(0, Math.min(cashflowState.offset, maxOffset));
-    const rows = allRows.slice(cashflowState.offset, cashflowState.offset + pageSize);
-    let invoiceTotal = 0, costTotal = 0, plannedInvoiceTotal = 0, plannedCostTotal = 0;
-    if (cashflowState.cumulative) {
-        allRows.slice(0, cashflowState.offset).forEach(([, row]) => {invoiceTotal += row.invoice; costTotal += row.cost; plannedInvoiceTotal += row.plannedInvoice; plannedCostTotal += row.plannedCost;});
-    }
-    const invoice = [], cost = [], plannedInvoice = [], plannedCost = [], result = [], forecast = [], contract = [];
-    rows.forEach(([, row]) => {
-        if (cashflowState.cumulative) {invoiceTotal += row.invoice; costTotal += row.cost; plannedInvoiceTotal += row.plannedInvoice; plannedCostTotal += row.plannedCost;} else {invoiceTotal = row.invoice; costTotal = row.cost; plannedInvoiceTotal = row.plannedInvoice; plannedCostTotal = row.plannedCost;}
-        invoice.push(invoiceTotal); cost.push(costTotal); plannedInvoice.push(plannedInvoiceTotal); plannedCost.push(plannedCostTotal); result.push(invoiceTotal - costTotal); forecast.push(invoiceTotal + plannedInvoiceTotal - costTotal - plannedCostTotal); contract.push(projectContractValue);
-    });
-    const context = document.getElementById('project-cashflow-chart');
-    const range = document.getElementById('cashflow-range');
-    if (!context || !range) return;
-    projectCashflowChart?.destroy();
-    projectCashflowChart = new Chart(context, {
-        data: {labels: rows.map(([key]) => financePeriodLabel(key, cashflowState.mode)), datasets: [
-            {type:'bar', label:'Faktury', stack:'income', data:invoice, backgroundColor:'rgba(22,163,74,.72)', borderColor:'#15803d', borderWidth:1},
-            {type:'bar', label:'Koszty', stack:'costs', data:cost, backgroundColor:'rgba(220,38,38,.66)', borderColor:'#b91c1c', borderWidth:1},
-            {type:'bar', label:'Planowane faktury', stack:'income', data:plannedInvoice, backgroundColor:'rgba(124,58,237,.35)', borderColor:'#7c3aed', borderWidth:1},
-            {type:'bar', label:'Planowane koszty', stack:'costs', data:plannedCost, backgroundColor:'rgba(245,158,11,.35)', borderColor:'#d97706', borderWidth:1},
-            {type:'line', label:'Zysk / strata', stack:'result', data:result, borderColor:'#2563eb', backgroundColor:'#2563eb', borderWidth:3, pointRadius:4, tension:.25},
-            {type:'line', label:'Prognozowany wynik', stack:'forecast', data:forecast, borderColor:'#7c3aed', backgroundColor:'#7c3aed', borderDash:[7,5], borderWidth:2, pointRadius:2, tension:.25},
-            {type:'line', label:'Wartość kontraktu', stack:'contract', data:contract, borderColor:'#64748b', borderDash:[3,5], borderWidth:1, pointRadius:0},
-        ]},
-        options: {responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false}, plugins:{tooltip:{callbacks:{label:context => context.dataset.label + ': ' + Number(context.raw).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' zł'}}}, scales:{y:{stacked:true,beginAtZero:true,ticks:{callback:value => Number(value).toLocaleString('pl-PL') + ' zł'}},x:{stacked:true,grid:{display:false}}}},
-    });
-    renderCashflowOverview(allRows, pageSize);
-    range.textContent = rows.length ? financePeriodLabel(rows[0][0], cashflowState.mode) + ' – ' + financePeriodLabel(rows.at(-1)[0], cashflowState.mode) : 'Brak danych';
-}
-function renderCashflowOverview(allRows, pageSize) {
-    const canvas = document.getElementById('project-cashflow-overview');
-    if (!canvas) return;
-    let balance = 0;
-    const values = allRows.map(([, row]) => balance += row.invoice + row.plannedInvoice - row.cost - row.plannedCost);
-    projectCashflowOverview?.destroy();
-    projectCashflowOverview = new Chart(canvas, {
-        type:'line',
-        data:{labels:allRows.map(([key])=>financePeriodLabel(key,cashflowState.mode)),datasets:[{data:values,borderColor:'#64748b',backgroundColor:'rgba(100,116,139,.12)',fill:true,pointRadius:0,borderWidth:1.5,tension:.2}]},
-        options:{responsive:true,maintainAspectRatio:false,onClick:(_,points)=>{if(points[0]){cashflowState.offset=Math.max(0,Math.min(points[0].index-Math.floor(pageSize/2),Math.max(0,allRows.length-pageSize)));renderProjectCashflow();}},plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x:{display:false},y:{display:false}}}
-    });
-}
-function initProjectCashflow() { if (!projectCashflowChart) renderProjectCashflow(); }
-document.querySelectorAll('.cashflow-mode').forEach(button => button.addEventListener('click', () => {
-    cashflowState.mode = button.dataset.mode; cashflowState.offset = Number.MAX_SAFE_INTEGER;
-    document.querySelectorAll('.cashflow-mode').forEach(item => item.classList.toggle('active', item === button)); renderProjectCashflow();
-}));
-document.getElementById('cashflow-prev')?.addEventListener('click', () => {cashflowState.offset -= {day:31,week:16,month:12,year:6}[cashflowState.mode];renderProjectCashflow();});
-document.getElementById('cashflow-next')?.addEventListener('click', () => {cashflowState.offset += {day:31,week:16,month:12,year:6}[cashflowState.mode];renderProjectCashflow();});
-document.getElementById('cashflow-reset')?.addEventListener('click', () => {cashflowState.offset = Number.MAX_SAFE_INTEGER;renderProjectCashflow();});
-document.getElementById('cashflow-cumulative')?.addEventListener('click', event => {cashflowState.cumulative = !cashflowState.cumulative;event.currentTarget.classList.toggle('active',cashflowState.cumulative);event.currentTarget.textContent = cashflowState.cumulative ? 'Narastająco' : 'W okresie';renderProjectCashflow();});
+const financeCashflow = window.createFinanceCashflow(projectFinanceItems, projectContractValue);
+function renderProjectCashflow() { financeCashflow.render(); }
+function initProjectCashflow() { financeCashflow.init(); }
 function syncFinanceEntryForm(form) {
     const isInvoice = form.querySelector('.finance-entry-type')?.value === 'invoice';
     form.querySelectorAll('[data-finance-supplier-field],[data-finance-cost-group]').forEach(field => {

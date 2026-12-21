@@ -488,6 +488,7 @@ document.querySelectorAll('.aw-modal').forEach(m=>m.addEventListener('click',e=>
 @if($canViewFinances)
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+<script src="{{asset('js/finance-cashflow.js')}}?v={{filemtime(public_path('js/finance-cashflow.js'))}}"></script>
 <script type="application/json" id="audit-finance-config">{!! json_encode(['items'=>$audit->financialEntries->map(fn($e)=>['id'=>$e->id,'date'=>$e->entry_date->format('Y-m-d'),'amount'=>(float)$e->amount,'type'=>$e->type,'status'=>$e->status])->values(),'contract'=>(float)$audit->contract_value], JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) !!}</script>
 <script src="{{asset('js/audit-finance.js')}}?v={{filemtime(public_path('js/audit-finance.js'))}}"></script>
 @endpush
