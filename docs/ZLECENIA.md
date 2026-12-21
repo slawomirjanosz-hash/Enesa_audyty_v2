@@ -2,7 +2,7 @@
 Jedna instalacja obsługuje jedną firmę. Wspólne konta, uprawnienia, klienci i dokumenty Enesy; zadania zleceń mają osobny zakres i nie trafiają do CRM, lejka, projektów ani audytów.
 
 ## Uruchomienie
-Po instalacji zależności wykonaj migracje. W osobnej instalacji kancelarii ustaw ENESA_WORKSPACE_PROFILE=law i wykonaj php artisan orders:configure. Polecenie zmienia konfigurację modułów bieżącej bazy, dlatego nie uruchamiaj go w instalacji audytowej.
+Po instalacji zależności wykonaj migracje. W osobnej instalacji kancelarii ustaw ENESA_WORKSPACE_PROFILE=law i wykonaj php artisan orders:configure. Polecenie ustawia Dashboard i Zlecenia tylko przy braku wcześniejszego wyboru modułów. Kolejne uruchomienia zachowują ustawienia superadministratora, także pustą listę modułów.
 Moduł można też włączyć samodzielnie w Ustawienia → Dane firmy → Moduły aplikacji.
 Superadministrator korzysta ze wspólnego logowania Enesy i zakłada użytkowników. Rola lawyer jest szablonem podstawowych uprawnień; istniejące indywidualne uprawnienia nie są automatycznie nadpisywane.
 Uprawnienia: orders.view, orders.create, orders.manage, orders.team.view, orders.billing, orders.settings. orders.team.view daje podgląd wszystkich zleceń. Bez niego widoczne są wyłącznie zlecenia prowadzone przez użytkownika lub przypisane do jego zespołu. Pracownik może prowadzić przypisane zadania; zmiana zespołu wymaga orders.manage. Konto klienta nie ma dostępu.
@@ -27,7 +27,7 @@ Zakończenie wymaga podsumowania i zamknięcia/anulowania otwartych zadań.
 Sekcja Postępowania przechowuje sąd, sygnaturę, uczestników oraz identyfikator KRZ. Pobieranie prywatnych akt KRZ, generowanie pism i ich składanie nie jest jeszcze połączone. Można wgrywać pobrane dokumenty źródłowe.
 
 ## Stan zależności
-Wersja wdrożeniowa ma zaktualizowane zależności PHP. composer audit --locked i npm audit --audit-level=low nie zgłaszają podatności. Zmiany są odizolowane na gałęzi codex/kancelaria; istniejące instalacje Enesy pozostają na swoich dotychczasowych gałęziach.
+Wersja wdrożeniowa ma zaktualizowane zależności PHP. composer audit --locked i npm audit --audit-level=low nie zgłaszają podatności. Wszystkie instalacje korzystają ze wspólnej gałęzi main. Moduły wybiera superadministrator w ustawieniach firmy; profil law nie blokuje innych modułów. Aktualizacja kodu nie zmienia zapisanego wyboru modułów.
 
 ## Weryfikacja
 php artisan test --compact tests/Feature/LegalOrdersTest.php
@@ -43,10 +43,10 @@ Lokalna konfiguracja wyłącza rzeczywistą pocztę i AI. Dwa lokalne konta: sup
 ## Railway — Kancelaria
 Projekt: https://railway.com/project/454ba04a-07fa-4647-b7c4-cfcd2d1ff0d9
 Aplikacja: https://kancelaria-production.up.railway.app
-Kod: wspólne repozytorium Enesa_audyty_v2, gałąź codex/kancelaria.
+Kod: wspólne repozytorium Enesa_audyty_v2, gałąź main, tak jak INTROL i TOEN. Zmiany najpierw sprawdzamy w gałęzi roboczej; do main trafia przetestowany kod.
 Usługi: Kancelaria (WWW), Zadania (kolejka orders/default i scheduler), Postgres oraz prywatny bucket dokumenty-kancelarii. Baza nie ma publicznego proxy TCP.
 APP_KEY i SUPERADMIN_PASSWORD powstały bezpośrednio w zmiennych Railway, bez lokalnego zapisu. PostgreSQL i S3 są podłączone referencjami zmiennych Railway; worker dziedziczy APP_KEY z usługi WWW. Nie zmieniaj APP_KEY po zapisaniu danych pocztowych lub skonfigurowaniu Authenticatora.
-Pierwsze logowanie: slawomir.janosz@gmail.com; początkowe hasło znajduje się w zmiennej SUPERADMIN_PASSWORD usługi Kancelaria. Przy pierwszym logowaniu należy skonfigurować Authenticator. Kolejnych użytkowników tworzy superadministrator.
+Pierwsze logowanie: proximalumine@gmail.com; początkowe hasło znajduje się w zmiennej SUPERADMIN_PASSWORD usługi Kancelaria. Przy pierwszym logowaniu należy skonfigurować Authenticator. Kolejnych użytkowników tworzy superadministrator.
 Produkcja nie uruchamia orders:local-init i nie zawiera lokalnych przykładowych klientów, zleceń ani kont pracowników.
 Poczta rzeczywista i dostawcy AI są wyłączeni do czasu podania danych firmy. Wysyłka systemowych powiadomień e-mail wymaga osobnej konfiguracji mailera.
 Weryfikacja po wdrożeniu: railway ssh --service Kancelaria -- php artisan orders:deployment-check --storage. Polecenie nie wyświetla sekretów; zapisuje i usuwa wyłącznie swój jednorazowy obiekt testowy w bucketcie.

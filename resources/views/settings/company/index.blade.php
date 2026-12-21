@@ -285,7 +285,6 @@
             </p>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px 16px;">
                 @foreach(\App\Models\CompanySettings::APP_MODULES as $module => $label)
-                    @continue(config('orders.profile') === 'law' && !in_array($module, ['dashboard','orders'], true))
                     <label style="display:flex;align-items:center;gap:9px;padding:11px 12px;border:1px solid #E5E1D8;border-radius:8px;background:#FAFAF6;cursor:pointer;">
                         <input type="checkbox" name="enabled_modules[]" value="{{ $module }}"
                                {{ in_array($module, old('enabled_modules', $company?->enabled_modules ?? \App\Models\CompanySettings::defaultModules()), true) ? 'checked' : '' }}>

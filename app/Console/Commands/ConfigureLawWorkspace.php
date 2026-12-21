@@ -28,10 +28,14 @@ class ConfigureLawWorkspace extends Command
         if (! $settings->exists) {
             $settings->name = $this->option('name');
         }
-        $settings->enabled_modules = ['dashboard', 'orders'];
-        $settings->welcome_page_mode = 'login_only';
+        if ($settings->enabled_modules === null) {
+            $settings->enabled_modules = ['dashboard', 'orders'];
+        }
+        if (! $settings->exists) {
+            $settings->welcome_page_mode = 'login_only';
+        }
         $settings->save();
-        $this->info('Włączono Dashboard, Moje zadania i Zlecenia. Pozostałe moduły są wyłączone. Role i konta istniejących użytkowników pozostają zachowane.');
+        $this->info('Profil kancelarii jest gotowy. Zachowano zapisany wybór modułów, role i konta użytkowników.');
 
         return self::SUCCESS;
     }

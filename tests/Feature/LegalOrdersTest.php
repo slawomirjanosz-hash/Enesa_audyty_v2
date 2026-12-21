@@ -64,11 +64,59 @@ beforeEach(function () {
 test('law profile hides sales and industrial modules while retaining common login and settings', function () {
     config(['orders.profile' => 'law']);
     $admin = orderWorker('superadmin');
-    $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertSee('Dashboard kancelarii')->assertSee('orders-navigation')->assertSee('Moje zadania')->assertDontSee('Lejek sprzedaży')->assertDontSee('System Audytów')->assertDontSee('Przeglądy urządzeń')->assertDontSee('Aplikacje wewnętrzne');
+    $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertSee('Dashboard kancelarii')->assertSee('orders-navigation')->assertSee('Moje zadania')->assertDontSee('Lejek sprzedaży')->assertDontSee('System Audytów')->assertDontSee('Przeglądy urządzeń');
     $this->get(route('projects.index'))->assertForbidden();
     $this->get(route('crm.index'))->assertForbidden();
     $this->get(route('orders.settings'))->assertOk();
 });
+test('law superadmin can enable every shared module and keep the selection after bootstrap configuration', function () {
+    config(['orders.profile' => 'law']);
+    $admin = orderWorker('superadmin');
+    $this->actingAs($admin)->get(route('settings.company'))->assertOk()
+        ->assertSee('value="projects"', false)->assertSee('value="audits"', false)
+        ->assertSee('value="hr"', false)->assertSee('value="cylinders"', false);
+    $this->get(route('projects.index'))->assertForbidden();
+    $modules = array_keys(CompanySettings::APP_MODULES);
+    $this->post(route('settings.company.update'), [
+        'name' => 'Kancelaria', 'primary_color' => '#1A4D3A',
+        'welcome_page_mode' => 'general', 'enabled_modules' => $modules,
+    ])->assertRedirect(route('settings.company'));
+    foreach ($modules as $module) {
+        expect(CompanySettings::moduleIsEnabled($module))->toBeTrue();
+    }
+    $this->get(route('projects.index'))->assertOk();
+    $this->get(route('hr.index'))->assertOk();
+    $this->get(route('dashboard'))->assertOk()->assertSee('System Audytów')->assertSee('Przeglądy urządzeń');
+    $this->artisan('orders:configure')->assertSuccessful();
+    expect(CompanySettings::first()->enabled_modules)->toBe($modules)
+        ->and(CompanySettings::first()->welcome_page_mode)->toBe('general');
+    CompanySettings::first()->update(['enabled_modules' => []]);
+    $this->artisan('orders:configure')->assertSuccessful();
+    expect(CompanySettings::first()->enabled_modules)->toBe([]);
+    $this->get(route('orders.index'))->assertForbidden();
+    $this->get(route('projects.index'))->assertForbidden();
+});
+
+test('law staff without orders permission can use the shared dashboard and HR module', function () {
+    config(['orders.profile' => 'law']);
+    CompanySettings::first()->update(['enabled_modules' => ['dashboard', 'orders', 'hr']]);
+    $worker = orderWorker('hr_staff', ['dashboard.view', 'hr.delegations.view']);
+    $this->actingAs($worker)->get(route('dashboard'))->assertOk()->assertDontSee('Dashboard kancelarii');
+    $this->get(route('hr.index'))->assertOk();
+    $this->get(route('orders.index'))->assertForbidden();
+});
+
+test('new law installation receives defaults without changing configured installations', function () {
+    CompanySettings::query()->delete();
+    $this->artisan('orders:configure')->assertSuccessful();
+    expect(CompanySettings::first()->enabled_modules)->toBe(['dashboard', 'orders'])
+        ->and(CompanySettings::first()->welcome_page_mode)->toBe('login_only');
+    CompanySettings::first()->update(['enabled_modules' => ['dashboard', 'audits'], 'welcome_page_mode' => 'audit']);
+    $this->artisan('orders:configure')->assertSuccessful();
+    expect(CompanySettings::first()->enabled_modules)->toBe(['dashboard', 'audits'])
+        ->and(CompanySettings::first()->welcome_page_mode)->toBe('audit');
+});
+
 test('disabled module blocks direct access even for superadmin and default installs stay unchanged', function () {
     $admin = orderWorker('superadmin');
     CompanySettings::first()->update(['enabled_modules' => ['dashboard']]);

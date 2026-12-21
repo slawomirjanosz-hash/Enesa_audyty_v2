@@ -447,7 +447,6 @@
     </div>
 
     @php
-        $lawWorkspace = config('orders.profile') === 'law';
         $appModuleEnabled = fn (string $module): bool => $appBrand?->moduleEnabled($module) ?? true;
         $layoutUser = auth()->user();
         $layoutPermissionNames = $layoutUser->getAllPermissions()->pluck('name');
@@ -654,7 +653,7 @@
             <li class="nav-item">
                 <a href="{{ route('profile.edit') }}" class="nav-link {{ request()->routeIs('profile.*') ? 'active' : '' }}"><i class="ti ti-user-circle"></i> Mój profil</a>
             </li>
-            @if(!$lawWorkspace && \App\Models\InternalApplication::canView($layoutUser))
+            @if(\App\Models\InternalApplication::canView($layoutUser))
             <li class="nav-item nav-group {{ request()->routeIs('internal-applications.*') ? 'open' : '' }}">
                 <div class="internal-applications-header" style="display:flex;align-items:center">
                     <a href="{{ route('internal-applications.index') }}" class="nav-link {{ request()->routeIs('internal-applications.*') ? 'active' : '' }}" style="flex:1;min-width:0;padding-right:0"><i class="ti ti-apps"></i> Aplikacje wewnętrzne</a>

@@ -64,10 +64,6 @@ class CompanySettings extends Model
 
     public function moduleEnabled(string $module): bool
     {
-        if (config('orders.profile') === 'law') {
-            return in_array($module, ['dashboard', 'orders'], true);
-        }
-
         return in_array($module, $this->enabled_modules ?? self::defaultModules(), true);
     }
 
@@ -96,10 +92,6 @@ class CompanySettings extends Model
 
     public static function moduleIsEnabled(string $module): bool
     {
-        if (config('orders.profile') === 'law') {
-            return in_array($module, ['dashboard', 'orders'], true);
-        }
-
         return static::query()->first()?->moduleEnabled($module) ?? in_array($module, self::defaultModules(), true);
     }
 
