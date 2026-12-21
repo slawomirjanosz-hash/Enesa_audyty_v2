@@ -22,9 +22,7 @@ if [[ "${APP_SERVICE_ROLE:-web}" == "worker" ]]; then
     if [[ "$status" -eq 0 ]]; then status=1; fi
     exit "${status:-1}"
 fi
-php artisan migrate --force --no-interaction
-php artisan orders:configure --name="Kancelaria"
-php artisan db:seed --class=SuperAdminSeeder --force --no-interaction
+php artisan orders:bootstrap
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache

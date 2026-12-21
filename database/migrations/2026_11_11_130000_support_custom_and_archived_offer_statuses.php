@@ -9,6 +9,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('ALTER TABLE offers DROP CONSTRAINT IF EXISTS offers_status_check');
+        }
+
         Schema::table('offers', function (Blueprint $table) {
             $table->string('status', 100)->default('w_toku')->change();
             $table->string('archived_from_status', 100)->nullable();
@@ -41,6 +45,17 @@ return new class extends Migration
         $statuses = ['w_toku', 'w_negocjacji', 'wygrana', 'przegrana', 'zarchiwizowana'];
         if (DB::table('offers')->whereNotIn('status', $statuses)->exists()) {
             throw new RuntimeException('Cannot restore the old offer status column while new statuses are in use.');
+        }
+
+        if (DB::getDriverName() === 'pgsql') {
+            Schema::table('offers', function (Blueprint $table) {
+                $table->string('status', 255)->default('w_toku')->change();
+                $table->dropColumn('archived_from_status');
+            });
+            DB::statement("ALTER TABLE offers ADD CONSTRAINT offers_status_check CHECK (status IN ('".implode("', '", $statuses)."'))");
+            Schema::dropIfExists('offer_statuses');
+
+            return;
         }
 
         Schema::table('offers', function (Blueprint $table) use ($statuses) {
