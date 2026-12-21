@@ -140,7 +140,7 @@ class OrderController extends Controller
 
     private function detail(Request $r, LegalOrder $order): array
     {
-        $order->load(['company', 'owner', 'members', 'tasks.assignee', 'tasks.draft.document', 'tasks.draft.sourceMessage.mailbox', 'times.user', 'times.task', 'events.user', 'proceedings', 'documents', 'messages.mailbox']);
+        $order->load(['company', 'owner', 'members', 'tasks.assignee', 'tasks.surveys', 'tasks.draft.document', 'tasks.draft.sourceMessage.mailbox', 'times.user', 'times.task', 'events.user', 'proceedings', 'documents', 'messages.mailbox']);
 
         return ['order' => $order, 'workers' => $this->access->workers(), 'canManage' => $this->access->manage($r->user(), $order),
             'moveTargets' => LegalOrder::visibleTo($r->user())->whereKeyNot($order->id)->whereNotIn('status', ['completed', 'cancelled'])->latest('id')->limit(100)->get(),

@@ -36,6 +36,10 @@
             @if($canManage && !$closed)
                 <form method="POST" action="{{ route('orders.tasks.destroy', [$order, $task]) }}" onsubmit="return confirm('Usunąć to zadanie? Zarejestrowany czas pracy, dokumenty i historia pozostaną zachowane.');" data-no-draft>@csrf @method('DELETE')<input type="hidden" name="confirm_delete" value="1"><button type="submit" class="o-btn case-delete"><i class="ti ti-trash" aria-hidden="true"></i>Usuń zadanie</button></form>
             @endif
+            <div class="case-draft-panel">
+                @if($canManage && !$closed && !$taskClosed)<a class="o-btn" href="{{ route('orders.surveys.create', [$order, $task]) }}"><i class="ti ti-forms" aria-hidden="true"></i>Przygotuj ankietę dla klienta</a>@endif
+                @foreach($task->surveys->sortByDesc('id') as $survey)<p><a class="o-btn" href="{{ route('orders.surveys.edit', [$order, $task, $survey]) }}">{{ $survey->submitted_at ? 'Zobacz odpowiedzi: ' : 'Ankieta: ' }}{{ $survey->title }}</a> <span class="o-muted">{{ ['draft'=>'Szkic','queued'=>'Oczekuje na AI','generating'=>'AI układa pytania','failed'=>'Do uzupełnienia','published'=>'Link udostępniony','completed'=>'Odpowiedzi otrzymane','revoked'=>'Link wyłączony'][$survey->status] ?? $survey->status }}</span></p>@endforeach
+            </div>
             @include('orders.task-draft')
         </article>
     @empty

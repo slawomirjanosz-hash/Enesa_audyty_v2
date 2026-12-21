@@ -5,6 +5,7 @@ namespace App\Modules\Orders\Models;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -31,6 +32,11 @@ class OrderTask extends Model
     public function order(): BelongsTo
     {
         return $this->belongsTo(LegalOrder::class, 'legal_order_id');
+    }
+
+    public function surveys(): HasMany
+    {
+        return $this->hasMany(OrderSurvey::class, 'legal_order_task_id');
     }
 
     public function assignee(): BelongsTo

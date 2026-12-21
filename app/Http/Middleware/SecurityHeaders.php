@@ -36,7 +36,8 @@ class SecurityHeaders
         if ($request->user() || $request->is('login', 'login/*', 'shared/*', 'support/mail-test')) {
             $response->headers->set('Cache-Control', 'private, no-store');
         }
-        if ($request->is('shared/*', 'support/mail-test')) {
+        if ($request->is('shared/*', 'support/mail-test') || $request->routeIs('orders.survey.public', 'orders.survey.submit')) {
+            $response->headers->set('Cache-Control', 'private, no-store');
             $response->headers->set('Referrer-Policy', 'no-referrer');
         }
 
