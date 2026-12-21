@@ -190,16 +190,22 @@ class AuditorAccessService
 
     public function canViewDocument(User $user, Document $document): bool
     {
+        if (app(WorkspaceDocumentSharing::class)->sharedDocument($user, $document)) {
+            return true;
+        }
         if ($document->offer_id !== null && ! $this->hasFullViewAccess($user)
             && (! $document->offer || ! $user->can('view', $document->offer))) {
             return false;
         }
         if ($document->project_id !== null || $document->project_document_folder_id !== null) {
             return $this->canAccessProjects($user)
-                && ($this->hasFullViewAccess($user) || $user->can('projects.documents.view'))
+                && ($this->hasFullViewAccess($user) || $user->canAny(['projects.documents.view', 'projects.documents.manage']))
                 && ($document->project_id === null || ($document->project && $user->can('view', $document->project)))
                 && ($document->project_document_folder_id === null
                     || ($document->projectFolder?->project && $user->can('view', $document->projectFolder->project)));
+        }
+        if ($document->audit && $user->can('update', $document->audit)) {
+            return true;
         }
         if ($this->hasFullViewAccess($user)) {
             return true;
@@ -219,10 +225,17 @@ class AuditorAccessService
 
     public function scopeDocumentsVisibleTo(Builder $query, User $user): Builder
     {
+        return $query->where(fn ($documents) => $documents
+            ->where(fn ($normal) => $this->scopeNormallyVisibleDocuments($normal, $user))
+            ->orWhere(fn ($shared) => app(WorkspaceDocumentSharing::class)->scopeSharedDocuments($shared, $user)));
+    }
+
+    private function scopeNormallyVisibleDocuments(Builder $query, User $user): Builder
+    {
         foreach (['project_id' => 'project', 'project_document_folder_id' => 'projectFolder.project'] as $column => $relation) {
             $query->where(function (Builder $documents) use ($user, $column, $relation) {
                 $documents->whereNull($column)->orWhereHas($relation, function (Builder $projects) use ($user) {
-                    if (! $this->canAccessProjects($user) || (! $this->hasFullViewAccess($user) && ! $user->can('projects.documents.view'))) {
+                    if (! $this->canAccessProjects($user) || (! $this->hasFullViewAccess($user) && ! $user->canAny(['projects.documents.view', 'projects.documents.manage']))) {
                         $projects->whereRaw('1 = 0');
                     } elseif (! $this->hasFullViewAccess($user)) {
                         $projects->where(fn (Builder $members) => $members->where('manager_id', $user->id)

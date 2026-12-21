@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\AuditorAccessService;
 use App\Services\OfferRequirementImportService;
 use App\Services\ProjectScheduleDelayService;
+use App\Services\WorkspaceDocumentSharing;
 use App\Support\ListSearch;
 use App\Support\TableSort;
 use Illuminate\Http\RedirectResponse;
@@ -139,7 +140,7 @@ class ProjectController extends Controller
         // This prevents a broad role from bypassing a disabled material/service price checkbox.
         $canViewMaterialPrices = $user->hasRole('superadmin') || $user->can('projects.requirements.material_prices.view');
         $canViewServicePrices = $user->hasRole('superadmin') || $user->can('projects.requirements.service_prices.view');
-        $canViewDocuments = $fullAccess || $user->canAny(['projects.documents.view', 'projects.documents.manage']);
+        $canViewDocuments = true;
         $canViewProtocols = $fullAccess || $user->canAny(['projects.protocols.view', 'projects.protocols.manage']);
         $canViewWorkOrders = $fullAccess || $user->canAny(['projects.work_orders.view', 'projects.work_orders.manage']);
         $canManageWorkOrders = ! $user->hasFullReadOnlyAccess() && ($fullAccess || $user->can('projects.work_orders.manage'));
@@ -150,6 +151,10 @@ class ProjectController extends Controller
             'requirements.responsible', 'requirements.supplierCompany', 'documents.uploader',
             'documentFolders.documents.uploader', 'documentFolders.shares',
         ]);
+        $documentSharing = app(WorkspaceDocumentSharing::class);
+        $documentNormalAccess = $documentSharing->normalAccess($user, $project);
+        $documentShareCandidates = $documentSharing->hasSharingPermission($user) ? $documentSharing->candidates($project) : collect();
+        $documentSharing->prepare($project, $user);
 
         $timelineItems = $canViewSchedule ? $project->tasks->filter(fn ($task) => $task->start_date && $task->due_date)->map(fn ($task) => [
             'kind' => $task->is_milestone ? 'milestone' : 'task', 'id' => 'task-'.$task->id, 'db_id' => $task->id, 'name' => $task->title,
@@ -185,6 +190,8 @@ class ProjectController extends Controller
             'canViewMaterialPrices' => $canViewMaterialPrices,
             'canViewServicePrices' => $canViewServicePrices,
             'canViewDocuments' => $canViewDocuments,
+            'documentNormalAccess' => $documentNormalAccess,
+            'documentShareCandidates' => $documentShareCandidates,
             'canViewWorkOrders' => $canViewWorkOrders, 'canManageWorkOrders' => $canManageWorkOrders,
             'workOrders' => $canViewWorkOrders ? ProjectWorkOrder::where('project_id', $project->id)->latest()->get() : collect(),
             'canViewProtocols' => $canViewProtocols,

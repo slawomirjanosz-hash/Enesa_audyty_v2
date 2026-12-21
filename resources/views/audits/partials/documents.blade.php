@@ -1,6 +1,7 @@
 <section id="aw-documents" class="aw-pane">
 @include('documents.quota')
-@include('documents.external-links',['owner'=>$audit,'canManageLinks'=>$canManage])
+@if($documentNormalAccess ?? true)@include('documents.external-links',['owner'=>$audit,'canManageLinks'=>$canManage])@endif
+@if(!($documentNormalAccess ?? true))<p class="document-folder-empty">Widzisz tylko dokumenty i katalogi udostępnione Tobie w tym audycie.</p>@endif
 <x-document-tree :scope="'audit-'.$audit->id">
 @if($canManage)
 <x-slot:actions><x-document-new-folder :action="route('audits.document-folders.store',$audit)" :dialog-id="'audit-'.$audit->id.'-new-folder'" /></x-slot:actions>

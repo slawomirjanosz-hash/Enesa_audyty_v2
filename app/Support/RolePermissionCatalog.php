@@ -100,6 +100,7 @@ class RolePermissionCatalog
                 'documents.view' => 'Podgląd wszystkich dokumentów',
                 'documents.upload' => 'Dodawanie dokumentów',
                 'documents.delete' => 'Usuwanie dokumentów',
+                'documents.share' => 'Udostępnianie dokumentów i katalogów innym użytkownikom',
             ]],
             'expenses' => ['label' => 'Rozliczenia faktur', 'permissions' => [
                 'expenses.use' => 'Własne zakupy i wspólna lista faktur do przypisania; odczyt zdjęcia WZ',

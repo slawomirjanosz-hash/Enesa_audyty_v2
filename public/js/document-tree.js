@@ -1,6 +1,15 @@
 (() => {
     if (window.documentTreeReady) return;
     window.documentTreeReady = true;
+    document.querySelectorAll('[data-document-share-search]').forEach(input => {
+        const normalize = value => value.toLocaleLowerCase('pl').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l');
+        input.addEventListener('input', () => {
+            const terms = normalize(input.value).trim().split(/\s+/).filter(Boolean);
+            input.closest('dialog').querySelectorAll('[data-document-share-person]').forEach(person => {
+                person.hidden = !terms.every(term => normalize(person.textContent).includes(term));
+            });
+        });
+    });
     document.querySelectorAll('[data-document-create-open]').forEach(button => {
         const dialog = document.getElementById(button.dataset.documentCreateOpen);
         if (!dialog) return;

@@ -7,6 +7,8 @@
 <select name="audit_document_folder_id" aria-label="Folder dla {{$document->original_filename}}"><option value="">Folder główny</option>@foreach($audit->documentFolders as $destination)<option value="{{$destination->id}}" @selected($document->audit_document_folder_id===$destination->id)>{{collect(\App\Support\DocumentTree::ancestorIds($audit->documentFolders,$destination->id))->reverse()->map(fn($id) => $audit->documentFolders->firstWhere('id',$id)->name)->implode(' / ')}}</option>@endforeach</select><button class="aw-btn soft">Przenieś</button>
 </form>
 <form method="POST" action="{{route('audits.documents.destroy',[$audit,$document])}}" onsubmit="return confirm('Usunąć plik?')">@csrf @method('DELETE')<button class="aw-btn red">Usuń</button></form>
-@endif</td></tr>
+@endif
+@unless($clientView)@include('documents.user-sharing',['sharingResource'=>$document,'sharingWorkspace'=>$audit])@endunless
+</td></tr>
 @empty<tr><td colspan="5">Brak dokumentów.</td></tr>@endforelse
 </tbody></table></div>

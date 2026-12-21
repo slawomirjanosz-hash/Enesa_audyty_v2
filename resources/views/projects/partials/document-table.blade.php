@@ -15,7 +15,7 @@
                 <td data-sort-value="{{$document->size}}">{{$document->formattedSize()}}</td>
                 <td>{{$uploaderName}}</td>
                 <td data-sort-value="{{$document->created_at->toIso8601String()}}">{{$document->created_at->format('d.m.Y H:i')}}</td>
-                <td style="text-align:center">@if($canEdit)<form method="POST" action="{{route('projects.documents.destroy',[$project,$document])}}" onsubmit="return confirm('Usunąć dokument?')">@csrf @method('DELETE')<button class="workspace-delete" title="Usuń dokument" aria-label="Usuń dokument: {{$document->original_filename}}"><i class="ti ti-trash" aria-hidden="true"></i></button></form>@endif</td>
+                <td style="text-align:center"><div class="document-file-actions">@include('documents.user-sharing',['sharingResource'=>$document,'sharingWorkspace'=>$project])@if($canEdit)<form method="POST" action="{{route('projects.documents.destroy',[$project,$document])}}" onsubmit="return confirm('Usunąć dokument?')">@csrf @method('DELETE')<button class="workspace-delete" title="Usuń dokument" aria-label="Usuń dokument: {{$document->original_filename}}"><i class="ti ti-trash" aria-hidden="true"></i></button></form>@endif</div></td>
             </tr>
         @endforeach
         </tbody>

@@ -32,6 +32,7 @@ use App\Http\Controllers\CylinderProtocolController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentLinkController;
+use App\Http\Controllers\DocumentUserSharingController;
 use App\Http\Controllers\EnergyPassportController;
 use App\Http\Controllers\FormDraftController;
 use App\Http\Controllers\GoogleCalendarController;
@@ -601,7 +602,7 @@ Route::prefix('projects')->name('projects.')->middleware(['auth', 'staff.role', 
     Route::patch('/{project}/requirements/{requirement}', [ProjectRequirementController::class, 'updateRequirement'])->middleware('app.permission:projects.requirements.manage')->name('requirements.update');
     Route::delete('/{project}/requirements/{requirement}', [ProjectRequirementController::class, 'destroyRequirement'])->middleware('app.permission:projects.requirements.manage')->name('requirements.destroy');
     Route::post('/{project}/documents', [ProjectDocumentController::class, 'storeDocument'])->middleware('app.permission:projects.documents.manage')->name('documents.store');
-    Route::get('/{project}/documents/{document}', [ProjectDocumentController::class, 'downloadDocument'])->middleware('app.permission:projects.documents.view')->name('documents.download');
+    Route::get('/{project}/documents/{document}', [ProjectDocumentController::class, 'downloadDocument'])->name('documents.download');
     Route::delete('/{project}/documents/{document}', [ProjectDocumentController::class, 'destroyDocument'])->middleware('app.permission:projects.documents.manage')->name('documents.destroy');
     Route::post('/{project}/document-folders', [ProjectDocumentFolderController::class, 'store'])->middleware('app.permission:projects.documents.manage')->name('document-folders.store');
     Route::delete('/{project}/document-folders/{folder}', [ProjectDocumentFolderController::class, 'destroy'])->middleware('app.permission:projects.documents.manage')->name('document-folders.destroy');
@@ -624,6 +625,10 @@ Route::get('/session-check', function () {
 })->name('session.check');
 
 require __DIR__.'/auth.php';
+
+Route::put('/workspace-document-sharing/{kind}/{workspace}/{resource}/{id}', [DocumentUserSharingController::class, 'update'])
+    ->middleware(['auth', 'staff.role', 'throttle:30,1'])->whereIn('kind', ['project', 'audit'])->whereIn('resource', ['folder', 'document'])
+    ->whereNumber('workspace')->whereNumber('id')->name('workspace-document-sharing.update');
 
 Route::middleware(['auth', 'staff.role'])->prefix('internal-chat')->name('internal-chat.')->group(function () {
     Route::get('/users', [InternalChatController::class, 'users'])->name('users');

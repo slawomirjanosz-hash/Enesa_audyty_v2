@@ -22,6 +22,7 @@ use App\Services\ProjectGanttImportService;
 use App\Services\ProjectScheduleDelayService;
 use App\Services\ScheduleUndoService;
 use App\Services\TaskCompletionService;
+use App\Services\WorkspaceDocumentSharing;
 use App\Support\ListSearch;
 use App\Support\TableSort;
 use Illuminate\Http\JsonResponse;
@@ -175,11 +176,17 @@ class AuditController extends Controller
         app(ProjectScheduleDelayService::class)->syncAudit($audit->id);
         $audit->load(['company', 'manager', 'members', 'tasks.participants', 'tasks.assignedUser', 'financialEntries', 'documents.uploader', 'surveys.auditType', 'energyPassports.template', 'isoSectionDocuments' => fn ($query) => $query->metadata()->with('uploader'), 'isoImplementationResponses']);
         $audit->load(['financeGroups.entries', 'financialEntries.financeGroup', 'financialEntries.supplierCompany', 'documentFolders.documents.uploader', 'documentLinks']);
+        $documentSharing = app(WorkspaceDocumentSharing::class);
+        $documentNormalAccess = $documentSharing->normalAccess($request->user(), $audit);
+        $documentShareCandidates = $documentSharing->hasSharingPermission($request->user()) ? $documentSharing->candidates($audit) : collect();
+        $documentSharing->prepare($audit, $request->user());
         $timelineItems = $audit->tasks
             ->map(fn (Task $task) => $this->taskTimelinePayload($audit, $task))->values();
 
         return view('audits.show', [
             'audit' => $audit,
+            'documentNormalAccess' => $documentNormalAccess,
+            'documentShareCandidates' => $documentShareCandidates,
             'users' => User::query()->where('is_active', true)->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', ['client_admin', 'client_user']))->orderBy('name')->get(),
             'passportTemplates' => EnergyPassportTemplate::query()->orderBy('category')->orderBy('name')->get(),
             'auditTypes' => AuditType::query()->orderBy('name')->get(),
@@ -400,6 +407,7 @@ class AuditController extends Controller
     {
         $this->ensureAccess($request, $audit);
         abort_unless($document->audit_id === $audit->id, 404);
+        $this->authorize('view', $document);
         abort_unless(Storage::disk('local')->exists($document->stored_path), 404);
 
         return Storage::disk('local')->download($document->stored_path, $document->original_filename);

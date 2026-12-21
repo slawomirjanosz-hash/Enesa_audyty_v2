@@ -80,6 +80,11 @@ class Document extends Model
         return $this->hasMany(AuditorDocumentAccess::class);
     }
 
+    public function userGrants(): HasMany
+    {
+        return $this->hasMany(DocumentUserGrant::class);
+    }
+
     public function formattedSize(): string
     {
         return self::formatBytes((int) $this->size);

@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/frappe-gantt@0.6.0/dist/frappe-gantt.css">
 @php
     $canEdit = auth()->user()->can('update', $project);
+    $canManageDocuments = $canEdit && !auth()->user()->hasFullReadOnlyAccess() && (app(\App\Services\AuditorAccessService::class)->hasFullAccess(auth()->user()) || auth()->user()->can('projects.documents.manage'));
     $canManageFinanceEntries = $canEdit && (app(\App\Services\AuditorAccessService::class)->hasFullAccess(auth()->user()) || auth()->user()->can('projects.finances.manage'));
     $warehouseEnabled = \App\Models\CompanySettings::moduleIsEnabled('warehouse');
     $warehouseFull = app(\App\Services\AuditorAccessService::class)->hasFullAccess(auth()->user());
@@ -573,22 +574,23 @@
 #pane-documents .document-share-links{margin:0}
 @media(max-width:700px){#pane-documents .workspace-link-form{grid-template-columns:1fr}}
 </style>
-    @include('documents.external-links',['owner'=>$project,'canManageLinks'=>$canEdit,'compactHelp'=>true])
+    @if($documentNormalAccess)@include('documents.external-links',['owner'=>$project,'canManageLinks'=>$canManageDocuments,'compactHelp'=>true])@endif
     @include('documents.quota')
+    @unless($documentNormalAccess)<p class="document-folder-empty">Widzisz tylko dokumenty i katalogi udostępnione Tobie w tym projekcie.</p>@endunless
     <x-document-tree :scope="'project-'.$project->id">
-        @if($canEdit)
+        @if($canManageDocuments)
         <x-slot:actions><x-document-new-folder :action="route('projects.document-folders.store',$project)" :dialog-id="'project-'.$project->id.'-new-folder'" /></x-slot:actions>
         @endif
     @php($folderChildren = $project->documentFolders->groupBy(fn($entry) => (int)$entry->parent_id))
     @php($openFolderIds = \App\Support\DocumentTree::ancestorIds($project->documentFolders, (int)str_replace('project-folder-', '', (string)session('document_folder'))))
     @foreach($folderChildren->get(0,collect()) as $folder)
-        @include('documents.workspace-folder',['workspaceKind'=>'projects','workspace'=>$project,'folderCanManage'=>$canEdit])
+        @include('documents.workspace-folder',['workspaceKind'=>'projects','workspace'=>$project,'folderCanManage'=>$canManageDocuments])
     @endforeach
     @php($rootDocuments = $project->documents->whereNull('project_document_folder_id'))
     <x-document-folder title="Folder główny" :count="$rootDocuments->count()" :size="\App\Models\Document::formatBytes((int)$rootDocuments->sum('size'))" folder-key="root">
-        @if($canEdit)<div class="document-folder-tools"><x-document-upload :action="route('projects.documents.store',$project)" folder-field="project_document_folder_id" /></div>@endif
+        @if($canManageDocuments)<div class="document-folder-tools"><x-document-upload :action="route('projects.documents.store',$project)" folder-field="project_document_folder_id" /></div>@endif
         @if($rootDocuments->isEmpty())<div class="document-folder-empty">Folder główny jest pusty.</div>@else
-            @include('projects.partials.document-table', ['documents' => $rootDocuments, 'fallbackUploader' => 'System'])
+            @include('projects.partials.document-table', ['documents' => $rootDocuments, 'fallbackUploader' => 'System', 'canEdit' => $canManageDocuments])
         @endif
     </x-document-folder>
     </x-document-tree>

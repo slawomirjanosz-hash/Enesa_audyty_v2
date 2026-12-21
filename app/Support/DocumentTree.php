@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\AuditDocumentFolder;
 use App\Models\ProjectDocumentFolder;
+use App\Services\WorkspaceDocumentSharing;
 use Illuminate\Support\Collection;
 
 class DocumentTree
@@ -44,13 +45,25 @@ class DocumentTree
         $folderField = $project ? 'project_document_folder_id' : 'audit_document_folder_id';
         $relation = $project ? 'projectFolder' : 'auditFolder';
         $class = $project ? ProjectDocumentFolder::class : AuditDocumentFolder::class;
+        $allowedFolderIds = null;
+        $user = auth()->user();
+        $owner = $project ? $first->project : $first->audit;
+        $sharing = app(WorkspaceDocumentSharing::class);
+        if ($user && $owner && ! $user->hasAnyRole(['client_admin', 'client_user']) && ! $sharing->normalAccess($user, $owner)) {
+            $allowedFolderIds = $sharing->sharedFolderIds($user, $owner);
+        }
         $models = $items->map(fn ($doc) => $doc->{$relation})->filter(fn ($folder) => $folder && $ownerId && $folder->{$ownerField} === $ownerId)->keyBy('id');
+        if ($allowedFolderIds !== null) {
+            $models = $models->whereIn('id', $allowedFolderIds);
+        }
         while ($models->isNotEmpty()) {
             $pending = $models->pluck('parent_id')->filter()->unique()->reject(fn ($id) => $models->has($id));
             if ($pending->isEmpty()) {
                 break;
             }
-            $parents = $class::query()->where($ownerField, $ownerId)->whereIn('id', $pending)->get(['id', $ownerField, 'name', 'parent_id']);
+            $parents = $class::query()->where($ownerField, $ownerId)->whereIn('id', $pending)
+                ->when($allowedFolderIds !== null, fn ($query) => $query->whereIn('id', $allowedFolderIds))
+                ->get(['id', $ownerField, 'name', 'parent_id']);
             if ($parents->isEmpty()) {
                 break;
             }

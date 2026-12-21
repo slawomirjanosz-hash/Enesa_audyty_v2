@@ -29,4 +29,9 @@ class ProjectDocumentFolder extends Model
     {
         return $this->hasMany(ProjectDocumentShare::class)->latest();
     }
+
+    public function userGrants(): HasMany
+    {
+        return $this->hasMany(DocumentUserGrant::class);
+    }
 }

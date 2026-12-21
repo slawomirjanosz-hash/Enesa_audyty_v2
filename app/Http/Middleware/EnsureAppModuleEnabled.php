@@ -3,6 +3,8 @@
 namespace App\Http\Middleware;
 
 use App\Models\CompanySettings;
+use App\Models\Document;
+use App\Services\WorkspaceDocumentSharing;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -36,7 +38,11 @@ class EnsureAppModuleEnabled
             ->contains(fn (string $role) => ! in_array($role, ['client_admin', 'client_user'], true));
 
         if ($permission && $isStaff) {
+            $sharedDocumentDownload = $module === 'documents' && $request->routeIs('documents.download')
+                && $request->route('document') instanceof Document
+                && app(WorkspaceDocumentSharing::class)->sharedDocument($user, $request->route('document'));
             $hasModulePermission = $user->can($permission)
+                || $sharedDocumentDownload
                 || ($module === 'crm' && $user->canAny([
                     'crm.tasks.own.manage',
                     'crm.tasks.team.manage',

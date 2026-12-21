@@ -100,6 +100,7 @@ class AuditDocumentController extends Controller
     {
         $this->authorize('view', $audit);
         abort_unless($document->audit_id === $audit->id, 404);
+        $this->authorize('view', $document);
         abort_unless(Storage::disk('local')->exists($document->stored_path), 404);
 
         if (request()->query('preview') === 'image') {

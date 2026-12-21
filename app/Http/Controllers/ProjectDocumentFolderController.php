@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Project;
 use App\Models\ProjectDocumentFolder;
 use App\Models\ProjectDocumentShare;
+use App\Services\WorkspaceDocumentSharing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -54,6 +55,7 @@ class ProjectDocumentFolderController extends Controller
     public function share(Request $request, Project $project, ProjectDocumentFolder $folder): RedirectResponse
     {
         $this->authorize('update', $project);
+        abort_unless(app(WorkspaceDocumentSharing::class)->hasSharingPermission($request->user()), 403);
         abort_unless($folder->project_id === $project->id, 404);
         $data = $request->validate([
             'access_level' => ['required', Rule::in(array_keys(ProjectDocumentShare::ACCESS_LEVELS))],
@@ -67,6 +69,7 @@ class ProjectDocumentFolderController extends Controller
     public function revoke(Project $project, ProjectDocumentFolder $folder, ProjectDocumentShare $share): RedirectResponse
     {
         $this->authorize('update', $project);
+        abort_unless(app(WorkspaceDocumentSharing::class)->hasSharingPermission(auth()->user()), 403);
         abort_unless($folder->project_id === $project->id && $share->project_document_folder_id === $folder->id, 404);
         $share->update(['active' => false]);
 
@@ -76,6 +79,7 @@ class ProjectDocumentFolderController extends Controller
     public function updateAccess(Request $request, Project $project, ProjectDocumentFolder $folder, ProjectDocumentShare $share): RedirectResponse
     {
         $this->authorize('update', $project);
+        abort_unless(app(WorkspaceDocumentSharing::class)->hasSharingPermission($request->user()), 403);
         abort_unless($folder->project_id === $project->id && $share->project_document_folder_id === $folder->id, 404);
         $data = $request->validate(['access_level' => ['required', Rule::in(array_keys(ProjectDocumentShare::ACCESS_LEVELS))]]);
         $share->update($data);

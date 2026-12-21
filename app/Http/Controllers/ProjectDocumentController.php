@@ -53,6 +53,10 @@ class ProjectDocumentController extends Controller
     {
         $this->authorize('view', $project);
         abort_unless($document->project_id === $project->id, 404);
+        $this->authorize('view', $document);
+        if ($document->offer_id && $document->offer) {
+            $this->authorize('viewPrices', $document->offer);
+        }
         abort_unless(Storage::disk('local')->exists($document->stored_path), 404);
 
         if (request()->query('preview') === 'image') {
