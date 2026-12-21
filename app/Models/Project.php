@@ -74,9 +74,7 @@ class Project extends Model
     public function financialEntries(): HasMany
     {
         return $this->hasMany(ProjectFinancialEntry::class)
-            ->where(fn ($entries) => $entries
-                ->where('source', '!=', 'requirement')
-                ->orWhereHas('projectRequirement', fn ($requirement) => $requirement->whereIn('status', ['purchased', 'completed'])))
+            ->where('source', '!=', 'requirement')
             ->orderBy('entry_date');
     }
 
@@ -130,8 +128,7 @@ class Project extends Model
 
     public function effectiveFinancialEntries(): Collection
     {
-        return $this->financialEntries->filter(fn (ProjectFinancialEntry $entry) => $entry->source !== 'requirement'
-            || ($entry->project_requirement_id !== null && in_array($entry->projectRequirement?->status, ['purchased', 'completed'], true)));
+        return $this->financialEntries->filter(fn (ProjectFinancialEntry $entry) => $entry->source !== 'requirement');
     }
 
     public function result(): float

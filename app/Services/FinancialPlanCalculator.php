@@ -24,7 +24,7 @@ class FinancialPlanCalculator
         'contracted' => 'Suma faktur klienta z dodanych projektów: planowanych, wystawionych i opłaconych, według daty dokumentu. Wartość umowy bez zaplanowanych faktur nie jest doliczana.',
         'pipeline' => 'Przychody ofert w 100% według kwot i dat wpisanego harmonogramu. Bez harmonogramu: równy rozkład na okres realizacji, bez przepływów. Oferty zastąpione projektem lub inną wersją tej samej oferty są pomijane.',
         'manual_revenue' => 'Ręcznie wpisana planowana sprzedaż, rozłożona równo na okres pozycji.',
-        'direct_cost' => 'Koszty zapisane w finansach projektów oraz planowane i zrealizowane dostawy, według ich dat. Dostawa ujęta w finansach jest liczona raz. Koszty ofert w 100% według harmonogramu oraz koszty ręcznej sprzedaży z rezerwą.',
+        'direct_cost' => 'Koszty wpisane lub zaimportowane w finansach projektów oraz niezrealizowane dostawy w prognozie, według ich dat. Status Kupione lub Zrealizowane nie tworzy kosztu; wykonanie pochodzi wyłącznie z finansów. Koszty ofert w 100% według harmonogramu oraz koszty ręcznej sprzedaży z rezerwą.',
         'margin' => 'Marża = przychody z projektów + przychody z ofert + pozostała sprzedaż − bezpośrednie koszty realizacji. Ta kwota służy pokryciu utrzymania działu.',
         'salary' => 'Miesięczny pełny koszt zatrudnienia wskazanych osób, wraz z narzutami pracodawcy. Naliczany tylko w miesiącach przypisania osoby.',
         'car' => 'Miesięczne koszty samochodów przypisanych do osób, tylko w miesiącach obowiązywania pozycji.',
@@ -125,14 +125,13 @@ class FinancialPlanCalculator
                 }
             } elseif ($line->kind === 'project') {
                 $project = $line->project;
-                $entries = $project->financialEntries->filter(fn ($entry) => $entry->source !== 'requirement'
-                    || in_array($entry->projectRequirement?->status, ['purchased', 'completed'], true));
+                $entries = $project->effectiveFinancialEntries();
                 foreach ($entries->where('status', 'paid') as $entry) {
                     $accountEntries[$entry->id] = $entry;
                 }
                 $invoices = $entries->where('type', 'invoice')->whereIn('status', ['planned', 'issued', 'paid']);
                 $costEntries = $entries->where('type', 'cost')->whereIn('status', ['planned', 'issued', 'paid']);
-                $requirements = $project->requirements->where('status', '!=', 'cancelled')
+                $requirements = $project->requirements->whereNotIn('status', ['cancelled', 'purchased', 'completed'])
                     ->reject(fn ($requirement) => $costEntries->contains('project_requirement_id', $requirement->id));
                 $sourceRevenue = (float) $invoices->sum('amount');
                 $sourceCost = (float) $costEntries->sum('amount') + (float) $requirements->sum('estimated_cost');
@@ -164,14 +163,10 @@ class FinancialPlanCalculator
                     if ($requirement->estimated_cost === null) {
                         $lineWarnings[] = 'Koszt dostawy nieoszacowany — uzupełnij wycenę w materiałach i usługach projektu.';
                     }
-                    $realized = in_array($requirement->status, ['purchased', 'completed'], true);
-                    $date = $requirement->needed_by ?? ($realized ? $requirement->updated_at : null);
+                    $date = $requirement->needed_by;
                     $sourceItems[] = ['name' => $requirement->name, 'type' => 'cost', 'amount' => $this->cents($requirement->estimated_cost), 'date' => $date?->format('d.m.Y') ?? 'brak daty', 'included' => $date?->betweenIncluded($plan->periodStart(), $plan->periodEnd()) ?? false];
                     if ($date) {
                         $this->atDate($forecast['direct_cost'], $this->cents($requirement->estimated_cost), $date, $plan);
-                        if ($realized) {
-                            $this->atDate($actual['direct_cost'], $this->cents($requirement->estimated_cost), $date, $plan);
-                        }
                     } else {
                         $lineWarnings[] = 'Brak terminu dostawy — uzupełnij datę w materiałach i usługach projektu. Koszt nie został rozłożony na miesiące.';
                     }

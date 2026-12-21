@@ -441,8 +441,9 @@ test('person periods cannot overlap even on different days of a month or across 
 test('project contract invoices and purchased requirements are counted only once', function () {
     $project = financialProject($this->manager);
     ProjectFinancialEntry::create(['project_id' => $project->id, 'type' => 'invoice', 'name' => 'Faktura', 'amount' => 30000, 'status' => 'issued', 'entry_date' => '2027-02-01', 'payment_date' => '2027-03-01', 'created_by' => $this->manager->id]);
-    ProjectRequirement::create(['project_id' => $project->id, 'type' => 'material', 'name' => 'Zakup', 'quantity' => 1, 'unit' => 'szt.', 'estimated_cost' => 10000, 'status' => 'purchased', 'created_by' => $this->manager->id]);
-    ProjectFinancialEntry::where('project_id', $project->id)->where('type', 'cost')->update(['entry_date' => '2027-02-01', 'payment_date' => '2027-04-01']);
+    $purchase = ProjectRequirement::create(['project_id' => $project->id, 'type' => 'material', 'name' => 'Zakup', 'quantity' => 1, 'unit' => 'szt.', 'estimated_cost' => 10000, 'status' => 'purchased', 'created_by' => $this->manager->id]);
+    ProjectFinancialEntry::create(['project_id' => $project->id, 'project_requirement_id' => $purchase->id, 'type' => 'cost', 'name' => 'Dawny automatyczny koszt', 'amount' => 10000, 'status' => 'paid', 'source' => 'requirement', 'entry_date' => '2027-02-01', 'payment_date' => '2027-04-01', 'created_by' => $this->manager->id]);
+    ProjectFinancialEntry::create(['project_id' => $project->id, 'type' => 'cost', 'name' => 'Faktura zakupu', 'amount' => 10000, 'status' => 'issued', 'entry_date' => '2027-02-01', 'payment_date' => '2027-04-01', 'created_by' => $this->manager->id]);
     ProjectRequirement::create(['project_id' => $project->id, 'type' => 'material', 'name' => 'Planowany zakup', 'quantity' => 1, 'unit' => 'szt.', 'estimated_cost' => 20000, 'status' => 'planned', 'needed_by' => '2027-05-01', 'created_by' => $this->manager->id]);
     addFinancialLine($this->plan, $this->manager, ['kind' => 'project', 'project_id' => $project->id, 'revenue_override' => null, 'cost_override' => null, 'risk_reserve' => 5000]);
     $result = app(FinancialPlanCalculator::class)->calculate($this->plan, $this->manager);
@@ -707,7 +708,14 @@ test('project needs no line dates and uses source schedules without spreading co
     $delivery->update(['estimated_cost' => 2500]);
     expect(array_sum(app(FinancialPlanCalculator::class)->calculate($this->plan->fresh(), $this->manager)['forecast']['direct_cost']))->toBe(250000);
     $delivery->update(['status' => 'purchased']);
-    $delivery->financialEntry->update(['entry_date' => '2028-02-01']);
+    expect($delivery->financialEntry()->exists())->toBeFalse();
+    $result = app(FinancialPlanCalculator::class)->calculate($this->plan->fresh(), $this->manager);
+    expect(array_sum($result['forecast']['direct_cost']))->toBe(0)
+        ->and(array_sum($result['actual']['direct_cost']))->toBe(0);
+    $project->financialEntries()->create([
+        'type' => 'cost', 'name' => 'Faktura dostawcy', 'amount' => 2500,
+        'status' => 'issued', 'entry_date' => '2028-02-01', 'created_by' => $this->manager->id,
+    ]);
     $result = app(FinancialPlanCalculator::class)->calculate($this->plan->fresh(), $this->manager);
     expect($result['forecast']['direct_cost'])->toBe([1 => 0, 2 => 0, 3 => 0, 4 => 250000]);
     expect(array_sum($result['actual']['direct_cost']))->toBe(250000);

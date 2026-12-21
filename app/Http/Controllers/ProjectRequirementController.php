@@ -208,7 +208,6 @@ class ProjectRequirementController extends Controller
         $data = $request->validate(['status' => ['required', 'in:planned,requested,ordered,in_progress,purchased,completed,cancelled']]);
         $previousFinancialEntryId = $requirement->financialEntry()->where('source', 'requirement')->value('id');
         $requirement->update(['status' => $data['status']]);
-        $requirement->load('financialEntry');
         $project->load('financialEntries.projectRequirement');
 
         return response()->json([
@@ -217,15 +216,8 @@ class ProjectRequirementController extends Controller
                 ->whereIn('status', ['ordered', 'in_progress', 'purchased', 'completed'])
                 ->sum('estimated_cost'),
             'planned_requirements' => (float) $project->requirements()->where('status', 'planned')->sum('estimated_cost'),
-            'financial_entry' => in_array($requirement->status, ['purchased', 'completed'], true) && $requirement->financialEntry ? [
-                'id' => $requirement->financialEntry->id,
-                'date' => $requirement->financialEntry->entry_date->format('Y-m-d'),
-                'amount' => (float) $requirement->financialEntry->amount,
-                'type' => $requirement->financialEntry->type,
-                'status' => $requirement->financialEntry->status,
-                'name' => $requirement->financialEntry->name,
-            ] : null,
-            'removed_financial_entry_id' => ! in_array($requirement->status, ['purchased', 'completed'], true) ? $previousFinancialEntryId : null,
+            'financial_entry' => null,
+            'removed_financial_entry_id' => $previousFinancialEntryId,
             'planned_requirement_entry' => $requirement->status === 'planned' && $requirement->estimated_cost !== null ? [
                 'id' => 'requirement-'.$requirement->id,
                 'date' => $requirement->needed_by?->format('Y-m-d') ?? now()->toDateString(),

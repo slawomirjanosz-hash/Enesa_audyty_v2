@@ -671,45 +671,19 @@ test('finance and requirement statuses are saved through background endpoints', 
     expect($entry->refresh()->status)->toBe('paid')
         ->and($requirement->refresh()->status)->toBe('ordered');
 
-    $purchaseResponse = $this->actingAs($manager)
-        ->patchJson(route('projects.requirements.status', [$project, $requirement]), ['status' => 'purchased'])
-        ->assertOk()
-        ->assertJsonPath('status', 'purchased')
-        ->assertJsonPath('financial_entry.name', 'Pompa')
-        ->assertJsonPath('financial_entry.amount', 3000)
-        ->assertJsonPath('financial_entry.type', 'cost')
-        ->assertJsonPath('financial_entry.status', 'issued')
-        ->assertJsonPath('summary.costs', 4200);
-
-    $copiedEntryId = $purchaseResponse->json('financial_entry.id');
-    expect($requirement->refresh()->status)->toBe('purchased')
-        ->and($requirement->financialEntry?->id)->toBe($copiedEntryId)
-        ->and($project->requirements()->whereKey($requirement)->exists())->toBeTrue()
-        ->and($project->financialEntries()->where('project_requirement_id', $requirement->id)->count())->toBe(1);
-
-    $this->actingAs($manager)
-        ->patchJson(route('projects.requirements.status', [$project, $requirement]), ['status' => 'purchased'])
-        ->assertOk()
-        ->assertJsonPath('financial_entry.id', $copiedEntryId);
-    expect($project->financialEntries()->where('project_requirement_id', $requirement->id)->count())->toBe(1);
-
-    $this->patchJson(route('projects.requirements.status', [$project, $requirement]), ['status' => 'completed'])
-        ->assertOk()->assertJsonPath('status', 'completed')
-        ->assertJsonPath('financial_entry.id', $copiedEntryId)
-        ->assertJsonPath('removed_financial_entry_id', null)
-        ->assertJsonPath('summary.costs', 4200);
-    expect($requirement->fresh()->status)->toBe('completed');
-
-    $this->actingAs($manager)
-        ->patchJson(route('projects.requirements.status', [$project, $requirement]), ['status' => 'in_progress'])
-        ->assertOk()
-        ->assertJsonPath('status', 'in_progress')
-        ->assertJsonPath('financial_entry', null)
-        ->assertJsonPath('removed_financial_entry_id', $copiedEntryId)
-        ->assertJsonPath('summary.costs', 1200);
-    expect($requirement->refresh()->status)->toBe('in_progress')
-        ->and($project->financialEntries()->where('project_requirement_id', $requirement->id)->count())->toBe(0)
-        ->and($project->financialEntries()->whereKey($entry)->exists())->toBeTrue();
+    foreach (['purchased', 'completed', 'purchased', 'in_progress'] as $status) {
+        $this->actingAs($manager)
+            ->patchJson(route('projects.requirements.status', [$project, $requirement]), ['status' => $status])
+            ->assertOk()
+            ->assertJsonPath('status', $status)
+            ->assertJsonPath('financial_entry', null)
+            ->assertJsonPath('removed_financial_entry_id', null)
+            ->assertJsonPath('summary.costs', 1200);
+        expect($requirement->refresh()->status)->toBe($status)
+            ->and($requirement->financialEntry()->exists())->toBeFalse()
+            ->and($project->requirements()->whereKey($requirement)->exists())->toBeTrue()
+            ->and($project->financialEntries()->whereKey($entry)->exists())->toBeTrue();
+    }
 
     $this->actingAs($manager)
         ->patchJson(route('projects.requirements.status', [$project, $requirement]), ['status' => 'planned'])
@@ -733,38 +707,71 @@ test('finance and requirement statuses are saved through background endpoints', 
         ->assertSee('window.createFinanceCashflow(projectFinanceItems, projectContractValue)', false);
 });
 
-test('orphaned material costs are ignored and deleting a purchased item removes its cost', function () {
+test('legacy automatic material costs stay archived and never affect project finances', function () {
     $manager = User::factory()->create();
     $manager->assignRole('admin');
     $project = Project::create([
-        'number' => 'PRJ/2026/ORPHAN', 'name' => 'Koszty materiałów', 'manager_id' => $manager->id,
+        'number' => 'PRJ/2026/LEGACY', 'name' => 'Koszty materiałów', 'manager_id' => $manager->id,
         'status' => 'active', 'created_by' => $manager->id,
     ]);
     $requirement = $project->requirements()->create([
-        'type' => 'material', 'name' => 'Pozycja testowa', 'quantity' => 1, 'unit' => 'szt.',
+        'type' => 'material', 'name' => 'Pompa', 'quantity' => 1, 'unit' => 'szt.',
         'estimated_cost' => 299.40, 'status' => 'purchased', 'created_by' => $manager->id,
     ]);
-    $linkedEntryId = $requirement->financialEntry()->value('id');
-
-    $this->actingAs($manager)
-        ->delete(route('projects.requirements.destroy', [$project, $requirement]))
-        ->assertRedirect(route('projects.show', ['project' => $project, 'tab' => 'requirements']));
-
-    expect(ProjectFinancialEntry::whereKey($linkedEntryId)->exists())->toBeFalse();
-
-    ProjectFinancialEntry::create([
-        'project_id' => $project->id,
-        'project_requirement_id' => null,
-        'type' => 'cost',
-        'name' => 'Osierocony koszt materiału',
-        'entry_date' => '2026-08-11',
-        'amount' => 299.40,
-        'status' => 'issued',
-        'source' => 'requirement',
+    $legacy = ProjectFinancialEntry::create([
+        'project_id' => $project->id, 'project_requirement_id' => $requirement->id,
+        'type' => 'cost', 'name' => 'Dawny automatyczny koszt', 'entry_date' => '2026-08-11',
+        'amount' => 299.40, 'status' => 'issued', 'source' => 'requirement',
     ]);
+    $manual = $project->financialEntries()->create([
+        'type' => 'cost', 'name' => 'Rzeczywista faktura kosztowa', 'entry_date' => '2026-08-11',
+        'amount' => 250, 'status' => 'paid', 'source' => 'manual',
+    ]);
+    $imported = $project->financialEntries()->create([
+        'type' => 'cost', 'name' => 'Koszt z importu', 'entry_date' => '2026-08-11',
+        'amount' => 50, 'status' => 'issued', 'source' => 'excel_import',
+    ]);
+    expect($project->refresh()->totalCosts())->toBe(300.0)
+        ->and($project->financialEntries()->count())->toBe(2);
+    $this->actingAs($manager)->get(route('projects.show', ['project' => $project, 'tab' => 'finances']))
+        ->assertOk()->assertDontSee('Dawny automatyczny koszt')->assertSee('Rzeczywista faktura kosztowa');
+    $this->patchJson(route('projects.requirements.status', [$project, $requirement]), ['status' => 'completed'])
+        ->assertOk()->assertJsonPath('financial_entry', null)
+        ->assertJsonPath('removed_financial_entry_id', $legacy->id)->assertJsonPath('summary.costs', 300);
+    $requirement->refresh()->update(['estimated_cost' => 999]);
+    expect((float) $legacy->refresh()->amount)->toBe(299.40);
+    $this->delete(route('projects.requirements.destroy', [$project, $requirement]))->assertRedirect();
+    expect(ProjectFinancialEntry::whereKey($legacy->id)->exists())->toBeTrue()
+        ->and($legacy->refresh()->project_requirement_id)->toBeNull()
+        ->and($manual->fresh())->not->toBeNull()
+        ->and($imported->fresh())->not->toBeNull()
+        ->and($project->refresh()->totalCosts())->toBe(300.0);
+});
 
-    expect($project->refresh()->totalCosts())->toBe(0.0)
-        ->and($project->financialEntries()->count())->toBe(0);
+test('material and service changes never create costs or overwrite independently recorded invoices', function () {
+    $manager = User::factory()->create();
+    $project = Project::create(['number' => 'PRJ/SEPARATE', 'name' => 'Oddzielne rozliczenie', 'status' => 'active', 'manager_id' => $manager->id]);
+    foreach (['material', 'service'] as $type) {
+        foreach (['purchased', 'completed'] as $status) {
+            $requirement = $project->requirements()->create([
+                'type' => $type, 'name' => 'Pozycja', 'quantity' => 1, 'unit' => 'szt.',
+                'estimated_cost' => 1000, 'status' => $status, 'created_by' => $manager->id,
+            ]);
+            expect($requirement->financialEntry()->exists())->toBeFalse();
+            $entry = $project->financialEntries()->create([
+                'project_requirement_id' => $requirement->id, 'type' => 'cost', 'name' => 'Faktura rzeczywista',
+                'amount' => 800, 'status' => 'paid', 'source' => 'manual', 'entry_date' => '2026-08-12',
+            ]);
+            $original = $entry->refresh()->getAttributes();
+            $requirement->update(['status' => 'planned', 'estimated_cost' => 9999, 'name' => 'Zmieniona nazwa']);
+            expect($entry->refresh()->getAttributes())->toBe($original);
+            $requirement->update(['status' => 'completed']);
+            expect($entry->refresh()->getAttributes())->toBe($original);
+        }
+    }
+    expect($project->refresh()->financialEntries()->count())->toBe(4)
+        ->and($project->totalCosts())->toBe(3200.0)
+        ->and($project->plannedCosts())->toBe(0.0);
 });
 
 test('project manager bulk deletes selected gantt tasks only', function () {
@@ -862,7 +869,7 @@ test('project manager performs bulk actions on selected requirements only', func
         ->and($requirements[0]->needed_by->format('Y-m-d'))->toBe('2026-09-30')
         ->and($requirements[0]->status)->toBe('purchased')
         ->and($requirements[1]->refresh()->status)->toBe('purchased')
-        ->and($project->financialEntries()->whereIn('project_requirement_id', $selectedIds)->count())->toBe(2);
+        ->and($project->financialEntries()->whereIn('project_requirement_id', $selectedIds)->count())->toBe(0);
 
     $otherProject = Project::create([
         'number' => 'PRJ/2026/REQ-OTHER', 'name' => 'Obcy projekt', 'manager_id' => $manager->id,

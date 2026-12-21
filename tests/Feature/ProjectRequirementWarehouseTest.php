@@ -25,7 +25,11 @@ beforeEach(function () {
 
 test('adding a project position preserves all data with zero stock and repeated submissions create no duplicates or financial changes', function () {
     $url = route('projects.requirements.warehouse', [$this->project, $this->requirement]);
-    $finance = $this->requirement->financialEntry->getAttributes();
+    $entry = $this->project->financialEntries()->create([
+        'type' => 'cost', 'name' => 'Rzeczywista faktura', 'amount' => 493.80,
+        'status' => 'issued', 'entry_date' => '2026-12-15', 'created_by' => $this->admin->id,
+    ]);
+    $finance = $entry->refresh()->getAttributes();
     $this->post($url)->assertRedirect(route('projects.show', [$this->project, 'tab' => 'requirements']));
     $item = WarehouseItem::sole();
     expect($item->quantity)->toBe('0.000')->and($item->unit_cost)->toBe('123.45')
@@ -34,7 +38,7 @@ test('adding a project position preserves all data with zero stock and repeated 
         ->and($item->project_requirement_data)->toMatchArray(['type' => 'material', 'technology' => 'FT-109', 'quantity' => '4.00', 'estimated_cost' => '493.80', 'needed_by' => '2026-12-15', 'supplier_name' => $this->supplier->name, 'responsible_name' => $this->admin->name, 'project_number' => 'MAT/1']);
     $this->post($url)->assertRedirect();
     expect(WarehouseItem::count())->toBe(1)->and(WarehouseDocument::count())->toBe(0)
-        ->and($this->requirement->fresh()->quantity)->toBe('4.00')->and($this->requirement->financialEntry->fresh()->getAttributes())->toBe($finance);
+        ->and($this->requirement->fresh()->quantity)->toBe('4.00')->and($entry->fresh()->getAttributes())->toBe($finance);
     $response = $this->get(route('projects.show', [$this->project, 'tab' => 'requirements']))->assertOk()->assertSee('disabled title="Już dodano do magazynu"', false);
     $this->get(route('warehouse.items.show', $item))->assertOk()->assertSee('FT-109')->assertSee($this->admin->name);
     if ($dir = getenv('WAREHOUSE_CATALOG_QA')) {

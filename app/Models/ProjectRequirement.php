@@ -15,23 +15,6 @@ class ProjectRequirement extends Model
 
     protected $casts = ['quantity' => 'decimal:2', 'estimated_cost' => 'decimal:2', 'needed_by' => 'date'];
 
-    protected static function booted(): void
-    {
-        static::deleting(function (self $requirement): void {
-            $requirement->financialEntry()->where('source', 'requirement')->delete();
-        });
-
-        static::saved(function (self $requirement): void {
-            if (in_array($requirement->status, ['purchased', 'completed'], true)) {
-                $requirement->syncPurchasedFinancialEntry();
-
-                return;
-            }
-
-            $requirement->financialEntry()->where('source', 'requirement')->delete();
-        });
-    }
-
     public function warehouseItem(): BelongsTo
     {
         return $this->belongsTo(WarehouseItem::class);
@@ -78,38 +61,5 @@ class ProjectRequirement extends Model
         }
 
         return round((float) $this->estimated_cost / (float) $this->quantity, 2);
-    }
-
-    public function syncPurchasedFinancialEntry(): ProjectFinancialEntry
-    {
-        $entry = $this->financialEntry()->firstOrNew();
-
-        if (! $entry->exists) {
-            $entry->fill([
-                'project_id' => $this->project_id,
-                'project_requirement_id' => $this->id,
-                'document_number' => 'MAT/'.$this->id,
-                'entry_date' => now()->toDateString(),
-                'status' => 'issued',
-                'source' => 'requirement',
-                'created_by' => $this->created_by,
-            ]);
-        }
-
-        $entry->fill([
-            'type' => 'cost',
-            'name' => $this->name,
-            'supplier' => $this->supplierCompany?->name ?? $this->supplier,
-            'supplier_company_id' => $this->supplier_company_id,
-            'amount' => (float) ($this->estimated_cost ?? 0),
-            'notes' => trim(implode("\n", array_filter([
-                'Automatycznie z materiałów i usług: '.$this->formattedQuantity().' '.$this->displayUnit().'.',
-                $this->technology ? 'Technologia: '.$this->technology.'.' : null,
-                $this->description,
-            ]))),
-        ]);
-        $entry->save();
-
-        return $entry;
     }
 }
