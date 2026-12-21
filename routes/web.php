@@ -500,6 +500,7 @@ Route::middleware(['auth', 'staff.role'])->group(function () {
             ->name('users.auditor-documents');
         Route::middleware('app.permission:settings.company.manage')->group(function () {
             Route::get('company', [Settings\CompanySettingsController::class, 'index'])->name('company');
+            Route::post('company/fetch-gus', [CompanyController::class, 'fetchGus'])->name('company.fetchGus');
             Route::get('company/offer-preview', [OfferController::class, 'previewDesign'])->name('company.offer-preview');
             Route::post('company/test-mail', Settings\TestMailController::class)->middleware('throttle:1,1')->name('company.test-mail');
             Route::post('company', [Settings\CompanySettingsController::class, 'update'])->name('company.update');

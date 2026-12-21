@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Company;
+use App\Models\CompanySettings;
 use App\Models\User;
 use App\Services\CompanyDataLookup;
 use App\Services\GusRegistryClient;
@@ -163,4 +164,25 @@ test('company postcode can be edited and is shown on its card', function () {
     $this->actingAs($admin)->put(route('companies.update', $company), ['name' => $company->name, 'company_type' => 'client', 'city' => 'Zębiec', 'postcode' => '27-200'])->assertSessionHasNoErrors();
     expect($company->fresh()->postcode)->toBe('27-200');
     $this->get(route('companies.show', $company))->assertOk()->assertSee('27-200');
+});
+
+test('own company lookup works with CRM disabled without enabling CRM endpoints', function () {
+    CompanySettings::create(['name' => 'Kancelaria', 'enabled_modules' => ['dashboard', 'orders']]);
+    $admin = User::factory()->create()->assignRole(Role::findOrCreate('superadmin'));
+    Http::fake(['wykazpodatnikowvat.mf.gov.pl/api/*' => Http::response(['result' => ['subject' => ['name' => 'Kancelaria testowa', 'nip' => '6312704458', 'workingAddress' => 'Testowa 1, 43-400 Cieszyn']]])]);
+    $this->actingAs($admin)->get(route('settings.company'))->assertOk()->assertSee(route('settings.company.fetchGus'), false);
+    $this->postJson(route('settings.company.fetchGus'), ['nip' => '6312704458'])->assertOk()->assertJson(['name' => 'Kancelaria testowa', 'city' => 'Cieszyn']);
+    $this->postJson(route('companies.fetchGus'), ['nip' => '6312704458'])->assertForbidden();
+    expect(CompanySettings::moduleIsEnabled('crm'))->toBeFalse();
+    Http::assertSentCount(1);
+});
+
+test('own company lookup requires company settings permission and refuses clients and guests', function () {
+    $url = route('settings.company.fetchGus');
+    $this->postJson($url, ['nip' => '6312704458'])->assertUnauthorized();
+    foreach (['employee', 'client_admin'] as $role) {
+        $user = User::factory()->create()->assignRole(Role::findOrCreate($role));
+        $this->actingAs($user)->postJson($url, ['nip' => '6312704458'])->assertForbidden();
+    }
+    Http::assertNothingSent();
 });

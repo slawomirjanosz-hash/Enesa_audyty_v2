@@ -559,7 +559,7 @@ document.getElementById('test-company-mail')?.addEventListener('click', async fu
         status.textContent = 'Pobieranie danych firmy...';
 
         try {
-            const response = await fetch('{{ route('companies.fetchGus') }}', {
+            const response = await fetch('{{ route('settings.company.fetchGus') }}', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -571,7 +571,7 @@ document.getElementById('test-company-mail')?.addEventListener('click', async fu
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.error || 'Nie udało się pobrać danych firmy.');
+                throw new Error(data.error || data.message || 'Nie udało się pobrać danych firmy.');
             }
 
             nipInput.value = nip;
