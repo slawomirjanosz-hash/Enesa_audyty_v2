@@ -900,7 +900,7 @@ Login: {{ session('new_client_credentials.login') }}<br>Hasło: <code style="whi
                 <div class="info-row">
                     <i class="ti ti-building-community"></i>
                     <div>
-                        <div class="info-label">Miasto</div>
+                        <div class="info-label">Kod pocztowy i miasto</div>
                         <div class="info-value {{ $company->city ? '' : 'empty' }}">
                             {{ trim(($company->postcode ?? '') . ' ' . ($company->city ?? '')) ?: 'Nie podano' }}
                         </div>

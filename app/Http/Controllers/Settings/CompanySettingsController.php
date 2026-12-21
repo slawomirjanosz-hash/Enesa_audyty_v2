@@ -95,6 +95,7 @@ class CompanySettingsController extends Controller
                 'email' => $settings->email,
                 'phone' => $settings->phone,
                 'address' => $settings->address,
+                'postcode' => $settings->postcode,
                 'city' => $settings->city,
                 'is_owner' => true,
             ]
