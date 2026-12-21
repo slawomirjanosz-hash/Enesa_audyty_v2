@@ -6,6 +6,7 @@ use App\Models\Audit;
 use App\Models\AuditDocumentFolder;
 use App\Models\Document;
 use App\Rules\SafeDocumentUpload;
+use App\Services\DocumentImagePreview;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -100,6 +101,10 @@ class AuditDocumentController extends Controller
         $this->authorize('view', $audit);
         abort_unless($document->audit_id === $audit->id, 404);
         abort_unless(Storage::disk('local')->exists($document->stored_path), 404);
+
+        if (request()->query('preview') === 'image') {
+            return app(DocumentImagePreview::class)->response($document);
+        }
 
         return Storage::disk('local')->download($document->stored_path, $document->original_filename);
     }

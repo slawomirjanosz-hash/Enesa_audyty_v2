@@ -7,6 +7,7 @@ use App\Models\Document;
 use App\Models\User;
 use App\Rules\SafeDocumentUpload;
 use App\Services\AuditorAccessService;
+use App\Services\DocumentImagePreview;
 use App\Support\TableSort;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -106,6 +107,10 @@ class DocumentController extends Controller
 
         if (! Storage::disk('local')->exists($document->stored_path)) {
             abort(404, 'Plik nie istnieje na dysku.');
+        }
+
+        if (request()->query('preview') === 'image') {
+            return app(DocumentImagePreview::class)->response($document);
         }
 
         return Storage::disk('local')->download($document->stored_path, $document->displayFilename());

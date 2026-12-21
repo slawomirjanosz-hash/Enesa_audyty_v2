@@ -49,7 +49,7 @@
             <tbody>@foreach($share->folder->documents as $document)
                 @php($uploaderName = $document->uploader?->name ?? 'Uczestnik zewnętrzny')
                 <tr data-document-name="{{ $document->original_filename }}" data-document-size="{{ $document->size }}" data-document-uploader="{{ $uploaderName }}" data-document-date="{{ $document->created_at->timestamp }}">
-                    <td class="file-name">@if($document->isPdf())<a data-pdf-preview data-pdf-title="{{ $document->original_filename }}" href="{{ URL::signedRoute('public.project-documents.download', [$share, $document]) }}">{{ $document->original_filename }}</a>@else{{ $document->original_filename }}@endif</td><td>{{ $document->formattedSize() }}</td><td>{{ $uploaderName }}</td><td>{{ $document->created_at->format('d.m.Y H:i') }}</td>
+                    <td class="file-name">@if($document->isPdf() || $document->imagePreviewFormat())<a @include('documents.image-attributes', ['imageDocument'=>$document, 'imagePreviewUrl'=>URL::signedRoute('public.project-documents.download', [$share,$document,'preview'=>'image'])]) @if($document->isPdf()) data-pdf-preview data-pdf-title="{{ $document->original_filename }}" @endif href="{{ URL::signedRoute('public.project-documents.download', [$share, $document]) }}">{{ $document->original_filename }}</a>@else{{ $document->original_filename }}@endif</td><td>{{ $document->formattedSize() }}</td><td>{{ $uploaderName }}</td><td>{{ $document->created_at->format('d.m.Y H:i') }}</td>
                     <td><a class="btn" href="{{ URL::signedRoute('public.project-documents.download', [$share, $document]) }}">Pobierz</a></td>
                 </tr>
             @endforeach</tbody>

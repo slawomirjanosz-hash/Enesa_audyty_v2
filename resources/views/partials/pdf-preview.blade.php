@@ -1,4 +1,5 @@
 @once
+@include('partials.image-preview')
 <link rel="stylesheet" href="{{ asset('css/pdf-preview.css') }}?v={{ filemtime(public_path('css/pdf-preview.css')) }}">
 <link rel="stylesheet" href="{{ asset('css/task-modal-scroll.css') }}?v={{ filemtime(public_path('css/task-modal-scroll.css')) }}">
 <div id="pdf-modal" data-task-modal role="dialog" aria-modal="true" aria-labelledby="pdf-modal-title" style="display:none">

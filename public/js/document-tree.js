@@ -13,6 +13,7 @@
         const button = form.querySelector('[data-document-upload-pick]');
         const status = form.querySelector('[data-document-upload-status]');
         let uploading = false;
+        form.addEventListener('document-upload-reset', () => { uploading = false; });
         button.addEventListener('click', () => input.click());
         input.addEventListener('change', () => {
             if (!input.files.length || uploading) return;

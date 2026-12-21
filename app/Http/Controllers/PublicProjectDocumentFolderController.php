@@ -6,6 +6,7 @@ use App\Models\CompanySettings;
 use App\Models\Document;
 use App\Models\ProjectDocumentShare;
 use App\Rules\SafeDocumentUpload;
+use App\Services\DocumentImagePreview;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -64,6 +65,10 @@ class PublicProjectDocumentFolderController extends Controller
         $this->ensureAvailable($share);
         abort_unless($document->project_document_folder_id === $share->project_document_folder_id, 404);
         abort_unless(Storage::disk('local')->exists($document->stored_path), 404);
+
+        if (request()->query('preview') === 'image') {
+            return app(DocumentImagePreview::class)->response($document);
+        }
 
         return Storage::disk('local')->download($document->stored_path, $document->original_filename);
     }

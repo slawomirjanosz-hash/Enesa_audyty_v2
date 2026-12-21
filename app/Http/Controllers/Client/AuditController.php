@@ -9,6 +9,7 @@ use App\Models\Document;
 use App\Models\IsoPresentation;
 use App\Models\IsoSectionDocument;
 use App\Models\IsoTrainingVideo;
+use App\Services\DocumentImagePreview;
 use App\Services\ProjectScheduleDelayService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -67,6 +68,10 @@ class AuditController extends Controller
         $request->user()->companies()->whereKey($audit->company_id)->firstOrFail();
         abort_unless($document->audit_id === $audit->id, 404);
         abort_unless(Storage::disk('local')->exists($document->stored_path), 404);
+
+        if (request()->query('preview') === 'image') {
+            return app(DocumentImagePreview::class)->response($document);
+        }
 
         return Storage::disk('local')->download($document->stored_path, $document->original_filename);
     }
