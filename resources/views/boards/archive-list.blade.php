@@ -38,7 +38,7 @@
     @if(($leaveTasks ?? collect())->isNotEmpty())
         <h2 style="font-size:18px;margin:20px 0 12px">Zarchiwizowane decyzje urlopowe</h2>
         <table style="width:100%"><thead><tr><th>Osoba</th><th>Od</th><th>Do</th><th>Status</th><th data-sortable="false">Akcje</th></tr></thead><tbody>
-        @foreach($leaveTasks as $approvalTask)<tr><td>{{$approvalTask->leave->user?->name}}</td><td data-sort-value="{{$approvalTask->leave->start_date->format('Y-m-d')}}">{{$approvalTask->leave->start_date->format('d.m.Y')}}</td><td data-sort-value="{{$approvalTask->leave->end_date->format('Y-m-d')}}">{{$approvalTask->leave->end_date->format('d.m.Y')}}</td><td>{{\App\Models\HrLeave::APPROVAL_STATUSES[$approvalTask->leave->approval_status]}}</td><td><a href="{{route('hr.index',['tab'=>'leaves','leave_scope'=>'team'])}}#leave-{{$approvalTask->hr_leave_id}}">Zobacz decyzję</a></td></tr>@endforeach
+        @foreach($leaveTasks as $approvalTask)<tr data-leave-task="{{$approvalTask->id}}"><td>{{$approvalTask->leave->user?->name}}</td><td data-sort-value="{{$approvalTask->leave->start_date->format('Y-m-d')}}">{{$approvalTask->leave->start_date->format('d.m.Y')}}</td><td data-sort-value="{{$approvalTask->leave->end_date->format('Y-m-d')}}">{{$approvalTask->leave->end_date->format('d.m.Y')}}</td><td>{{\App\Models\HrLeave::APPROVAL_STATUSES[$approvalTask->leave->approval_status]}}</td><td><a href="{{route('hr.index',['tab'=>'leaves','leave_scope'=>'team'])}}#leave-{{$approvalTask->hr_leave_id}}">Zobacz decyzję</a></td></tr>@endforeach
         </tbody></table>
     @endif
 </div>
