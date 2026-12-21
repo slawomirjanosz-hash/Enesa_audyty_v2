@@ -242,6 +242,23 @@ class OrderController extends Controller
         return back()->with('success', 'Zapisano zadanie.');
     }
 
+    public function taskDestroy(Request $r, LegalOrder $order, OrderTask $task)
+    {
+        $this->writable($r, $order);
+        $this->manageable($r, $order);
+        abort_unless($task->legal_order_id === $order->id, 404);
+        $r->validate(['confirm_delete' => 'required|accepted']);
+        DB::transaction(function () use ($r, $order, $task) {
+            $locked = LegalOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            abort_if(in_array($locked->status, ['completed', 'cancelled'], true), 422);
+            $task = OrderTask::whereKey($task->id)->lockForUpdate()->firstOrFail();
+            $task->delete();
+            OrderEvent::record($locked, 'task_deleted', 'Usunięto zadanie „'.$task->title.'”. Stan: '.OrderTask::STATUSES[$task->status].'. Opis: '.($task->description ?? '').'. Wynik: '.($task->result ?? '').'. Zarejestrowany czas i dokumenty zachowano.', $r->user()->id);
+        });
+
+        return back()->with('success', 'Usunięto zadanie. Czas pracy, dokumenty i historia pozostały zachowane.');
+    }
+
     public function time(Request $r, LegalOrder $order)
     {
         $this->writable($r, $order);

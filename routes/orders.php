@@ -35,6 +35,7 @@ Route::prefix('zlecenia')->name('orders.')->middleware(['auth', 'staff.role', 'a
     Route::post('/{order}/zadania/{task}/projekt-ai', [OrderTaskDraftController::class, 'store'])->name('tasks.draft');
     Route::post('/{order}/zadania', [OrderController::class, 'taskStore'])->name('tasks.store');
     Route::put('/{order}/zadania/{task}', [OrderController::class, 'taskUpdate'])->name('tasks.update');
+    Route::delete('/{order}/zadania/{task}', [OrderController::class, 'taskDestroy'])->name('tasks.destroy');
     Route::post('/{order}/czas', [OrderController::class, 'time'])->name('time');
     Route::post('/{order}/notatki', [OrderController::class, 'note'])->name('note');
     Route::post('/{order}/postepowania', [OrderController::class, 'proceeding'])->name('proceedings');
@@ -42,6 +43,7 @@ Route::prefix('zlecenia')->name('orders.')->middleware(['auth', 'staff.role', 'a
     Route::get('/{order}/dokumenty/{document}', [OrderController::class, 'download'])->name('download');
     Route::get('/{order}/raport', [OrderController::class, 'report'])->name('report');
     Route::post('/{order}/wiadomosci', [OrderMailController::class, 'store'])->name('messages.store');
+    Route::get('/{order}/wiadomosci/{message}/analiza/status', [OrderMailController::class, 'analysisStatus'])->name('messages.analysis.status');
     Route::post('/{order}/wiadomosci/{message}/analiza', [OrderMailController::class, 'analyze'])->name('messages.analyze');
     Route::post('/{order}/wiadomosci/{message}/przypisz', [OrderMailController::class, 'move'])->name('messages.move');
     Route::post('/{order}/wiadomosci/{message}/odpowiedz', [OrderMailController::class, 'reply'])->name('messages.reply');

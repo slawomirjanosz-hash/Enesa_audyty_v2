@@ -465,3 +465,80 @@ test('orders AI requires server configuration and never borrows another provider
     $this->post(route('orders.settings.ai'), ['enabled' => 0])->assertSessionHasNoErrors();
     expect(OrderAiSetting::configured()->enabled)->toBeFalse();
 });
+
+test('AI plans use case history and prepare editable clarification without sending anything', function () {
+    Queue::fake();
+    Http::preventStrayRequests();
+    $owner = orderWorker('superadmin');
+    $box = orderMailbox($owner);
+    $message = (new OrderInbox)->ingest($box, orderIncoming());
+    $order = $message->order;
+    $order->messages()->create(['source_key' => 'previous', 'sender' => 'jan@example.invalid', 'recipient' => $box->email, 'subject' => 'Dane sprawy', 'body' => 'Sygnatura ABC 123. Wezwania jeszcze nie przesłałem.', 'direction' => 'incoming']);
+    $other = orderRecord($owner);
+    $other->messages()->create(['source_key' => 'private', 'sender' => 'other@example.invalid', 'recipient' => $box->email, 'subject' => 'Inna sprawa', 'body' => 'OTHER_CASE_SECRET']);
+    config(['orders.ai.provider' => 'anthropic', 'orders.ai.model' => 'test-model', 'orders.ai.api_key' => 'private-ai-key']);
+    OrderAiSetting::current()->fill(['enabled' => true])->save();
+    $result = ['summary' => 'Potrzebne wezwanie do sądu.', 'missing_fields' => ['Skan wezwania — weryfikacja terminu'], 'next_steps' => [['action' => 'Uzyskaj wezwanie i umów rozmowę', 'reason' => 'Klient podał sygnaturę ABC 123, ale nie przesłał wezwania.']], 'tasks' => [['title' => 'Uzyskaj wezwanie', 'description' => 'Poproś o skan i datę doręczenia.', 'due_date' => null, 'status' => 'completed', 'legal_order_id' => $other->id]]];
+    Http::fake(['api.anthropic.com/*' => Http::response(['stop_reason' => 'end_turn', 'content' => [['type' => 'text', 'text' => json_encode($result)]]])]);
+    (new AnalyzeOrderMessage($message->id))->handle(new OrderAnalyzer);
+    expect($message->fresh()->analysis_plan['email_body'])->toContain('Skan wezwania')->and($message->fresh()->analysis_plan['next_steps'][0]['action'])->toContain('umów rozmowę');
+    $task = $order->tasks()->where('title', 'Uzyskaj wezwanie')->firstOrFail();
+    expect($task->status)->toBe('proposed')->and($task->due_date)->toBeNull();
+    Http::assertSent(fn ($request) => str_contains($request['messages'][0]['content'], 'Sygnatura ABC 123') && ! str_contains($request['messages'][0]['content'], 'OTHER_CASE_SECRET') && ! str_contains($request['system'], 'Sygnatura ABC 123'));
+    expect(OrderMessage::where('direction', 'outgoing')->count())->toBe(0);
+    Queue::assertNotPushed(SendOrderReply::class);
+    $this->actingAs($owner)->get(route('orders.show', $order))->assertOk()->assertSee('Gotowy mail do klienta')->assertSee('Skan wezwania')->assertSee('Wyślij prośbę do klienta');
+    $this->post(route('orders.messages.analyze', [$order, $message]))->assertRedirect();
+    expect($message->fresh()->analysis_status)->toBe('pending')->and($message->fresh()->analysis_plan)->toBeNull();
+    Queue::assertPushed(AnalyzeOrderMessage::class);
+});
+
+test('deleting a case task preserves hours documents and audit history and cannot restore an AI proposal', function () {
+    Queue::fake();
+    $owner = orderWorker('superadmin');
+    $box = orderMailbox($owner);
+    $message = (new OrderInbox)->ingest($box, orderIncoming());
+    $order = $message->order;
+    $task = $order->tasks()->firstOrFail();
+    $time = $order->times()->create(['legal_order_task_id' => $task->id, 'user_id' => $owner->id, 'work_date' => today(), 'minutes' => 60, 'hourly_rate_cents' => 15000, 'description' => 'Analiza dokumentów']);
+    $before = $order->recordedAmount();
+    $this->actingAs($owner)->delete(route('orders.tasks.destroy', [$order, $task]))->assertSessionHasErrors('confirm_delete');
+    $this->delete(route('orders.tasks.destroy', [$order, $task]), ['confirm_delete' => 1])->assertRedirect();
+    expect(OrderTask::find($task->id))->toBeNull()->and($time->fresh()->task->title)->toBe($task->title)->and($order->fresh()->recordedAmount())->toBe($before);
+    expect($order->events()->where('kind', 'task_deleted')->firstOrFail()->user_id)->toBe($owner->id);
+    $this->put(route('orders.tasks.update', [$order, $task]), ['status' => 'todo'])->assertNotFound();
+    $analyzer = Mockery::mock(OrderAnalyzer::class);
+    $analyzer->shouldReceive('analyze')->andReturn(['summary' => 'Powtórzona propozycja', 'tasks' => [['title' => $task->title, 'description' => 'Opis', 'due_date' => null]]]);
+    (new AnalyzeOrderMessage($message->id))->handle($analyzer);
+    expect($order->tasks()->count())->toBe(0);
+});
+
+test('task deletion is restricted to managers of the right open case', function () {
+    $owner = orderWorker();
+    $order = orderRecord($owner);
+    $task = $order->tasks()->create(['title' => 'Zadanie', 'status' => 'todo', 'assigned_to' => $owner->id]);
+    $other = orderRecord($owner);
+    $member = orderWorker();
+    $order->members()->attach($member);
+    $this->actingAs($member)->delete(route('orders.tasks.destroy', [$order, $task]), ['confirm_delete' => 1])->assertForbidden();
+    $this->actingAs($owner)->delete(route('orders.tasks.destroy', [$other, $task]), ['confirm_delete' => 1])->assertNotFound();
+    $order->update(['status' => 'completed']);
+    $this->delete(route('orders.tasks.destroy', [$order, $task]), ['confirm_delete' => 1])->assertStatus(422);
+    expect($task->fresh()->trashed())->toBeFalse();
+});
+
+test('analysis status respects case boundaries and sanitizes interrupted jobs', function () {
+    Queue::fake();
+    $owner = orderWorker();
+    $message = (new OrderInbox)->ingest(orderMailbox($owner), orderIncoming());
+    $order = $message->order;
+    $outsider = orderWorker();
+    $url = route('orders.messages.analysis.status', [$order, $message]);
+    $this->actingAs($outsider)->getJson($url)->assertNotFound();
+    $other = orderRecord($owner);
+    $this->actingAs($owner)->getJson(route('orders.messages.analysis.status', [$other, $message]))->assertNotFound();
+    $this->getJson($url)->assertOk()->assertJson(['status' => 'pending'])->assertHeader('Cache-Control', 'no-store, private');
+    (new AnalyzeOrderMessage($message->id))->failed(new RuntimeException('PRIVATE_PROVIDER_SECRET'));
+    expect($message->fresh()->analysis_status)->toBe('manual')->and($message->fresh()->analysis_summary)->not->toContain('PRIVATE_PROVIDER_SECRET');
+    $this->getJson($url)->assertOk()->assertJson(['status' => 'manual']);
+});

@@ -33,6 +33,9 @@
                     </form>
                 </details>
             @endif
+            @if($canManage && !$closed)
+                <form method="POST" action="{{ route('orders.tasks.destroy', [$order, $task]) }}" onsubmit="return confirm('Usunąć to zadanie? Zarejestrowany czas pracy, dokumenty i historia pozostaną zachowane.');" data-no-draft>@csrf @method('DELETE')<input type="hidden" name="confirm_delete" value="1"><button type="submit" class="o-btn case-delete"><i class="ti ti-trash" aria-hidden="true"></i>Usuń zadanie</button></form>
+            @endif
             @include('orders.task-draft')
         </article>
     @empty

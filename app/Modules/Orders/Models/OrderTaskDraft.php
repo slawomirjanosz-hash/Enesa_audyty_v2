@@ -14,7 +14,7 @@ class OrderTaskDraft extends Model
 
     protected function casts(): array
     {
-        return ['missing_fields' => 'array'];
+        return ['missing_fields' => 'array', 'recommended_actions' => 'array'];
     }
 
     public function task(): BelongsTo

@@ -13,7 +13,7 @@ class OrderMessage extends Model
 
     protected function casts(): array
     {
-        return ['received_at' => 'datetime', 'sent_at' => 'datetime'];
+        return ['received_at' => 'datetime', 'sent_at' => 'datetime', 'analysis_plan' => 'array'];
     }
 
     public function order(): BelongsTo

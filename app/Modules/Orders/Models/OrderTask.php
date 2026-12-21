@@ -6,9 +6,12 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class OrderTask extends Model
 {
+    use SoftDeletes;
+
     protected $table = 'legal_order_tasks';
 
     protected $guarded = ['id'];

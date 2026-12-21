@@ -6,6 +6,7 @@ use App\Models\Document;
 use App\Models\User;
 use App\Modules\Orders\Jobs\AnalyzeOrderMessage;
 use App\Modules\Orders\Jobs\PrepareOrderTaskDraft;
+use App\Modules\Orders\Jobs\SendOrderReply;
 use App\Modules\Orders\Models\LegalOrder;
 use App\Modules\Orders\Models\OrderAiSetting;
 use App\Modules\Orders\Models\OrderMailbox;
@@ -64,7 +65,7 @@ test('case detail prioritizes actionable tasks and readable correspondence over 
     $owner = experienceWorker();
     [$order, $task] = experienceCase($owner);
     $page = $this->actingAs($owner)->get(route('orders.show', $order))->assertOk()
-        ->assertSee('TWÓJ NASTĘPNY KROK')->assertSee('Zatwierdź zadanie')->assertSee('Przygotuj projekt z AI')
+        ->assertSee('TWÓJ NASTĘPNY KROK')->assertSee('Zatwierdź zadanie')->assertSee('Przeanalizuj zadanie z AI')
         ->assertSee('Zaproponuj zadania z tej wiadomości')->assertDontSee('Analizuj przez AI');
     $html = $page->getContent();
     expect(strpos($html, 'id="tasks"'))->toBeLessThan(strpos($html, 'id="messages"'));
@@ -212,4 +213,26 @@ test('an interrupted worker exposes retry without overriding a newer request', f
     $draft = $service->request($task, $owner->id);
     $oldJob->failed(new RuntimeException('Old worker'));
     expect($draft->fresh()->status)->toBe('queued');
+});
+
+test('non-document tasks also get concrete guidance and a client clarification draft', function () {
+    $owner = experienceWorker();
+    [$order, $task, $message] = experienceCase($owner);
+    $draft = (new OrderTaskDrafts)->request($task, $owner->id);
+    experienceFake(experienceResponse(['kind' => 'unsupported', 'content' => null, 'summary' => 'Uzyskaj wezwanie przed omówieniem rozprawy.', 'missing_fields' => ['Wezwanie i data doręczenia'], 'recommended_actions' => ['Zweryfikuj sygnaturę i datę rozprawy po otrzymaniu wezwania', 'Uzgodnij termin rozmowy z klientem'], 'email_subject' => null, 'email_body' => null]));
+    (new PrepareOrderTaskDraft($draft->id, $draft->request_token))->handle(new OrderDraftGenerator);
+    expect($draft->fresh()->status)->toBe('unsupported')->and($draft->fresh()->email_body)->toContain('Wezwanie i data doręczenia')->and($draft->fresh()->recommended_actions)->toHaveCount(2);
+    $this->actingAs($owner)->get(route('orders.show', $order))->assertOk()->assertSee('Uzgodnij termin rozmowy')->assertSee('Gotowy mail z prośbą')->assertDontSee('To zadanie wymaga pracy prowadzącego');
+    expect(OrderMessage::where('direction', 'outgoing')->count())->toBe(0);
+    Queue::assertNotPushed(SendOrderReply::class);
+});
+
+test('a queued draft cannot run for a removed task and existing files remain available', function () {
+    $owner = experienceWorker();
+    [$order, $task] = experienceCase($owner);
+    $draft = (new OrderTaskDrafts)->request($task, $owner->id);
+    $task->delete();
+    (new PrepareOrderTaskDraft($draft->id, $draft->request_token))->handle(new OrderDraftGenerator);
+    expect($draft->fresh()->status)->toBe('failed');
+    Http::assertNothingSent();
 });

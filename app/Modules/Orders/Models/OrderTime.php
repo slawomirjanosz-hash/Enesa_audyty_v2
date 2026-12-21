@@ -24,6 +24,6 @@ class OrderTime extends Model
 
     public function task(): BelongsTo
     {
-        return $this->belongsTo(OrderTask::class, 'legal_order_task_id');
+        return $this->belongsTo(OrderTask::class, 'legal_order_task_id')->withTrashed();
     }
 }

@@ -48,9 +48,21 @@ class OrderMailController extends Controller
     {
         $this->check($r, $order, $message);
         abort_unless($message->direction === 'incoming', 422);
+        $message->update(['analysis_status' => 'pending', 'analysis_plan' => null]);
         AnalyzeOrderMessage::dispatch($message->id);
 
         return back()->with('success', 'Zlecono analizę wiadomości.');
+    }
+
+    public function analysisStatus(Request $r, LegalOrder $order, OrderMessage $message)
+    {
+        $this->access->authorize($r->user(), $order);
+        abort_unless($message->legal_order_id === $order->id, 404);
+
+        return response()->json(['status' => $message->analysis_status, 'html' => view('orders.analysis', [
+            'message' => $message, 'order' => $order, 'closed' => in_array($order->status, ['completed', 'cancelled'], true),
+            'canManage' => $this->access->manage($r->user(), $order),
+        ])->render()])->header('Cache-Control', 'private, no-store');
     }
 
     public function move(Request $r, LegalOrder $order, OrderMessage $message)

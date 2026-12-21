@@ -5,6 +5,7 @@ namespace App\Modules\Orders\Jobs;
 use App\Models\CompanySettings;
 use App\Models\User;
 use App\Modules\Orders\Models\OrderEvent;
+use App\Modules\Orders\Models\OrderTask;
 use App\Modules\Orders\Models\OrderTaskDraft;
 use App\Modules\Orders\Services\OrderAccess;
 use App\Modules\Orders\Services\OrderDraftGenerator;
@@ -31,7 +32,7 @@ class PrepareOrderTaskDraft implements ShouldQueue
 
     private function allowed(OrderTaskDraft $draft): bool
     {
-        $task = $draft->task;
+        $task = OrderTask::find($draft->legal_order_task_id);
         $order = $task?->order;
         $actor = User::find($draft->requested_by ?? $order?->owner_id);
 
@@ -70,6 +71,11 @@ class PrepareOrderTaskDraft implements ShouldQueue
                 if ($current->request_token !== $this->requestToken) {
                     return;
                 }
+                if (! $current->task) {
+                    $current->update(['status' => 'failed', 'summary' => 'Zadanie zostało usunięte.']);
+
+                    return;
+                }
                 $order = $current->task->order()->lockForUpdate()->firstOrFail();
                 if (! $this->allowed($current)) {
                     $current->update(['status' => 'failed', 'summary' => 'Zadanie lub dostęp do zlecenia uległy zmianie.']);
@@ -89,10 +95,10 @@ class PrepareOrderTaskDraft implements ShouldQueue
                         'legal_stage' => 'draft', 'legal_version' => $current->version + 1, 'legal_disk' => $disk]);
                 }
                 $current->update(['status' => $document ? 'ready' : 'unsupported', 'title' => $data['title'], 'summary' => $data['summary'],
-                    'content' => $data['content'] ?? null, 'missing_fields' => $data['missing_fields'],
+                    'recommended_actions' => $data['recommended_actions'] ?? [], 'content' => $data['content'] ?? null, 'missing_fields' => $data['missing_fields'],
                     'email_subject' => $data['email_subject'] ?? null, 'email_body' => $data['email_body'] ?? null,
                     'document_id' => $document?->id ?? $current->document_id, 'version' => $current->version + ($document ? 1 : 0)]);
-                OrderEvent::record($order, 'ai_draft', $document ? 'AI przygotowało roboczy projekt dokumentu do sprawdzenia. Brakujących danych: '.count($data['missing_fields']).'.' : 'AI wskazało, że zadanie wymaga wykonania przez pracownika.', $current->requested_by);
+                OrderEvent::record($order, 'ai_draft', $document ? 'AI przygotowało roboczy projekt dokumentu do sprawdzenia. Brakujących danych: '.count($data['missing_fields']).'.' : 'AI przygotowało wskazówki dalszej obsługi i ocenę brakujących danych.', $current->requested_by);
             });
         } catch (\Throwable $e) {
             if ($path) {
