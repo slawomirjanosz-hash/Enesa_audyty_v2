@@ -247,3 +247,12 @@ test('task draft requests enforce the complete document and clarification JSON s
         && in_array('recommended_actions', $request['output_config']['format']['schema']['required'], true));
     expect($data['kind'])->toBe('document');
 });
+
+test('complete document data suppresses unnecessary email and shares the essential questions policy', function () {
+    $owner = experienceWorker();
+    [$order, $task] = experienceCase($owner);
+    experienceFake(experienceResponse(['content' => 'Projekt na podstawie kompletnych danych stron i przedmiotu umowy.', 'missing_fields' => [], 'email_subject' => 'Pytanie poboczne', 'email_body' => 'Czy nadawca reprezentuje stronę?']));
+    $data = (new OrderDraftGenerator)->generate($task);
+    expect($data['email_subject'])->toBeNull()->and($data['email_body'])->toBeNull()->and($data['missing_fields'])->toBe([]);
+    Http::assertSent(fn ($request) => str_contains($request['system'], 'nie generuj maila tylko po to') && str_contains($request['system'], 'Sam adres e-mail i nieopisana relacja nadawcy'));
+});

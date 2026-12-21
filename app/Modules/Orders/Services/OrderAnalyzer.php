@@ -16,6 +16,7 @@ Jeśli klient wspomina o rozprawie, wezwaniu lub innym problemie prawnym, wskaż
 Zaproponuj do 15 konkretnych zadań. Nie duplikuj istniejących zadań. document_requested=true dla przygotowania konkretnego projektu dokumentu; uruchomi to oddzielne przygotowanie projektu Word z oznaczeniem braków. Dla rozmowy, spotkania, uzupełnienia danych lub analizy podaj praktyczny zakres działania zamiast udawać wykonanie. Grzecznościowa wiadomość może nie wymagać nowych zadań. Nie analizujesz zawartości załączników. Wyraźnie wskaż, jeśli potrzebna jest ich lektura. Kontekst może być niepełny.
 Zwróć wyłącznie JSON: {"summary":"podsumowanie", "missing_fields":["konkretny brak i powód"], "next_steps":[{"action":"co zrobić","reason":"dlaczego i na podstawie której wiadomości lub ustalenia"}], "email_subject":"temat prośby lub null", "email_body":"pełna treść prośby lub null", "warnings":["niepewność do sprawdzenia"], "tasks":[{"title":"tytuł","description":"konkretne instrukcje","due_date":null,"document_requested":false}]}.
 PROMPT;
+        $system = OrderAiPolicy::clarificationRules()."\n".$system;
         $content = json_encode(['sender' => $message->sender, 'received_at' => $message->received_at?->toIso8601String(), 'subject' => $message->subject, 'body' => mb_substr($message->body, 0, 35000), 'case_context' => app(OrderCaseContext::class)->forOrder($message->order)], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         $data = app(OrderAiClient::class)->complete($system, $content, 4096, OrderAiSchema::analysis());
         $data = Validator::make($data, [
@@ -28,6 +29,10 @@ PROMPT;
         $missing = $data['missing_fields'] ?? [];
         if (count($missing) && empty($data['email_body'])) {
             $data['email_body'] = "Dzień dobry,\n\nabyśmy mogli kontynuować obsługę Państwa sprawy, prosimy o uzupełnienie następujących informacji lub dokumentów:\n\n".implode("\n", array_map(fn ($field) => '• '.$field, $missing))."\n\nPo ich otrzymaniu przeanalizujemy dalsze kroki. Dziękujemy za pomoc.\n\nZ poważaniem";
+        }
+        if (! count($missing)) {
+            $data['email_subject'] = null;
+            $data['email_body'] = null;
         }
         $data['missing_fields'] = $missing;
         $data['next_steps'] ??= [];

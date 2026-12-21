@@ -73,3 +73,7 @@ Analiza wiadomości uwzględnia ograniczoną historię tego samego zlecenia (16 
 
 ## Automatyczny odbiór
 Scheduler zleca pobranie aktywnych skrzynek co minutę. Zadania IMAP trafiają do kolejki `orders-mail`, obsługiwanej osobnym procesem w usłudze Zadania, dzięki czemu generowanie projektów AI nie blokuje odbioru. Otwarta karta zlecenia sprawdza nowe zapisane wiadomości co 15 sekund i dopisuje je na górze korespondencji bez przeładowania formularzy. Odbiór respektuje aktywne reguły nadawców oraz identyfikatory wątku; wyłączone i usunięte skrzynki nie są pobierane.
+
+
+## Zasada niezbędnych pytań
+Wspólna polityka `OrderAiPolicy` obowiązuje analizę sprawy i generator dokumentów. AI sprawdza istniejące dane i pyta wyłącznie o istotne braki, które uniemożliwiają konkretną czynność. Nie pyta o rolę nadawcy maila, jeśli podano strony i warunki umowy, a nadawca nie został wskazany jako osoba podpisująca w czyimś imieniu. Przy komplecie danych system przygotowuje dalszą pracę bez maila o uzupełnienie. Kod odrzuca szkic maila, jeżeli lista braków jest pusta.

@@ -594,3 +594,17 @@ test('live correspondence updates are incremental private and scoped to the curr
     $this->getJson(route('orders.messages.updates', [$order, 'after' => $next->json('last_id')]))->assertOk()->assertJsonPath('html', '');
     $this->getJson(route('orders.messages.updates', [$order, 'after' => -1]))->assertUnprocessable();
 });
+
+test('complete case data never produces an email solely because AI supplied an unnecessary draft', function () {
+    Queue::fake();
+    Http::preventStrayRequests();
+    $owner = orderWorker();
+    $message = (new OrderInbox)->ingest(orderMailbox($owner), orderIncoming());
+    config(['orders.ai.provider' => 'anthropic', 'orders.ai.model' => 'test-model', 'orders.ai.api_key' => 'private-test-key']);
+    OrderAiSetting::current()->fill(['enabled' => true])->save();
+    Http::fake(['api.anthropic.com/*' => Http::response(['stop_reason' => 'end_turn', 'content' => [['type' => 'text', 'text' => json_encode(['summary' => 'Komplet danych. Przygotuj projekt.', 'tasks' => [], 'missing_fields' => [], 'email_subject' => 'Potwierdzenie', 'email_body' => 'Czy nadawca jest pośrednikiem?'])]]])]);
+    $result = (new OrderAnalyzer)->analyze($message);
+    expect($result['missing_fields'])->toBe([])->and($result['email_body'])->toBeNull()->and($result['email_subject'])->toBeNull();
+    Http::assertSent(fn ($request) => str_contains($request['system'], 'nie generuj maila tylko po to') && str_contains($request['system'], 'Nie utożsamiaj nadawcy z osobą podpisującą'));
+    Queue::assertNotPushed(SendOrderReply::class);
+});
