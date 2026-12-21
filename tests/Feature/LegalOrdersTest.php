@@ -559,3 +559,38 @@ test('analysis requests schema constrained JSON from Anthropic and rejects malfo
     expect($message->fresh()->analysis_status)->toBe('manual')->and($message->fresh()->analysis_summary)->toContain('nieprawidłowym formacie')->not->toContain('{invalid JSON');
     Queue::assertNotPushed(SendOrderReply::class);
 });
+
+test('automatic mailbox pickup is scheduled every minute and uses a separate queue from AI', function () {
+    Queue::fake();
+    $owner = orderWorker();
+    $box = orderMailbox($owner);
+    config(['orders.real_mail' => true]);
+    $event = collect(app(Schedule::class)->events())->first(fn ($e) => str_contains($e->command ?? '', 'orders:sync-mail'));
+    expect($event->expression)->toBe('* * * * *')->and($event->withoutOverlapping)->toBeTrue();
+    $this->artisan('orders:sync-mail')->assertSuccessful();
+    Queue::assertPushed(SyncOrderMailbox::class, fn ($job) => $job->mailboxId === $box->id && $job->queue === 'orders-mail');
+    $box->update(['enabled' => false]);
+    Queue::fake();
+    $this->artisan('orders:sync-mail')->assertSuccessful();
+    Queue::assertNotPushed(SyncOrderMailbox::class);
+});
+
+test('live correspondence updates are incremental private and scoped to the current case', function () {
+    $owner = orderWorker();
+    $order = orderRecord($owner);
+    $first = $order->messages()->create(['source_key' => 'original', 'sender' => 'jan@example.invalid', 'recipient' => 'biuro@example.invalid', 'subject' => 'Oryginał', 'body' => 'Pierwsza wiadomość', 'analysis_status' => 'none']);
+    for ($i = 1; $i <= 31; $i++) {
+        $order->messages()->create(['source_key' => 'reply-'.$i, 'sender' => 'jan@example.invalid', 'recipient' => 'biuro@example.invalid', 'subject' => 'Odpowiedź '.$i, 'body' => '<script>alert(1)</script>', 'analysis_status' => 'none']);
+    }
+    $other = orderRecord($owner);
+    $other->messages()->create(['source_key' => 'private', 'sender' => 'other@example.invalid', 'recipient' => 'biuro@example.invalid', 'subject' => 'Inna sprawa', 'body' => 'OTHER_CASE_SECRET']);
+    $url = route('orders.messages.updates', [$order, 'after' => $first->id]);
+    $this->actingAs(orderWorker())->getJson($url)->assertNotFound();
+    $this->actingAs($owner);
+    $page = $this->getJson($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertJsonPath('total', 32)->assertDontSee('OTHER_CASE_SECRET');
+    expect(substr_count($page->json('html'), '<article '))->toBe(30)->and($page->json('html'))->toContain('&lt;script&gt;')->not->toContain('<script>alert');
+    $next = $this->getJson(route('orders.messages.updates', [$order, 'after' => $page->json('last_id')]))->assertOk();
+    expect(substr_count($next->json('html'), '<article '))->toBe(1);
+    $this->getJson(route('orders.messages.updates', [$order, 'after' => $next->json('last_id')]))->assertOk()->assertJsonPath('html', '');
+    $this->getJson(route('orders.messages.updates', [$order, 'after' => -1]))->assertUnprocessable();
+});

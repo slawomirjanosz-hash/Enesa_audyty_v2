@@ -46,3 +46,48 @@ test('case analysis waits for pending results then replaces only its panel witho
     assert.match(state.calls[0].url, /analiza\/status$/);
     assert.equal(state.timers.length, 0);
 });
+
+
+function mailboxWorkspace(response, hidden = false) {
+    const timers = [], calls = [], inserted = [];
+    const reply = {value: 'Niezapisany szkic odpowiedzi'};
+    const existing = new Set(['message-1']);
+    const items = ['message-3', 'message-2', 'message-1'].map(id => ({id, querySelectorAll: () => []}));
+    const count = {}, note = {};
+    const list = {querySelector: () => null, prepend(item) { inserted.unshift(item.id); existing.add(item.id); }};
+    const section = {isConnected: true, dataset: {messagePoll: '/zlecenia/7/wiadomosci/nowe', lastMessageId: '1'}, querySelector(selector) {
+        if (selector === '.case-message-list') return list;
+        if (selector === '.case-count') return count;
+        if (selector === '[data-mail-sync-status]') return note;
+        return selector.startsWith('#') && existing.has(selector.slice(1)) ? {} : null;
+    }};
+    const document = {hidden, querySelectorAll: selector => selector === '[data-message-poll]' ? [section] : [], createElement: () => ({content: {querySelectorAll: () => items}})};
+    vm.runInNewContext(source, {document, encodeURIComponent, window: {setTimeout(callback) { timers.push(callback); }, location: {reload() { throw Error('Must preserve reply'); }}}, fetch: async (url, options) => { calls.push({url, options}); return response(); }});
+    return {timers, calls, inserted, reply, section, count, note};
+}
+
+test('automatic incoming mail is prepended once while existing reply forms remain untouched', async () => {
+    const state = mailboxWorkspace(() => ({ok: true, status: 200, json: async () => ({html: 'server-rendered messages', last_id: 3, total: 3})}));
+    await state.timers.shift()();
+    assert.deepEqual(state.inserted, ['message-3', 'message-2']);
+    assert.equal(state.reply.value, 'Niezapisany szkic odpowiedzi');
+    assert.equal(state.section.dataset.lastMessageId, '3');
+    assert.equal(state.count.textContent, '3');
+    assert.match(state.calls[0].url, /after=1$/);
+    await state.timers.shift()();
+    assert.equal(state.inserted.length, 2);
+    assert.match(state.calls[1].url, /after=3$/);
+});
+
+test('mail polling pauses in hidden tabs stops after revoked access and retries temporary failures', async () => {
+    const hidden = mailboxWorkspace(() => { throw Error('Should not fetch'); }, true);
+    await hidden.timers.shift()();
+    assert.equal(hidden.calls.length, 0);
+    const denied = mailboxWorkspace(() => ({ok: false, status: 403}));
+    await denied.timers.shift()();
+    assert.equal(denied.timers.length, 0);
+    const offline = mailboxWorkspace(() => { throw Error('Offline'); });
+    await offline.timers.shift()();
+    assert.equal(offline.timers.length, 1);
+    assert.equal(offline.reply.value, 'Niezapisany szkic odpowiedzi');
+});

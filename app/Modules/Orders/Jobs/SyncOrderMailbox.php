@@ -21,7 +21,7 @@ class SyncOrderMailbox implements ShouldBeUnique, ShouldQueue
 
     public function __construct(public int $mailboxId)
     {
-        $this->onQueue('orders');
+        $this->onQueue('orders-mail');
     }
 
     public function uniqueId(): string

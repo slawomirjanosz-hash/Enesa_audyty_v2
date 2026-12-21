@@ -31,6 +31,39 @@
     };
     document.querySelectorAll('[data-draft-poll]').forEach(watch);
     document.querySelectorAll('[data-analysis-poll]').forEach(watch);
+    document.querySelectorAll('[data-message-poll]').forEach((section) => {
+        const poll = async () => {
+            if (!section.isConnected) return;
+            if (document.hidden) { window.setTimeout(poll, 15000); return; }
+            try {
+                const response = await fetch(section.dataset.messagePoll + '?after=' + encodeURIComponent(section.dataset.lastMessageId || '0'), {headers: {'Accept': 'application/json'}, credentials: 'same-origin'});
+                if ([401, 403, 404].includes(response.status)) return;
+                if (!response.ok) throw new Error('Mail updates unavailable');
+                const data = await response.json();
+                const list = section.querySelector('.case-message-list');
+                if (data.html && list) {
+                    const template = document.createElement('template');
+                    template.innerHTML = data.html;
+                    const items = Array.from(template.content.querySelectorAll('.case-message'));
+                    for (const item of items.reverse()) {
+                        if (section.querySelector('#' + item.id)) continue;
+                        list.querySelector('.case-empty')?.remove();
+                        list.prepend(item);
+                        item.querySelectorAll('[data-analysis-poll], [data-draft-poll]').forEach(watch);
+                    }
+                    const note = section.querySelector('[data-mail-sync-status]');
+                    if (note) note.textContent = 'Odebrano nowe wiadomości. Najnowsza korespondencja znajduje się na górze.';
+                }
+                const count = section.querySelector('.case-count');
+                if (count) count.textContent = String(data.total);
+                section.dataset.lastMessageId = String(data.last_id);
+            } catch (_) {
+                // Retry quietly; never reload the page or replace edited response forms.
+            }
+            window.setTimeout(poll, 15000);
+        };
+        window.setTimeout(poll, 15000);
+    });
     document.querySelectorAll('.case-workspace a[href^="#"]').forEach((link) => {
         link.addEventListener('click', (event) => {
             const id = link.getAttribute('href').slice(1);

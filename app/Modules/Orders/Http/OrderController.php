@@ -123,6 +123,21 @@ class OrderController extends Controller
         return view('orders.show', $this->detail($r, $order));
     }
 
+    public function messageUpdates(Request $r, LegalOrder $order)
+    {
+        $this->access->authorize($r->user(), $order);
+        $data = $r->validate(['after' => 'required|integer|min:0']);
+        $newMessages = $order->messages()->with('mailbox')->where('id', '>', $data['after'])->orderBy('id')->limit(30)->get();
+        $ai = OrderAiSetting::configured();
+
+        return response()->json(['last_id' => $newMessages->max('id') ?? (int) $data['after'], 'total' => $order->messages()->count(),
+            'html' => $newMessages->isEmpty() ? '' : view('orders.message-updates', ['newMessages' => $newMessages, 'order' => $order,
+                'closed' => in_array($order->status, ['completed', 'cancelled'], true), 'canManage' => $this->access->manage($r->user(), $order),
+                'aiAvailable' => $ai->enabled && $ai->ready(),
+                'moveTargets' => LegalOrder::visibleTo($r->user())->whereKeyNot($order->id)->whereNotIn('status', ['completed', 'cancelled'])->latest('id')->limit(100)->get(),
+            ])->render()])->header('Cache-Control', 'private, no-store');
+    }
+
     private function detail(Request $r, LegalOrder $order): array
     {
         $order->load(['company', 'owner', 'members', 'tasks.assignee', 'tasks.draft.document', 'tasks.draft.sourceMessage.mailbox', 'times.user', 'times.task', 'events.user', 'proceedings', 'documents', 'messages.mailbox']);

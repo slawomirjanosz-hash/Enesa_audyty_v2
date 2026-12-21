@@ -10,10 +10,10 @@ Uprawnienia: orders.view, orders.create, orders.manage, orders.team.view, orders
 ## Poczta i kolejki
 Konfiguracja skrzynek i reguł: Zlecenia → Ustawienia poczty. „Dodaj skrzynkę” tworzy nowy adres; „Edytuj połączenie” zmienia wskazaną skrzynkę i zachowuje jej reguły oraz wiadomości. Puste pola loginu i hasła w edycji zachowują zapisane dane dostępowe. Każda skrzynka ma osobną listę reguł klientów z edycją i wstrzymaniem. Dodawanie reguły nie nadpisuje istniejącej reguły tego samego nadawcy. Analiza wiadomości (AI) ma osobną zakładkę i przycisk „Zapisz ustawienia analizy”. Wymagany dokładny adres nadawcy, klient oraz prowadzący.
 ORDERS_REAL_MAIL=false blokuje rzeczywiste połączenia. Włączenie następuje świadomie przez konfigurację instalacji.
-Worker: php artisan queue:work --queue=orders,default --tries=1 --timeout=300
+Worker: php artisan queue:work --queue=orders-mail,orders,default --tries=1 --timeout=300
 W produkcji ustaw DB_QUEUE_RETRY_AFTER=360, aby czas ponownej rezerwacji był dłuższy niż timeout workera.
 Scheduler: php artisan schedule:work. Na Railway usługa Zadania uruchamia kolejkę i scheduler, a usługa Kancelaria obsługuje WWW. Obie korzystają z prywatnego bucketu S3 przez ORDERS_DOCUMENT_DISK=s3.
-Synchronizacja co pięć minut; ręcznie php artisan orders:sync-mail albo Pobierz teraz.
+Synchronizacja co minutę; ręcznie php artisan orders:sync-mail albo Pobierz teraz.
 Odbiór używa PEEK i nie oznacza wiadomości jako przeczytanych. Deduplikacja jest trwała w bazie, osobna dla każdej skrzynki. Łączenie wątków używa Message-ID/References/In-Reply-To, a nie tematu. Nadawcy spoza reguł są ignorowani.
 Nowe zlecenie ma propozycję zadania do oceny również bez AI. Anthropic/OpenAI po konfiguracji zmiennych środowiskowych i włączeniu analizy przygotowuje propozycje, które zatwierdza prowadzący. Nie wyznacza się terminów bez informacji z maila ani automatycznie terminów procesowych.
 Treść wiadomości jest wyświetlana jako tekst. Nie wykonuje instrukcji z maili. Klucze, loginy i hasła są szyfrowane; komunikaty błędów nie zawierają odpowiedzi dostawców ani sekretów.
@@ -69,3 +69,7 @@ Jeżeli brakuje danych, przy zadaniu pojawia się edytowalny szkic prośby o uzu
 
 ## Analiza braków i usuwanie zadań
 Analiza wiadomości uwzględnia ograniczoną historię tego samego zlecenia (16 wiadomości, 25 zadań, 20 zdarzeń i dokumentów oraz 5 postępowań). Zawartość załączników nadal nie jest odczytywana. AI wskazuje brakujące dane, zalecane kroki i szkic prośby do klienta również przy zadaniach innych niż dokument. Szkic jest edytowalny, adresat pochodzi z wiadomości źródłowej, a wysyłka wymaga zatwierdzenia. Po odpowiedzi klienta następuje nowa analiza; ręczne ponowienie uwzględnia aktualny kontekst. Usuwanie zadania wymaga uprawnień prowadzącego i potwierdzenia, zachowuje godziny, dokumenty i historię. Usunięta propozycja AI nie jest odtwarzana przez powtórzenie tego samego wyniku analizy.
+
+
+## Automatyczny odbiór
+Scheduler zleca pobranie aktywnych skrzynek co minutę. Zadania IMAP trafiają do kolejki `orders-mail`, obsługiwanej osobnym procesem w usłudze Zadania, dzięki czemu generowanie projektów AI nie blokuje odbioru. Otwarta karta zlecenia sprawdza nowe zapisane wiadomości co 15 sekund i dopisuje je na górze korespondencji bez przeładowania formularzy. Odbiór respektuje aktywne reguły nadawców oraz identyfikatory wątku; wyłączone i usunięte skrzynki nie są pobierane.

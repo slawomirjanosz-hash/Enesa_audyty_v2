@@ -20,7 +20,7 @@ class OrderServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule) {
-            $schedule->command('orders:sync-mail')->everyFiveMinutes()->withoutOverlapping();
+            $schedule->command('orders:sync-mail')->everyMinute()->withoutOverlapping();
         });
     }
 }

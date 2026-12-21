@@ -42,6 +42,7 @@ Route::prefix('zlecenia')->name('orders.')->middleware(['auth', 'staff.role', 'a
     Route::post('/{order}/dokumenty', [OrderController::class, 'upload'])->name('upload');
     Route::get('/{order}/dokumenty/{document}', [OrderController::class, 'download'])->name('download');
     Route::get('/{order}/raport', [OrderController::class, 'report'])->name('report');
+    Route::get('/{order}/wiadomosci/nowe', [OrderController::class, 'messageUpdates'])->name('messages.updates');
     Route::post('/{order}/wiadomosci', [OrderMailController::class, 'store'])->name('messages.store');
     Route::get('/{order}/wiadomosci/{message}/analiza/status', [OrderMailController::class, 'analysisStatus'])->name('messages.analysis.status');
     Route::post('/{order}/wiadomosci/{message}/analiza', [OrderMailController::class, 'analyze'])->name('messages.analyze');

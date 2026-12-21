@@ -1,0 +1,25 @@
+        @php($outgoing = $message->direction === 'outgoing')
+        <article class="case-message {{ $outgoing ? 'case-message-outgoing' : '' }}" id="message-{{ $message->id }}" aria-labelledby="message-title-{{ $message->id }}">
+            <header class="case-message-heading"><span class="case-message-avatar"><i class="ti {{ $outgoing ? 'ti-arrow-up-right' : 'ti-arrow-down-left' }}" aria-hidden="true"></i></span><div class="case-message-identity"><div class="case-message-topline"><strong>{{ $message->sender }}</strong><time>{{ ($message->received_at ?? $message->created_at)?->timezone('Europe/Warsaw')->format('d.m.Y · H:i') }}</time></div><p class="case-message-recipient">Do: {{ $message->recipient }}<span class="case-state {{ $outgoing ? 'neutral' : 'teal' }}">{{ $outgoing ? 'Wychodząca' : 'Odebrana' }}</span></p><h3 id="message-title-{{ $message->id }}">{{ $message->subject }}</h3></div></header>
+            @if($outgoing)<p class="case-send-state"><i class="ti ti-send" aria-hidden="true"></i>{{ ['queued'=>'Oczekuje na wysyłkę','sending'=>'Trwa wysyłanie — wynik niepotwierdzony','sent'=>'Przekazano do wysyłki','failed'=>'Wysyłka niepotwierdzona — sprawdź folder Wysłane przed ponowieniem'][$message->status] ?? $message->status }}@if($message->sent_at) · {{ $message->sent_at->timezone('Europe/Warsaw')->format('d.m.Y H:i') }}@endif</p>@endif
+            <details class="case-message-content" @if($loop->first) open @endif><summary><span>{{ $loop->first ? 'Treść wiadomości' : \Illuminate\Support\Str::limit(preg_replace('/\s+/u', ' ', $message->body), 130) }}</span><i class="ti ti-chevron-down" aria-hidden="true"></i></summary><div class="case-mail-paper o-body">{{ $message->body }}</div></details>
+            @include('orders.analysis')
+            @if($message->analysis_status === 'done' && !$message->analysis_plan && $message->analysis_summary)<div class="case-message-insight"><i class="ti ti-sparkles" aria-hidden="true"></i><div><strong>{{ $message->analysis_status === 'done' ? 'Co AI rozpoznało w tej wiadomości' : 'Wiadomość wymaga Twojej oceny' }}</strong><p class="o-body">{{ $message->analysis_summary }}</p>@if($message->analysis_status === 'done')<a href="#tasks">Zobacz zadania w planie pracy <i class="ti ti-arrow-up-right" aria-hidden="true"></i></a>@endif</div></div>@endif
+            @if($canManage && !$closed && !$outgoing)
+                <div class="case-message-actions"><form method="POST" action="{{ route('orders.messages.analyze', [$order, $message]) }}">@csrf<button class="o-btn" @disabled(!$aiAvailable)><i class="ti ti-sparkles" aria-hidden="true"></i>Zaproponuj zadania z tej wiadomości</button></form><p>AI przeanalizuje kontekst zlecenia, wskaże braki, przygotuje maila i zaproponuje kolejne działania do zatwierdzenia. @unless($aiAvailable)Najpierw włącz AI w ustawieniach poczty.@endunless</p></div>
+                @if($message->mailbox)
+                    <details class="case-disclosure case-message-reply"><summary><span><i class="ti ti-arrow-back-up" aria-hidden="true"></i>Odpowiedz klientowi</span><i class="ti ti-chevron-down" aria-hidden="true"></i></summary>
+                        <form method="POST" action="{{ route('orders.messages.reply', [$order, $message]) }}" class="o-form case-editor">@csrf
+                            <input type="hidden" name="send_token" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
+                            <p class="case-recipient"><strong>Do:</strong> {{ $message->sender }}<br><strong>Ze skrzynki:</strong> {{ $message->mailbox->email }}</p>
+                            <label>Temat<input name="subject" maxlength="255" value="{{ str_starts_with(mb_strtolower($message->subject),'re:') ? $message->subject : 'Re: '.$message->subject }}" required></label>
+                            <label>Twoja odpowiedź<textarea name="body" required rows="8" placeholder="Napisz odpowiedź do klienta…"></textarea></label>
+                            <p class="case-review-note">Wiadomość zostanie wysłana dopiero po kliknięciu przycisku poniżej.</p><div><button class="o-btn primary"><i class="ti ti-send" aria-hidden="true"></i>Wyślij odpowiedź</button></div>
+                        </form>
+                    </details>
+                @endif
+                <details class="case-disclosure case-message-move"><summary>Ta wiadomość dotyczy innego zlecenia? <i class="ti ti-chevron-down" aria-hidden="true"></i></summary><form method="POST" action="{{ route('orders.messages.move', [$order, $message]) }}" class="o-form case-editor">@csrf
+                    <label>Wybierz zlecenie<select name="target_id" required><option value="">Wybierz z listy…</option>@foreach($moveTargets as $target)<option value="{{ $target->id }}">{{ $target->number() }} · {{ $target->title }}</option>@endforeach</select></label><p class="o-muted">Przeniesiesz tylko wiadomość. Dotychczasowe zadania i dokumenty pozostaną tutaj.</p><div><button class="o-btn">Przenieś wiadomość</button></div>
+                </form></details>
+            @endif
+        </article>
