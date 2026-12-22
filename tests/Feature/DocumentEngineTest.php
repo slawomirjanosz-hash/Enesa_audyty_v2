@@ -199,7 +199,7 @@ test('real document converter renders short long and multipage table PDFs withou
             expect($output)->toContain('Wiersz '.$count)->toContain('Kancelaria testowa')->toContain('Strona');
             foreach (explode("\f", rtrim($output, "\f\r\n")) as $page) {
                 // A header/footer alone must not count as a useful page.
-                $body = preg_replace('/Kancelaria testowa|Strona\s+\d+\s+z\s+\d+/u','',$page);
+                $body = preg_replace('/Kancelaria testowa|Strona\s+\d+\s+z\s+\d+/u', '', $page);
                 expect(mb_strlen(trim($body)))->toBeGreaterThan(10);
             }
         }

@@ -4,7 +4,7 @@
 <label for="field-{{ $field['name'] }}">{{ $field['label'] }} @if($field['required'])<span class="de-required">wymagane</span>@endif</label>
 @if($field['type'] === 'table')
 <div class="de-table-editor" data-table-field="{{ $field['name'] }}">
-<div class="de-scroll"><table><thead><tr>@foreach($field['columns'] as $column)<th scope="col">{{ ucfirst(str_replace('_',' ',$column)) }}</th>@endforeach<th scope="col">Wiersz</th></tr></thead><tbody>
+<div class="de-scroll"><table data-sortable="false"><thead><tr>@foreach($field['columns'] as $column)<th scope="col">{{ ucfirst(str_replace('_',' ',$column)) }}</th>@endforeach<th scope="col">Wiersz</th></tr></thead><tbody>
 @foreach(($value ?: [array_fill_keys($field['columns'], '')]) as $index => $row)
 <tr>@foreach($field['columns'] as $column)<td><textarea aria-label="{{ $field['label'] }} — {{ $column }}" name="values[{{ $field['name'] }}][{{ $index }}][{{ $column }}]" rows="2">{{ $row[$column] ?? '' }}</textarea></td>@endforeach<td><button type="button" class="de-btn" data-remove-row>Usuń</button></td></tr>
 @endforeach

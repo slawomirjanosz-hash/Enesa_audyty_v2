@@ -1,6 +1,8 @@
 (() => {
     'use strict';
     document.querySelectorAll('[data-table-field]').forEach(editor => {
+        if (editor.dataset.documentEngineReady) return;
+        editor.dataset.documentEngineReady = '1';
         const body = editor.querySelector('tbody');
         const prototype = body.querySelector('tr').cloneNode(true);
         let next = body.children.length;
@@ -17,9 +19,13 @@
             if (event.target.closest('[data-remove-row]')) event.target.closest('tr').remove();
         });
     });
-    if (document.querySelector('[data-document-pending]')) {
+    const pending = document.querySelector('[data-document-pending]');
+    if (pending && !pending.dataset.documentEngineReady) {
+        pending.dataset.documentEngineReady = '1';
+        let edited = false;
+        document.querySelectorAll('.de-form').forEach(form => form.addEventListener('input', () => { edited = true; }));
         window.setTimeout(() => {
-            if (!document.hidden) window.location.reload();
+            if (!document.hidden && !edited) window.location.reload();
         }, 8000);
     }
 })();

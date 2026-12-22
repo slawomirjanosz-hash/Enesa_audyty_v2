@@ -17,8 +17,8 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /app
 COPY . .
 COPY --from=assets /app/public/build ./public/build
-RUN composer install --no-dev --classmap-authoritative --no-interaction \
-    && mkdir -p storage/app/private storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs \
+RUN mkdir -p storage/app/private storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs \
+    && composer install --no-dev --classmap-authoritative --no-interaction \
     && chown -R www-data:www-data storage bootstrap/cache public
 ENV LIBREOFFICE_BINARY=libreoffice
 USER www-data
