@@ -72,3 +72,13 @@ Harmonogram aplikacji sam wysyła przypomnienia codziennie o 08:00 czasu `Europe
 Największe starsze widoki i kontrolery zawierają nadal dużo kodu w pojedynczych plikach. Nowe funkcje warto dodawać jako osobne serwisy, Form Requesty i komponenty Blade/Livewire zamiast rozszerzać szczególnie `OfferController`, `companies/show.blade.php`, `offers/edit.blade.php` i `crm/index.blade.php`.
 
 Globalna kontrola Laravel Pint nie jest jeszcze częścią CI, ponieważ starsze pliki wymagają osobnego, mechanicznego uporządkowania formatowania. Taką zmianę najlepiej wykonać w oddzielnym commicie, bez łączenia jej z rozwojem funkcji.
+
+## Zlecenia — uproszczona obsługa poczty
+
+W „Zlecenia → Ustawienia poczty” wybierz skrzynkę, ustaw „Od” i opcjonalnie „Do”, a następnie „Zapisz zakres i pobierz”. Bez daty początkowej import nie działa. Obie daty obejmują cały dzień w strefie Europe/Warsaw. Puste „Do” pozwala odbierać przyszłe odpowiedzi; zaznaczenie automatycznego odbioru uruchamia pobieranie co minutę. Pobierani są wyłącznie nadawcy z aktywnych reguł. Stan przeczytania wiadomości pozostaje bez zmian.
+
+AI zapisuje krótkie podsumowanie i maksymalnie pięć wskazówek, bez tworzenia zadań. Przy kompletnych danych automatycznie zleca przygotowanie jednego projektu Word dla zlecenia. Istotne braki zbiera w jednej edytowalnej prośbie do klienta. Wiadomość wysyła dopiero pracownik. Projekty dokumentów wymagają sprawdzenia; treści załączników nie są obecnie analizowane. Zadania ręczne, ankiety, czas pracy i rozliczenia pozostają w zwijanych sekcjach.
+
+„Usuń zlecenie” usuwa je z aktywnych widoków, zachowując dokumenty i historię w zapleczu. Ten sam już pobrany mail nie tworzy go ponownie. Usunięte zlecenie nie udostępnia dokumentów ani ankiet i nie uruchamia nowych wysyłek z kolejki.
+
+Administracyjny reset jednej instalacji: `php artisan orders:reset-workspace` pokazuje liczbę aktywnych zleceń bez zmian danych. `php artisan orders:reset-workspace --confirm=domena-tej-instalacji` działa tylko dla profilu kancelarii i zgodnej domeny APP_URL. Najpierw zapisuje zaszyfrowaną kopię danych zleceń do prywatnego dysku dokumentów (`legal-orders-backups/*.json.enc`), potem archiwizuje aktywne zlecenia i pozwala ponownie pobrać ich maile. Zachowuje klientów, użytkowników, konfigurację skrzynek i reguły. Pozostawia import i analizę AI wyłączone oraz czyści zakresy dat. Po resecie administrator ustawia zakres i ponownie włącza analizę. Odtworzenie kopii wymaga zachowania klucza APP_KEY tej instalacji oraz prywatnych plików dokumentów.

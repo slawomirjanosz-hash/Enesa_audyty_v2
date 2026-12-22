@@ -4,6 +4,11 @@ namespace App\Modules\Orders\Services;
 
 class OrderAiPolicy
 {
+    public static function questionnaireRules(): string
+    {
+        return 'W ankiecie realizuj zakres pytań wskazany przez pracownika. Nie dodawaj pytań na zapas, nie proś o ponowne potwierdzenie przekazanych danych ani o relację nadawcy do stron, jeśli pracownik tego nie zamówił i nie jest to konieczne do wskazanego zadania. Nie rozszerzaj samodzielnie zakresu ankiety. To ankieta, a nie mail o brakujących danych; odpowiedź musi odpowiadać schematowi ankiety.';
+    }
+
     public static function clarificationRules(): string
     {
         return <<<'POLICY'

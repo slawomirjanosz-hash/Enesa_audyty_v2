@@ -26,7 +26,7 @@ function mailSettingsData(string $email = 'biuro@example.invalid'): array
 
 function mailSettingsBox(string $email = 'biuro@example.invalid'): OrderMailbox
 {
-    return OrderMailbox::create(mailSettingsData($email) + ['sender_filter_enabled' => true]);
+    return OrderMailbox::create(mailSettingsData($email) + ['sender_filter_enabled' => true, 'import_from' => '2020-01-01']);
 }
 
 function mailSettingsClient(string $name = 'Klient testowy'): Company

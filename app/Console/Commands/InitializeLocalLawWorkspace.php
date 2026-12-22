@@ -44,6 +44,7 @@ class InitializeLocalLawWorkspace extends Command
         $worker = User::where('email', 'pracownik@enesa.local')->firstOrFail();
         $client = Company::firstOrCreate(['email' => 'jan.kowalski@example.invalid'], ['name' => 'Jan Kowalski', 'company_type' => 'client', 'status' => 'active', 'is_owner' => false, 'show_in_dashboard' => false]);
         $box = OrderMailbox::firstOrCreate(['email' => 'kancelaria@example.invalid'], ['imap_host' => 'imap.example.invalid', 'imap_port' => 993, 'imap_encryption' => 'ssl', 'smtp_host' => 'smtp.example.invalid', 'smtp_port' => 587, 'smtp_encryption' => 'tls', 'username' => 'local-only', 'password' => Str::random(30), 'enabled' => false]);
+        $box->update(['import_from' => today()->toDateString()]);
         $box->senderRules()->firstOrCreate(['sender_email' => $client->email], ['company_id' => $client->id, 'owner_id' => $owner->id, 'hourly_rate_cents' => 25000, 'enabled' => true]);
         $newMessage = ! OrderMessage::where('mailbox_id', $box->id)->where('source_key', 'local-contract-request')->exists();
         $message = app(OrderInbox::class)->ingest($box, ['source_key' => 'local-contract-request', 'message_id' => 'contract-request@example.invalid', 'sender' => $client->email,

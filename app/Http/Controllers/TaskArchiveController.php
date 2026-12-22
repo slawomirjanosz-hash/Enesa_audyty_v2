@@ -31,9 +31,6 @@ class TaskArchiveController extends Controller
             }
             $field = $kind === 'board' ? 'revision' : 'board_revision';
             abort_unless((int) $task->$field === (int) $data['revision'], 409, 'Zadanie zmieniło się. Odśwież stronę.');
-            if (! $data['restore']) {
-                abort_unless(app(TaskCompletionService::class)->complete($task), 422, 'Archiwizować można tylko zadania wykonane i potwierdzone przez wszystkich wykonawców.');
-            }
             if ($kind === 'board') {
                 if ($data['restore']) {
                     app(TaskCompletionService::class)->participantsChanged($task);

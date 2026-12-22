@@ -4,12 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Services\PersonalBoardService;
-use App\Services\TaskCompletionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 class CrmTaskBulkController extends Controller
 {
@@ -33,9 +31,6 @@ class CrmTaskBulkController extends Controller
                 abort_unless(isset($data['revisions'][$task->id]) && (int) $task->board_revision === (int) $data['revisions'][$task->id], 409, 'Jedno z zadań zostało zmienione. Odśwież listę.');
                 if ($data['action'] === 'archive') {
                     Gate::forUser($request->user())->authorize('delete', $task);
-                    if (! app(TaskCompletionService::class)->complete($task)) {
-                        throw ValidationException::withMessages(['action' => 'Zadanie „'.$task->title.'” nie jest wykonane i potwierdzone przez wszystkich.'])->errorBag('bulkTasks');
-                    }
                 }
             }
             foreach ($tasks as $task) {

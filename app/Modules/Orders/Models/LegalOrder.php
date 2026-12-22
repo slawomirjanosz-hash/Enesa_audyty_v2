@@ -11,10 +11,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 class LegalOrder extends Model
 {
+    use SoftDeletes;
+
     protected $guarded = ['id'];
 
     public const STATUSES = ['new' => 'Nowe', 'assessment' => 'W ocenie', 'active' => 'W realizacji', 'waiting' => 'Oczekujące', 'completed' => 'Zakończone', 'cancelled' => 'Anulowane'];
@@ -29,6 +33,11 @@ class LegalOrder extends Model
         static::creating(function (self $order) {
             $order->reference ??= (string) Str::uuid();
         });
+    }
+
+    public function caseDraft(): HasOne
+    {
+        return $this->hasOne(OrderCaseDraft::class, 'legal_order_id');
     }
 
     public function company(): BelongsTo

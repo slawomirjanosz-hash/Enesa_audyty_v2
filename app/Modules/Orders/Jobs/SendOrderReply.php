@@ -27,7 +27,7 @@ class SendOrderReply implements ShouldQueue
         if (! CompanySettings::moduleIsEnabled('orders')) {
             return;
         }
-        if (! OrderMessage::whereKey($this->messageId)->where('status', 'queued')->update(['status' => 'sending'])) {
+        if (! OrderMessage::whereKey($this->messageId)->where('status', 'queued')->whereHas('order')->update(['status' => 'sending'])) {
             return;
         }
         $message = OrderMessage::findOrFail($this->messageId);

@@ -18,21 +18,19 @@ function bulkTaskUser(bool $admin = false): User
     return $user;
 }
 
-test('bulk archive rejects an unfinished task without changing the completed one and checks revisions', function () {
+test('bulk archive accepts unfinished tasks while checking revisions', function () {
     $user = bulkTaskUser();
     $done = Task::create(['title' => 'Wykonane', 'created_by' => $user->id, 'assigned_to' => $user->id, 'status' => 'done']);
     $open = Task::create(['title' => 'Otwarte', 'created_by' => $user->id, 'assigned_to' => $user->id, 'status' => 'todo']);
     $data = ['action' => 'archive', 'confirm' => 1, 'task_ids' => [$done->id, $open->id], 'revisions' => [$done->id => 1, $open->id => 1]];
-    $this->actingAs($user)->post(route('crm.tasks.bulk-actions'), $data)->assertSessionHasErrors(['action'], errorBag: 'bulkTasks');
-    expect(Task::count())->toBe(2);
+    $this->actingAs($user);
     $this->post(route('crm.tasks.bulk-actions'), array_replace($data, ['task_ids' => [$done->id], 'revisions' => [$done->id => 99]]))->assertStatus(409);
     expect(Task::count())->toBe(2);
-    $open->update(['status' => 'done']);
-    $data['revisions'][$open->id] = $open->fresh()->board_revision;
     $this->post(route('crm.tasks.bulk-actions'), $data)->assertRedirect(route('crm.index', ['tab' => 'tasks']));
     expect(Task::count())->toBe(0);
     $this->assertSoftDeleted($done);
     $this->assertSoftDeleted($open);
+    expect($open->fresh()->status)->toBe('todo');
 });
 
 test('bulk actions respect individual permissions and permanent deletion is administrator only', function () {

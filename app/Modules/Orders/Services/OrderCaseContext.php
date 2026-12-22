@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Services;
 
 use App\Modules\Orders\Models\LegalOrder;
+use App\Modules\Orders\Models\OrderSurvey;
 
 class OrderCaseContext
 {
@@ -49,6 +50,7 @@ class OrderCaseContext
             'tasks' => $order->tasks()->where(fn ($q) => $q->whereNull('source_key')->orWhere('source_key', 'not like', '%:review'))->latest('id')->limit(25)->get(['title', 'description', 'status', 'result'])->map(fn ($t) => ['title' => $t->title, 'description' => mb_substr($t->description ?? '', 0, 1500), 'status' => $t->status, 'result' => mb_substr($t->result ?? '', 0, 1500)])->all(),
             'history' => $order->events()->latest('id')->limit(20)->get()->map(fn ($e) => ['date' => $e->created_at->toIso8601String(), 'description' => mb_substr($e->description, 0, 1500)])->all(),
             'proceedings' => $order->proceedings()->latest('id')->limit(5)->get(['court', 'signature', 'type', 'notes'])->toArray(),
+            'survey_answers' => OrderSurvey::where('legal_order_id', $order->id)->whereNotNull('submitted_at')->latest('id')->limit(3)->get()->map(fn ($s) => ['title' => $s->title, 'answers' => collect($s->questions)->map(fn ($q) => ['question' => $q['label'], 'answer' => mb_substr((string) ($s->answers[$q['id']] ?? ''), 0, 1200), 'answer_truncated' => mb_strlen((string) ($s->answers[$q['id']] ?? '')) > 1200])->all()])->all(),
             'documents' => $order->documents()->withoutGlobalScope('legal_order_private')->latest('id')->limit(20)->get(['original_filename', 'legal_stage', 'legal_version'])->toArray(),
         ];
     }

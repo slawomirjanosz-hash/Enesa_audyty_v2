@@ -16,13 +16,13 @@
     </nav>
     @if($section === 'analysis')
         <section class="o-card mail-ai-card">
-            <div class="mail-section-head"><div><h2>Propozycje zadań z wiadomości</h2><p class="o-muted">AI pomaga ustalić, co trzeba zrobić. Decyzję o rozpoczęciu pracy podejmuje pracownik.</p></div><span class="mail-state {{ $ai->enabled ? 'active' : '' }}">{{ $ai->enabled ? 'Analiza włączona' : 'Analiza wyłączona' }}</span></div>
+            <div class="mail-section-head"><div><h2>Asystent zleceń</h2><p class="o-muted">AI analizuje korespondencję i przygotowuje dokument albo jedną prośbę o brakujące dane.</p></div><span class="mail-state {{ $ai->enabled ? 'active' : '' }}">{{ $ai->enabled ? 'Analiza włączona' : 'Analiza wyłączona' }}</span></div>
             <div class="mail-ai-explanation">
                 <article><strong>1. Wiadomość klienta</strong><p>System pobiera tylko wiadomości od nadawców z aktywnych reguł wybranej skrzynki.</p></article>
-                <article><strong>2. Propozycja pracy</strong><p>AI proponuje zadania i termin, jeśli klient podał go w wiadomości. Załączniki nie są analizowane.</p></article>
-                <article><strong>3. Twoja decyzja</strong><p>Pracownik poprawia i zatwierdza propozycje. AI nie wysyła odpowiedzi ani nie wykonuje zadań za pracownika.</p></article>
+                <article><strong>2. Dokument lub uzupełnienie danych</strong><p>Przy kompletnych danych AI przygotowuje projekt dokumentu; istotne braki zbiera w jednej prośbie. Załączniki nie są analizowane.</p></article>
+                <article><strong>3. Twoja decyzja</strong><p>Sprawdzasz dokument lub szkic maila i decydujesz o wysyłce. AI nie tworzy dodatkowych zadań.</p></article>
             </div>
-            <p class="o-muted mail-provider">{{ $ai->ready() ? 'AI jest skonfigurowane.' : 'AI wymaga konfiguracji przez administratora.' }} @if($ai->ready()) Dostawca: {{ $ai->provider === 'anthropic' ? 'Anthropic' : 'OpenAI' }}.@endif Ręczne tworzenie zadań jest zawsze dostępne.</p>
+            <p class="o-muted mail-provider">{{ $ai->ready() ? 'AI jest skonfigurowane.' : 'AI wymaga konfiguracji przez administratora.' }} @if($ai->ready()) Dostawca: {{ $ai->provider === 'anthropic' ? 'Anthropic' : 'OpenAI' }}.@endif Ręczna obsługa zleceń pozostaje dostępna.</p>
             <form method="POST" action="{{ route('orders.settings.ai') }}" class="o-form" data-no-draft>
                 @csrf
                 <label class="o-check mail-toggle-row"><input type="hidden" name="enabled" value="0"><input type="checkbox" name="enabled" value="1" @checked(old('enabled', $ai->enabled)) @disabled(!$ai->ready())> Automatycznie analizuj pobrane wiadomości</label>
@@ -47,12 +47,13 @@
                 @endphp
                 <section class="o-card" aria-labelledby="mailbox-heading">
                     <div class="mail-section-head"><div><h2 id="mailbox-heading">{{ $box->email }}</h2><span class="mail-state {{ $box->enabled ? 'active' : '' }}">{{ $box->enabled ? 'Odbiór włączony' : 'Odbiór wstrzymany' }}</span></div><a class="o-btn" href="{{ route('orders.settings.mailbox.edit', $box) }}"><i class="ti ti-settings" aria-hidden="true"></i> Edytuj połączenie</a></div>
-                    <div class="o-actions">
-                        <form method="POST" action="{{ route('orders.settings.sync', $box) }}">@csrf<button class="o-btn primary" @disabled(!config('orders.real_mail') || !$box->enabled || !$box->senderRules->where('enabled', true)->count())><i class="ti ti-refresh" aria-hidden="true"></i> Pobierz wiadomości</button></form>
-                        <form method="POST" action="{{ route('orders.settings.mailbox.status', $box) }}">@csrf @method('PATCH')<input type="hidden" name="enabled" value="{{ $box->enabled ? 0 : 1 }}"><button class="o-btn">{{ $box->enabled ? 'Wstrzymaj odbiór' : 'Włącz odbiór' }}</button></form>
-                    </div>
-                    <p class="mail-operation-note">Pobieranie obejmuje również wcześniejsze wiadomości z folderu Odebrane od nadawców z aktywnych reguł. Stan przeczytania na serwerze pozostaje bez zmian.</p>
-                    @unless($box->enabled)<p class="mail-operation-note">Odbiór jest wstrzymany. Możesz poprawić konfigurację i wykonać testy przed włączeniem skrzynki.</p>@endunless
+                    <form id="mail-range" method="POST" action="{{ route('orders.settings.import-range', $box) }}" class="o-form">@csrf
+                        <strong>Zakres pobierania poczty</strong>
+                        <div class="mail-connection-grid"><label>Od — wymagane<input type="date" name="import_from" value="{{ old('import_from', $box->import_from?->format('Y-m-d') ?? today('Europe/Warsaw')->format('Y-m-d')) }}" required></label><label>Do — opcjonalnie<input type="date" name="import_until" value="{{ old('import_until', $box->import_until?->format('Y-m-d')) }}"></label></div>
+                        <p class="mail-field-hint">Obie daty obejmują cały wskazany dzień. Puste „Do” pozwala dalej odbierać nowe odpowiedzi. Ustawiona data końcowa ogranicza także automatyczne pobieranie.</p>
+                        <div class="o-actions"><label class="o-check"><input type="checkbox" name="enabled" value="1" @checked(old('enabled', $box->import_from ? $box->enabled : true))> Odbieraj automatycznie w tym zakresie</label><button class="o-btn" name="action" value="save">Zapisz zakres</button><button class="o-btn primary" name="action" value="fetch" @disabled(!config('orders.real_mail') || !$box->senderRules->where('enabled', true)->count())>Zapisz zakres i pobierz</button></div>
+                    </form>
+                    <p class="mail-operation-note">Pobieramy wyłącznie maile od nadawców z aktywnych reguł i z wybranego okresu. Stan przeczytania pozostaje bez zmian.</p>
                     <div class="mail-status-grid" id="connection">
                         @foreach(['imap' => 'Odbiór wiadomości', 'smtp' => 'Połączenie do wysyłania', 'sync' => 'Ostatnie pobranie'] as $kind => $label)
                             @php

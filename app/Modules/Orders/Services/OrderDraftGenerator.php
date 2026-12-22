@@ -2,12 +2,21 @@
 
 namespace App\Modules\Orders\Services;
 
+use App\Modules\Orders\Models\LegalOrder;
 use App\Modules\Orders\Models\OrderTask;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 class OrderDraftGenerator
 {
+    public function generateForOrder(LegalOrder $order): array
+    {
+        $task = new OrderTask(['title' => $order->title, 'description' => $order->description]);
+        $task->setRelation('order', $order);
+
+        return $this->generate($task);
+    }
+
     public function generate(OrderTask $task): array
     {
         $task->loadMissing('order.company');

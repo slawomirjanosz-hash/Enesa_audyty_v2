@@ -9,6 +9,9 @@
     $participantOptions = [];
     $leaveTaskRows = ($personalBoard ?? false) ? ($leaveTasks ?? collect()) : collect();
 @endphp
+@if($archivedBoard)
+@include('boards.archive-list')
+@else
 <div class="task-board" data-board>
     <header class="board-toolbar"><div><h2>{{$archivedBoard ? 'Zarchiwizowane zadania' : 'Zadania'}}</h2><p class="board-muted">Szary: do zrobienia · Pomarańczowy: w trakcie · Zielony: gotowe · Czerwony: po terminie</p></div>@if(($boardManage ?? false) && !$archivedBoard)<button type="button" class="board-primary" data-board-new>+ Dodaj zadanie</button>@endif</header>
     <p data-board-message role="alert" hidden></p>
@@ -30,7 +33,7 @@
         ];
         $permissions = $boardPermissions[$permissionKey];
         $canStatus = $crmTask ? auth()->user()->can('changeStatus',$crmTask) : app(\App\Services\BoardAccessService::class)->changeStatus(auth()->user(),$card);
-        $canArchive = app(\App\Services\TaskCompletionService::class)->canEditContent($crmTask ?? $card, auth()->user()) && $canStatus && ($archivedBoard || app(\App\Services\TaskCompletionService::class)->complete($crmTask ?? $card));
+        $canArchive = app(\App\Services\TaskCompletionService::class)->canEditContent($crmTask ?? $card, auth()->user()) && $canStatus;
         $canStatus = $canStatus && !$archivedBoard;
         $canEditCard = ($boardManage ?? false) && !$crmTask && app(\App\Services\BoardAccessService::class)->edit(auth()->user(),$card) && !$archivedBoard;
         if($canStatus && app(\App\Services\TaskCompletionService::class)->canManagePeople($crmTask ?? $card,auth()->user())) $participantOptions[$permissionKey] ??= \App\Http\Controllers\BoardCollaborationController::candidates($crmTask ?? $card);
@@ -64,3 +67,5 @@
     @endforeach
     </div>
 </div>
+
+@endif

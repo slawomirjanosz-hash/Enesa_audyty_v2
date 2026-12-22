@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Modules\Orders\Http;
+
+use App\Http\Controllers\Controller;
+use App\Modules\Orders\Models\LegalOrder;
+use App\Modules\Orders\Models\OrderAiSetting;
+use App\Modules\Orders\Services\OrderAccess;
+use App\Modules\Orders\Services\OrderCaseDrafts;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+
+class OrderCaseDraftController extends Controller
+{
+    public function store(Request $r, LegalOrder $order)
+    {
+        $access = app(OrderAccess::class);
+        $access->authorize($r->user(), $order);
+        abort_unless($access->manage($r->user(), $order), 403);
+        $ai = OrderAiSetting::configured();
+        if (! $ai->enabled || ! $ai->ready()) {
+            throw ValidationException::withMessages(['ai' => 'Włącz skonfigurowane AI w ustawieniach poczty.']);
+        }
+        $r->validate(['regenerate' => 'nullable|boolean']);
+        app(OrderCaseDrafts::class)->request($order, $r->user()->id, null, $r->boolean('regenerate'));
+
+        return redirect()->route('orders.show', $order)->with('success', 'AI przygotowuje jeden projekt dokumentu dla tego zlecenia.');
+    }
+
+    public function status(Request $r, LegalOrder $order)
+    {
+        $access = app(OrderAccess::class);
+        $access->authorize($r->user(), $order);
+        $order->load(['messages.mailbox', 'caseDraft.document']);
+        $latest = $order->messages->where('direction', 'incoming')->sortByDesc('id')->first();
+        $pending = $latest?->analysis_status === 'pending' || in_array($order->caseDraft?->status, ['queued', 'running'], true);
+        $ai = OrderAiSetting::configured();
+
+        return response()->json(['status' => $pending ? 'pending' : 'done', 'html' => view('orders.case-assistant', [
+            'order' => $order, 'canManage' => $access->manage($r->user(), $order), 'closed' => in_array($order->status, ['completed', 'cancelled'], true),
+            'aiAvailable' => $ai->enabled && $ai->ready(),
+        ])->render()])->header('Cache-Control', 'private, no-store');
+    }
+}

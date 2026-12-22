@@ -93,8 +93,15 @@ class PersonalBoardService
         // Union identifiers first: filters and access restrictions apply before shared pagination.
         ListSearch::apply($base, $request, ['title', 'description'], ['project' => ['number', 'name'], 'audit' => ['number', 'title'], 'assignee' => ['name']]);
         ListSearch::apply($crmBase, $request, ['title', 'description'], ['company' => ['name'], 'crmOpportunity' => ['title'], 'assignedUser' => ['name']]);
-        $union = $base->selectRaw("id, due_date, 'board' AS kind")->toBase()->unionAll($crmBase->selectRaw("id, due_date, 'crm' AS kind")->toBase());
-        $cards = DB::query()->fromSub($union, 'board_rows')->orderByRaw('due_date IS NULL')->orderBy('due_date')->orderBy('kind')->orderBy('id')->paginate(90)->withQueryString();
+        $union = $base->selectRaw("id, due_date, title, status, deleted_at, 'board' AS kind")->toBase()->unionAll($crmBase->selectRaw("id, due_date, title, status, deleted_at, 'crm' AS kind")->toBase());
+        $rows = DB::query()->fromSub($union, 'board_rows');
+        $sort = $request->input('archive_sort');
+        if ($archivedBoard && is_string($sort) && in_array($sort, ['title', 'status', 'due_date', 'deleted_at'], true)) {
+            $rows->orderByRaw($sort.' IS NULL')->orderBy($sort, $request->input('archive_direction') === 'desc' ? 'desc' : 'asc');
+        } else {
+            $archivedBoard ? $rows->orderByDesc('deleted_at') : $rows->orderByRaw('due_date IS NULL')->orderBy('due_date');
+        }
+        $cards = $rows->orderBy('kind')->orderBy('id')->paginate(90)->withQueryString();
         $boardRows = BoardTask::withTrashed()->with(['project', 'audit', 'stage', 'assignee', 'participants', 'createdBy'])->whereIn('id', $cards->getCollection()->where('kind', 'board')->pluck('id'))->get()->keyBy('id');
         $crmRows = Task::withTrashed()->with(['company', 'crmOpportunity', 'assignedUser', 'participants', 'createdBy'])->whereIn('id', $cards->getCollection()->where('kind', 'crm')->pluck('id'))->get()->keyBy('id');
         $cards->setCollection($cards->getCollection()->map(function ($row) use ($boardRows, $crmRows) {

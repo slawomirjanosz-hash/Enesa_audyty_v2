@@ -8,7 +8,9 @@
     abort_if($boardStageId !== null && (!is_string($boardStageId) || !ctype_digit($boardStageId)), 404);
     $boardStage = $boardStageId !== null ? $boardStages->firstWhere('id', (int) $boardStageId) : null;
     abort_if($boardStageId !== null && !$boardStage, 404);
-    $cards = \App\Models\BoardTask::where($boardType.'_id', $boardOwner->id)->when($archivedBoard, fn ($query) => $query->onlyTrashed())->when($boardStage, fn ($query) => $query->where('stage_task_id', $boardStage->id))->with(['assignee','participants','stage','project','audit'])->orderByRaw('due_date IS NULL')->orderBy('due_date')->orderBy('id')->paginate(90, ['*'], 'board_page')->appends(array_filter(['tab'=>'tasks', 'board_stage'=>$boardStage?->id, 'board_archive'=>$archivedBoard ? 1 : null]));
+    $archiveQuery = \App\Models\BoardTask::where($boardType.'_id', $boardOwner->id)->when($archivedBoard, fn ($query) => $query->onlyTrashed())->when($boardStage, fn ($query) => $query->where('stage_task_id', $boardStage->id))->with(['assignee','participants','stage','project','audit'])->orderByRaw('due_date IS NULL')->orderBy('due_date')->orderBy('id');
+    if($archivedBoard) \App\Support\TableSort::apply($archiveQuery, request(), ['title'=>'title','status'=>'status','due_date'=>'due_date','deleted_at'=>'deleted_at'], 'archive');
+    $cards = $archiveQuery->paginate(90, ['*'], 'board_page')->appends(array_filter(['tab'=>'tasks', 'board_stage'=>$boardStage?->id, 'board_archive'=>$archivedBoard ? 1 : null]))->withQueryString();
 @endphp
 <div class="board-owner-layout">
 <nav class="board-stages" aria-label="Etapy harmonogramu">
@@ -25,7 +27,7 @@
 @if($boardStage)<p class="board-stage-heading">Etap: <strong>{{$boardStage->title}}</strong></p>@endif
 @include('boards.cards')
 @if($cards->isEmpty())<p class="board-empty">{{$boardStage ? 'Brak zadań przypisanych do tego etapu.' : 'Brak zadań na tablicy.'}}</p>@endif
-@if($cards->hasPages())<p>Na tej stronie {{$cards->count()}} z {{$cards->total()}} zadań. Liczniki kolumn dotyczą tej strony.</p>{{$cards->links()}}@endif
+@if($cards->hasPages())<p>Na tej stronie {{$cards->count()}} z {{$cards->total()}} zadań.@unless($archivedBoard) Liczniki kolumn dotyczą tej strony.@endunless</p>{{$cards->links()}}@endif
 </div>
 </div>
 @if($boardManage && !$archivedBoard)

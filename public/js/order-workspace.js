@@ -31,6 +31,42 @@
     };
     document.querySelectorAll('[data-draft-poll]').forEach(watch);
     document.querySelectorAll('[data-analysis-poll]').forEach(watch);
+    const watchCase = (panel) => {
+        if (!panel || panel.dataset.watching) return;
+        panel.dataset.watching = '1';
+        panel.addEventListener('input', () => { panel.dataset.edited = '1'; });
+        panel.addEventListener('reset', () => { delete panel.dataset.edited; });
+        let attempts = 0;
+        const poll = async () => {
+            if (!panel.isConnected) return;
+            if (document.hidden) { window.setTimeout(poll, 5000); return; }
+            try {
+                const r = await fetch(panel.dataset.casePoll, {headers: {'Accept': 'application/json'}, credentials: 'same-origin'});
+                if ([401,403,404].includes(r.status)) return;
+                if (!r.ok) throw Error('Assistant unavailable');
+                const data = await r.json();
+                const template = document.createElement('template');
+                template.innerHTML = data.html;
+                const result = template.content.querySelector('.case-assistant-panel');
+                if (result && result.dataset.revision !== panel.dataset.revision) {
+                    if (panel.dataset.edited) {
+                        const note = panel.querySelector('[data-case-state]');
+                        if (note) note.textContent = 'Wynik AI jest aktualizowany. Zachowano wpisywaną wiadomość; nowy wynik zobaczysz po jej wysłaniu lub odświeżeniu.';
+                        delete panel.dataset.watching;
+                        return;
+                    }
+                    panel.replaceWith(result);
+                    if (data.status === 'pending') watchCase(result);
+                    return;
+                }
+                if (data.status !== 'pending') { delete panel.dataset.watching; return; }
+            } catch (_) { /* Preserve edited correspondence during a temporary outage. */ }
+            if (++attempts < 120) window.setTimeout(poll, 4000);
+            else delete panel.dataset.watching;
+        };
+        window.setTimeout(poll, 2500);
+    };
+    document.querySelectorAll('[data-case-poll]').forEach(watchCase);
     document.querySelectorAll('[data-message-poll]').forEach((section) => {
         const poll = async () => {
             if (!section.isConnected) return;
@@ -53,6 +89,7 @@
                     }
                     const note = section.querySelector('[data-mail-sync-status]');
                     if (note) note.textContent = 'Odebrano nowe wiadomości. Najnowsza korespondencja znajduje się na górze.';
+                    watchCase(document.querySelector?.('[data-case-poll]'));
                 }
                 const count = section.querySelector('.case-count');
                 if (count) count.textContent = String(data.total);
