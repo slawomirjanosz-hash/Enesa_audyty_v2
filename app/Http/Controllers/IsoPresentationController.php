@@ -115,11 +115,13 @@ class IsoPresentationController extends Controller
         if (! $lock->get()) {
             throw ValidationException::withMessages(['presentation_file' => 'Trwa przygotowanie innej prezentacji. Spróbuj ponownie za chwilę.']);
         }
+        $previousLimit = (int) ini_get('max_execution_time');
         try {
             @set_time_limit(110);
 
             return $renderer->render($request->file('presentation_file')->getRealPath());
         } finally {
+            @set_time_limit($previousLimit);
             $lock->release();
         }
     }

@@ -1,12 +1,15 @@
 <?php
 
+use App\Http\Controllers\IsoPresentationController;
 use App\Models\Audit;
 use App\Models\AuditType;
 use App\Models\Company;
 use App\Models\IsoPresentation;
 use App\Models\User;
 use App\Services\PresentationRenderer;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Validation\ValidationException;
@@ -198,3 +201,30 @@ test('real server converter renders a PowerPoint to an image and cleans scratch 
     expect($slides)->toHaveCount(1)->and(getimagesizefromstring($slides[0])['mime'])->toBe('image/jpeg');
     expect(File::directories(storage_path('app/private/presentation-conversion')))->toBe([]);
 });
+
+test('presentation conversion restores the previous execution limit and releases its lock on success and failure', function (bool $fails) {
+    $previousLimit = (int) ini_get('max_execution_time');
+    try {
+        set_time_limit(37);
+        $request = Request::create('/', 'POST', [], [], ['presentation_file' => presentationFixture()]);
+        $renderer = Mockery::mock(PresentationRenderer::class);
+        if ($fails) {
+            $renderer->shouldReceive('render')->once()->andThrow(new RuntimeException('conversion failed'));
+        } else {
+            $renderer->shouldReceive('render')->once()->andReturn(['image bytes']);
+        }
+        $method = new ReflectionMethod(IsoPresentationController::class, 'convert');
+        $controller = app(IsoPresentationController::class);
+        if ($fails) {
+            expect(fn () => $method->invoke($controller, $request, $renderer))->toThrow(RuntimeException::class, 'conversion failed');
+        } else {
+            expect($method->invoke($controller, $request, $renderer))->toBe(['image bytes']);
+        }
+        expect((int) ini_get('max_execution_time'))->toBe(37);
+        $lock = Cache::lock('iso-presentation-conversion', 120);
+        expect($lock->get())->toBeTrue();
+        $lock->release();
+    } finally {
+        set_time_limit($previousLimit);
+    }
+})->with([false, true]);
