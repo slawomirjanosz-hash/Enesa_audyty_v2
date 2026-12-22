@@ -21,7 +21,7 @@ class PrepareOrderTaskDraft implements ShouldQueue
 
     public int $tries = 1;
 
-    public int $timeout = 150;
+    public int $timeout = 240;
 
     public bool $failOnTimeout = true;
 

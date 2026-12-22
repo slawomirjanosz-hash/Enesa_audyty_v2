@@ -6,6 +6,39 @@ use App\Modules\Orders\Models\LegalOrder;
 
 class OrderCaseContext
 {
+    public function forDraft(LegalOrder $order): array
+    {
+        $query = $order->messages()->where(fn ($q) => $q->where('direction', 'incoming')->orWhere(fn ($out) => $out->where('direction', 'outgoing')->where('status', 'sent')));
+        $total = (clone $query)->count();
+        $messages = $query->orderByRaw('COALESCE(received_at, sent_at, created_at) desc')->orderByDesc('id')->limit(24)->get();
+        $budget = 96000;
+        $limited = $total > $messages->count();
+        $selected = [];
+        foreach ($messages as $message) {
+            if ($budget <= 0) {
+                $limited = true;
+                break;
+            }
+            $body = mb_substr($message->body ?? '', 0, min(24000, $budget));
+            $truncated = mb_strlen($body) < mb_strlen($message->body ?? '');
+            $limited = $limited || $truncated;
+            $budget -= mb_strlen($body);
+            $selected[] = ['id' => $message->id, 'direction' => $message->direction,
+                'date' => ($message->received_at ?? $message->sent_at ?? $message->created_at)?->toIso8601String(),
+                'subject' => $message->subject, 'body' => $body, 'body_truncated' => $truncated];
+        }
+
+        return [
+            'scope' => 'Wyłącznie ta sprawa. Wiadomości są w kolejności od najstarszej do najnowszej. Nowsza odpowiedź klienta uzupełnia lub koryguje wcześniejsze ustalenia. Wcześniejsze pytania kancelarii nie są dowodem braku danych po otrzymaniu odpowiedzi.',
+            'context_limited' => $limited, 'attachments_read' => false,
+            'order' => ['title' => $order->title, 'description' => mb_substr($order->description ?? '', 0, 15000), 'assessment' => mb_substr($order->assessment ?? '', 0, 8000)],
+            'client_record' => ['note' => 'Kartoteka klienta; rola strony dokumentu musi wynikać z korespondencji.',
+                'name' => $order->company->name, 'address' => $order->company->address, 'postcode' => $order->company->postcode, 'city' => $order->company->city, 'nip' => $order->company->nip],
+            'messages' => array_reverse($selected),
+            'completed_work' => $order->tasks()->where('status', 'completed')->latest('id')->limit(20)->get(['title', 'result'])->map(fn ($task) => ['title' => $task->title, 'result' => mb_substr($task->result ?? '', 0, 3000)])->all(),
+        ];
+    }
+
     public function forOrder(LegalOrder $order): array
     {
         return [

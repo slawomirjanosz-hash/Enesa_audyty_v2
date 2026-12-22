@@ -95,12 +95,14 @@ test('draft requests are idempotent and produce a private Word file with missing
     $zip = new ZipArchive;
     expect($zip->open($file))->toBeTrue();
     $xml = $zip->getFromName('word/document.xml');
+    $header = $zip->getFromName('word/header1.xml');
     $zip->close();
-    expect($xml)->toContain('PROJEKT ROBOCZY', '[BRAK DANYCH: Numer VIN]', '25000');
+    expect($header)->toContain('PROJEKT ROBOCZY');
+    expect($xml)->toContain('[BRAK DANYCH: Dane sprzedającego]', '25000')->not->toContain('DANE DO UZUPEŁNIENIA');
     $this->get(route('orders.download', [$order, $draft->document]))->assertOk();
     $this->get(route('orders.tasks.draft.status', [$order, $task]))->assertOk()->assertJsonPath('status', 'ready');
     $this->get(route('orders.show', $order))->assertOk()->assertSee('Pobierz projekt Word')->assertSee('Gotowy mail z prośbą o brakujące dane')->assertSee('klient@example.invalid');
-    Http::assertSentCount(1);
+    Http::assertSentCount(2);
 });
 
 test('a complete draft needs no clarification email and regeneration preserves previous document versions', function () {
