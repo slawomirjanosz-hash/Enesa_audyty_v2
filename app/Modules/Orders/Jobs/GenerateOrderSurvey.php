@@ -30,7 +30,7 @@ class GenerateOrderSurvey implements ShouldQueue
     {
         $actor = User::find($survey->created_by);
 
-        return CompanySettings::moduleIsEnabled('orders') && $survey->task && $actor?->is_active
+        return $survey->order && CompanySettings::moduleIsEnabled('orders') && $survey->task && $actor?->is_active
             && app(OrderAccess::class)->manage($actor, $survey->order)
             && $survey->task->legal_order_id === $survey->legal_order_id && ! in_array($survey->task->status, ['completed', 'cancelled'], true)
             && ! in_array($survey->order->status, ['completed', 'cancelled'], true);

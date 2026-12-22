@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Orders\Http\OrderCaseDraftController;
 use App\Modules\Orders\Http\OrderController;
 use App\Modules\Orders\Http\OrderMailController;
 use App\Modules\Orders\Http\OrderSettingsController;
@@ -24,6 +25,7 @@ Route::prefix('zlecenia')->name('orders.')->middleware(['auth', 'staff.role', 'a
     Route::get('/ustawienia/skrzynki/{mailbox}/edytuj', [OrderSettingsController::class, 'mailboxEdit'])->name('settings.mailbox.edit');
     Route::put('/ustawienia/skrzynki/{mailbox}', [OrderSettingsController::class, 'mailboxUpdate'])->name('settings.mailbox.update');
     Route::delete('/ustawienia/skrzynki/{mailbox}', [OrderSettingsController::class, 'mailboxDestroy'])->name('settings.mailbox.destroy');
+    Route::post('/ustawienia/skrzynki/{mailbox}/zakres', [OrderSettingsController::class, 'importRange'])->name('settings.import-range');
     Route::patch('/ustawienia/skrzynki/{mailbox}/status', [OrderSettingsController::class, 'mailboxStatus'])->name('settings.mailbox.status');
     Route::get('/ustawienia/skrzynki/{mailbox}/reguly/nowa', [OrderSettingsController::class, 'ruleCreate'])->name('settings.rule.create');
     Route::get('/ustawienia/skrzynki/{mailbox}/reguly/{rule}/edytuj', [OrderSettingsController::class, 'ruleEdit'])->name('settings.rule.edit');
@@ -34,6 +36,7 @@ Route::prefix('zlecenia')->name('orders.')->middleware(['auth', 'staff.role', 'a
     Route::post('/ustawienia/skrzynki/{mailbox}/test/{kind}', [OrderSettingsController::class, 'test'])->whereIn('kind', ['imap', 'smtp'])->name('settings.test');
     Route::post('/ustawienia/skrzynki/{mailbox}/sync', [OrderSettingsController::class, 'sync'])->name('settings.sync');
     Route::get('/{order}', [OrderController::class, 'show'])->whereNumber('order')->name('show');
+    Route::delete('/{order}', [OrderController::class, 'destroy'])->name('destroy');
     Route::put('/{order}', [OrderController::class, 'update'])->name('update');
     Route::get('/{order}/zadania/{task}/projekt-ai', [OrderTaskDraftController::class, 'show'])->name('tasks.draft.status');
     Route::post('/{order}/zadania/{task}/projekt-ai', [OrderTaskDraftController::class, 'store'])->name('tasks.draft');
@@ -43,6 +46,8 @@ Route::prefix('zlecenia')->name('orders.')->middleware(['auth', 'staff.role', 'a
     Route::put('/{order}/zadania/{task}/ankiety/{survey}', [OrderSurveyController::class, 'update'])->name('surveys.update');
     Route::post('/{order}/zadania/{task}/ankiety/{survey}/wylacz', [OrderSurveyController::class, 'revoke'])->name('surveys.revoke');
     Route::get('/{order}/zadania/{task}/ankiety/{survey}/status', [OrderSurveyController::class, 'status'])->name('surveys.status');
+    Route::post('/{order}/dokument-ai', [OrderCaseDraftController::class, 'store'])->name('case-draft.store');
+    Route::get('/{order}/asystent/status', [OrderCaseDraftController::class, 'status'])->name('assistant.status');
     Route::post('/{order}/zadania', [OrderController::class, 'taskStore'])->name('tasks.store');
     Route::put('/{order}/zadania/{task}', [OrderController::class, 'taskUpdate'])->name('tasks.update');
     Route::delete('/{order}/zadania/{task}', [OrderController::class, 'taskDestroy'])->name('tasks.destroy');

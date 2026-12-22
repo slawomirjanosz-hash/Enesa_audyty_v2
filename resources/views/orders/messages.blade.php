@@ -1,5 +1,5 @@
 <section id="messages" class="o-card case-messages" aria-labelledby="case-messages-title" data-message-poll="{{ route('orders.messages.updates', $order) }}" data-last-message-id="{{ $order->messages->max('id') ?? 0 }}">
-    <div class="case-section-heading"><div><p class="case-eyebrow">ROZMOWA Z KLIENTEM</p><h2 id="case-messages-title">Korespondencja <span class="case-count">{{ $order->messages->count() }}</span></h2><p class="case-section-description">Najnowsze wiadomości są na górze. Przy każdej możesz odpowiedzieć lub poprosić AI o propozycje zadań.</p></div><i class="ti ti-messages case-section-icon" aria-hidden="true"></i></div>
+    <div class="case-section-heading"><div><p class="case-eyebrow">ROZMOWA Z KLIENTEM</p><h2 id="case-messages-title">Korespondencja <span class="case-count">{{ $order->messages->count() }}</span></h2><p class="case-section-description">Najnowsze wiadomości są na górze. Odpowiedzi klienta pojawiają się tutaj automatycznie.</p></div><i class="ti ti-messages case-section-icon" aria-hidden="true"></i></div>
     <p class="case-section-description" data-mail-sync-status role="status" aria-live="polite">Odbiór automatyczny: skrzynka jest sprawdzana co minutę. Nowe odpowiedzi pojawią się tutaj bez odświeżania strony.</p>
     <div class="case-message-list">
     @forelse($order->messages->sortByDesc('id') as $message)

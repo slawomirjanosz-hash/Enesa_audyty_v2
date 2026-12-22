@@ -31,7 +31,7 @@ class OrderSurvey extends Model
     public function available(): bool
     {
         return $this->status === 'published' && $this->expires_at?->isFuture() && $this->task && ! in_array($this->task->status, ['completed', 'cancelled'], true)
-            && $this->task->legal_order_id === $this->legal_order_id && ! in_array($this->order->status, ['completed', 'cancelled'], true);
+            && $this->task->legal_order_id === $this->legal_order_id && $this->order && ! in_array($this->order->status, ['completed', 'cancelled'], true);
     }
 
     public function publicUrl(): ?string

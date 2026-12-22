@@ -91,3 +91,27 @@ test('mail polling pauses in hidden tabs stops after revoked access and retries 
     assert.equal(offline.timers.length, 1);
     assert.equal(offline.reply.value, 'Niezapisany szkic odpowiedzi');
 });
+
+function caseWorkspace(edited = false) {
+    const timers = [], listeners = {}, note = {};
+    const result = {dataset: {revision: 'new'}};
+    const panel = {isConnected: true, dataset: {casePoll: '/assistant', revision: 'old'}, addEventListener(name, fn) {listeners[name] = fn;}, querySelector() {return note;}, replaceWith(node) {this.replacement = node;}};
+    const document = {hidden: false, querySelectorAll: selector => selector === '[data-case-poll]' ? [panel] : [], createElement: () => ({content: {querySelector: () => result}})};
+    vm.runInNewContext(source, {document, window: {setTimeout(fn) {timers.push(fn);}}, fetch: async () => ({ok: true, json: async () => ({status: 'done', html: 'new assistant result'})})});
+    if (edited) listeners.input();
+    return {panel, result, note, timers};
+}
+
+test('compact assistant updates one panel when analysis finishes without adding task cards', async () => {
+    const state = caseWorkspace();
+    await state.timers.shift()();
+    assert.equal(state.panel.replacement, state.result);
+    assert.equal(state.timers.length, 0);
+});
+
+test('compact assistant never overwrites a clarification email being edited', async () => {
+    const state = caseWorkspace(true);
+    await state.timers.shift()();
+    assert.equal(state.panel.replacement, undefined);
+    assert.match(state.note.textContent, /Zachowano wpisywaną wiadomość/);
+});

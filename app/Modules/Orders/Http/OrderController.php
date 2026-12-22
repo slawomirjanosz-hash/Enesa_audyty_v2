@@ -140,7 +140,7 @@ class OrderController extends Controller
 
     private function detail(Request $r, LegalOrder $order): array
     {
-        $order->load(['company', 'owner', 'members', 'tasks.assignee', 'tasks.surveys', 'tasks.draft.document', 'tasks.draft.sourceMessage.mailbox', 'times.user', 'times.task', 'events.user', 'proceedings', 'documents', 'messages.mailbox']);
+        $order->load(['company', 'owner', 'members', 'caseDraft.document', 'tasks.assignee', 'tasks.surveys', 'tasks.draft.document', 'tasks.draft.sourceMessage.mailbox', 'times.user', 'times.task', 'events.user', 'proceedings', 'documents', 'messages.mailbox']);
 
         return ['order' => $order, 'workers' => $this->access->workers(), 'canManage' => $this->access->manage($r->user(), $order),
             'moveTargets' => LegalOrder::visibleTo($r->user())->whereKeyNot($order->id)->whereNotIn('status', ['completed', 'cancelled'])->latest('id')->limit(100)->get(),
@@ -192,6 +192,20 @@ class OrderController extends Controller
         });
 
         return back()->with('success', 'Zapisano zlecenie.');
+    }
+
+    public function destroy(Request $r, LegalOrder $order)
+    {
+        $this->manageable($r, $order);
+        $r->validate(['confirm_delete' => 'required|accepted']);
+        DB::transaction(function () use ($r, $order) {
+            $current = LegalOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $current->messages()->whereIn('status', ['queued', 'sending'])->where('direction', 'outgoing')->update(['status' => 'failed']);
+            OrderEvent::record($current, 'deleted', 'Usunięto zlecenie z aktywnego widoku.', $r->user()->id);
+            $current->delete();
+        });
+
+        return redirect()->route('orders.index')->with('success', 'Usunięto zlecenie. Te same pobrane maile nie utworzą go ponownie.');
     }
 
     public function taskStore(Request $r, LegalOrder $order)

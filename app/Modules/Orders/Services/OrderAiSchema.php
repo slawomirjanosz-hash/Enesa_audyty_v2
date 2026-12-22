@@ -20,7 +20,7 @@ class OrderAiSchema
             'summary' => ['type' => 'string'], 'missing_fields' => self::strings(), 'warnings' => self::strings(),
             'email_subject' => ['type' => ['string', 'null']], 'email_body' => ['type' => ['string', 'null']],
             'next_steps' => ['type' => 'array', 'items' => self::object(['action' => ['type' => 'string'], 'reason' => ['type' => 'string']])],
-            'tasks' => ['type' => 'array', 'items' => self::object(['title' => ['type' => 'string'], 'description' => ['type' => 'string'], 'due_date' => ['type' => ['string', 'null']], 'document_requested' => ['type' => 'boolean']])],
+            'document_requested' => ['type' => 'boolean'],
         ]);
     }
 

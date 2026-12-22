@@ -19,7 +19,7 @@ class SyncOrderMailbox implements ShouldBeUnique, ShouldQueue
 
     public int $uniqueFor = 600;
 
-    public function __construct(public int $mailboxId)
+    public function __construct(public int $mailboxId, public bool $once = false)
     {
         $this->onQueue('orders-mail');
     }
@@ -35,7 +35,7 @@ class SyncOrderMailbox implements ShouldBeUnique, ShouldQueue
             return;
         }
         $box = OrderMailbox::find($this->mailboxId);
-        if (! $box || ! $box->enabled) {
+        if (! $box || (! $box->enabled && ! $this->once) || ! $box->import_from) {
             return;
         }
         try {

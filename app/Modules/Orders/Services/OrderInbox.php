@@ -7,7 +7,6 @@ use App\Modules\Orders\Models\LegalOrder;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderMailbox;
 use App\Modules\Orders\Models\OrderMessage;
-use App\Modules\Orders\Models\OrderTask;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -29,14 +28,17 @@ class OrderInbox
     public function ingest(OrderMailbox $box, array $data): ?OrderMessage
     {
         $sender = mb_strtolower(trim($data['sender']));
-        if (! $this->accepted($box, $sender)) {
+        if (! $box->includesDate($data['received_at'] ?? now()) || ! $this->accepted($box, $sender)) {
             return null;
         }
         $files = [];
         $diskName = config('orders.document_disk', 'local');
         try {
             return DB::transaction(function () use ($box, $data, $sender, &$files, $diskName) {
-                OrderMailbox::whereKey($box->id)->lockForUpdate()->firstOrFail();
+                $currentBox = OrderMailbox::whereKey($box->id)->lockForUpdate()->firstOrFail();
+                if (! $currentBox->includesDate($data['received_at'] ?? now())) {
+                    return null;
+                }
                 if ($existing = OrderMessage::where('mailbox_id', $box->id)->where('source_key', $data['source_key'])->first()) {
                     return $existing;
                 }
@@ -73,8 +75,7 @@ class OrderInbox
                 }
                 if ($new) {
                     OrderEvent::record($order, 'created', 'Automatycznie utworzono zlecenie z wiadomości od '.$sender.'.');
-                    OrderTask::create(['legal_order_id' => $order->id, 'title' => $message->subject ?: 'Oceń nowe zlecenie', 'description' => 'Sprawdź wiadomość i zatwierdź zakres pracy.',
-                        'assigned_to' => $order->owner_id, 'status' => 'proposed', 'source_key' => 'message:'.$message->id.':review']);
+
                 }
                 OrderEvent::record($order, 'message', 'Odebrano wiadomość: '.$message->subject.'.');
                 AnalyzeOrderMessage::dispatch($message->id)->afterCommit();

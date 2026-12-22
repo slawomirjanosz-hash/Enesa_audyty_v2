@@ -5,6 +5,7 @@ use App\Models\CompanySettings;
 use App\Models\Document;
 use App\Models\User;
 use App\Modules\Orders\Jobs\AnalyzeOrderMessage;
+use App\Modules\Orders\Jobs\PrepareOrderCaseDraft;
 use App\Modules\Orders\Jobs\PrepareOrderTaskDraft;
 use App\Modules\Orders\Jobs\SendOrderReply;
 use App\Modules\Orders\Models\LegalOrder;
@@ -65,10 +66,9 @@ test('case detail prioritizes actionable tasks and readable correspondence over 
     $owner = experienceWorker();
     [$order, $task] = experienceCase($owner);
     $page = $this->actingAs($owner)->get(route('orders.show', $order))->assertOk()
-        ->assertSee('TWÓJ NASTĘPNY KROK')->assertSee('Zatwierdź zadanie')->assertSee('Przeanalizuj zadanie z AI')
-        ->assertSee('Zaproponuj zadania z tej wiadomości')->assertDontSee('Analizuj przez AI');
+        ->assertSee('Asystent zlecenia')->assertSee('Przygotuj dokument')->assertSee('Usuń zlecenie')->assertDontSee('TWÓJ NASTĘPNY KROK');
     $html = $page->getContent();
-    expect(strpos($html, 'id="tasks"'))->toBeLessThan(strpos($html, 'id="messages"'));
+    expect(strpos($html, 'id="messages"'))->toBeLessThan(strpos($html, 'id="tasks"'));
     expect(strpos($html, 'id="messages"'))->toBeLessThan(strpos($html, 'id="overview"'));
     $this->put(route('orders.tasks.update', [$order, $task]), ['title' => $task->title, 'description' => $task->description, 'assigned_to' => $owner->id, 'status' => 'todo'])->assertSessionHasNoErrors();
     expect($task->fresh()->status)->toBe('todo');
@@ -171,10 +171,10 @@ test('document tasks recognized during analysis automatically queue a draft with
     [$order, $task, $message] = experienceCase($owner);
     $task->delete();
     $analyzer = Mockery::mock(OrderAnalyzer::class);
-    $analyzer->shouldReceive('analyze')->once()->andReturn(['summary' => 'Prośba o umowę.', 'tasks' => [['title' => 'Przygotuj umowę', 'description' => 'Projekt umowy', 'due_date' => null, 'document_requested' => true]]]);
+    $analyzer->shouldReceive('analyze')->once()->andReturn(['summary' => 'Prośba o umowę.', 'missing_fields' => [], 'document_requested' => true]);
     (new AnalyzeOrderMessage($message->id))->handle($analyzer);
-    expect($order->tasks()->count())->toBe(1);
-    Queue::assertPushed(PrepareOrderTaskDraft::class, 1);
+    expect($order->tasks()->count())->toBe(0);
+    Queue::assertPushed(PrepareOrderCaseDraft::class, 1);
     expect(OrderMessage::where('direction', 'outgoing')->count())->toBe(0);
 });
 
@@ -255,4 +255,41 @@ test('complete document data suppresses unnecessary email and shares the essenti
     $data = (new OrderDraftGenerator)->generate($task);
     expect($data['email_subject'])->toBeNull()->and($data['email_body'])->toBeNull()->and($data['missing_fields'])->toBe([]);
     Http::assertSent(fn ($request) => str_contains($request['system'], 'nie generuj maila tylko po to') && str_contains($request['system'], 'Sam adres e-mail i nieopisana relacja nadawcy'));
+});
+
+test('one case document is generated privately without a persisted task or automatic outgoing email', function () {
+    $owner = experienceWorker();
+    [$order, $task, $message] = experienceCase($owner);
+    $task->forceDelete();
+    $this->actingAs($owner)->post(route('orders.case-draft.store', $order))->assertSessionHasNoErrors();
+    $this->post(route('orders.case-draft.store', $order))->assertSessionHasNoErrors();
+    Queue::assertPushed(PrepareOrderCaseDraft::class, 1);
+    $draft = $order->caseDraft()->firstOrFail();
+    experienceFake(experienceResponse(['missing_fields' => [], 'content' => 'Projekt umowy na podstawie korespondencji.']));
+    $job = new PrepareOrderCaseDraft($draft->id, $draft->request_token);
+    $job->handle(new OrderDraftGenerator);
+    $job->handle(new OrderDraftGenerator);
+    $draft->refresh();
+    expect($draft->status)->toBe('ready')->and($draft->version)->toBe(1)->and($draft->email_body)->toBeNull()->and($order->tasks()->count())->toBe(0);
+    Storage::disk('s3')->assertExists($draft->document->stored_path);
+    $this->get(route('orders.show', $order))->assertOk()->assertSee('Pobierz Word')->assertSee('wersja 1');
+    $message->update(['analysis_status' => 'done']);
+    $this->getJson(route('orders.assistant.status', $order))->assertOk()->assertJsonPath('status', 'done');
+    expect(OrderMessage::where('direction', 'outgoing')->count())->toBe(0);
+    Http::assertSentCount(1);
+});
+
+test('essential missing data produces one clarification and no automatic case draft or task', function () {
+    $owner = experienceWorker();
+    [$order, $task, $message] = experienceCase($owner);
+    $task->forceDelete();
+    $analyzer = Mockery::mock(OrderAnalyzer::class);
+    $analyzer->shouldReceive('analyze')->once()->andReturn(['summary' => 'Potrzebny VIN', 'missing_fields' => ['VIN'], 'email_subject' => 'Dane do umowy', 'email_body' => 'Proszę podać VIN.', 'next_steps' => [['action' => 'Uzyskaj VIN', 'reason' => 'Identyfikacja auta']], 'document_requested' => true]);
+    $job = new AnalyzeOrderMessage($message->id);
+    $job->handle($analyzer);
+    $job->handle($analyzer);
+    expect($order->tasks()->count())->toBe(0)->and($order->caseDraft()->count())->toBe(0);
+    Queue::assertNotPushed(PrepareOrderCaseDraft::class);
+    Queue::assertNotPushed(SendOrderReply::class);
+    $this->actingAs($owner)->get(route('orders.show', $order))->assertOk()->assertSee('Gotowa prośba do klienta')->assertSee('Proszę podać VIN.');
 });

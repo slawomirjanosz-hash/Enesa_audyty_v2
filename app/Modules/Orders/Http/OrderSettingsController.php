@@ -95,7 +95,7 @@ class OrderSettingsController extends Controller
         }
         unset($data['after_save']);
         $mailbox->fill($data);
-        $mailbox->enabled = $r->boolean('enabled');
+        $mailbox->enabled = $r->boolean('enabled') && (bool) $mailbox->import_from;
         $mailbox->sender_filter_enabled = true;
         if ($mailbox->isDirty(['email', 'imap_host', 'imap_port', 'imap_encryption', 'username', 'password'])) {
             $mailbox->imap_test_status = null;
@@ -132,6 +132,9 @@ class OrderSettingsController extends Controller
     {
         $this->check($r);
         $r->validate(['enabled' => 'required|boolean']);
+        if ($r->boolean('enabled') && ! $mailbox->import_from) {
+            throw ValidationException::withMessages(['import_from' => 'Najpierw ustaw zakres dat pobierania.']);
+        }
         $mailbox->update(['enabled' => $r->boolean('enabled'), 'sender_filter_enabled' => true]);
 
         return $this->backToMailbox($mailbox)->with('success', $mailbox->enabled ? 'Włączono odbiór z tej skrzynki. Obejmuje wyłącznie nadawców z aktywnych reguł.' : 'Wstrzymano odbiór z tej skrzynki. Zapisane wiadomości i reguły pozostają dostępne.');
@@ -261,6 +264,21 @@ class OrderSettingsController extends Controller
         return 'Nie udało się połączyć. Wybierz „Edytuj połączenie” i sprawdź adres serwera, port oraz szyfrowanie.';
     }
 
+    public function importRange(Request $r, OrderMailbox $mailbox)
+    {
+        $this->check($r);
+        $data = $r->validate(['import_from' => 'required|date_format:Y-m-d', 'import_until' => 'nullable|date_format:Y-m-d|after_or_equal:import_from', 'enabled' => 'nullable|boolean', 'action' => 'required|in:save,fetch']);
+        $mailbox->update(['import_from' => $data['import_from'], 'import_until' => $data['import_until'] ?? null, 'enabled' => $r->boolean('enabled'), 'sync_status' => null]);
+        if ($data['action'] === 'fetch') {
+            if (! config('orders.real_mail') || ! $mailbox->senderRules()->where('enabled', true)->exists()) {
+                return $this->backToMailbox($mailbox)->with('error', 'Zapisano zakres. Do pobrania potrzebne są włączone połączenia i aktywna reguła nadawcy.');
+            }
+            SyncOrderMailbox::dispatch($mailbox->id, ! $mailbox->enabled);
+        }
+
+        return $this->backToMailbox($mailbox)->with('success', $data['action'] === 'fetch' ? 'Zapisano zakres i zlecono pobranie wyłącznie wiadomości z tego okresu.' : 'Zapisano zakres pobierania.');
+    }
+
     public function sync(Request $r, OrderMailbox $mailbox)
     {
         $this->check($r);
@@ -269,6 +287,9 @@ class OrderSettingsController extends Controller
         }
         if (! $mailbox->senderRules()->where('enabled', true)->exists()) {
             return $this->backToMailbox($mailbox)->with('error', 'Dodaj co najmniej jedną aktywną regułę klienta. Bez niej żadna wiadomość nie zostanie pobrana.');
+        }
+        if (! $mailbox->import_from) {
+            return $this->backToMailbox($mailbox)->with('error', 'Najpierw ustaw datę początkową pobierania.');
         }
         SyncOrderMailbox::dispatch($mailbox->id);
 

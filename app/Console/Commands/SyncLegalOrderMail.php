@@ -18,7 +18,7 @@ class SyncLegalOrderMail extends Command
         if (! CompanySettings::moduleIsEnabled('orders') || ! config('orders.real_mail')) {
             return self::SUCCESS;
         }
-        OrderMailbox::where('enabled', true)->each(fn ($box) => SyncOrderMailbox::dispatch($box->id));
+        OrderMailbox::where('enabled', true)->whereNotNull('import_from')->each(fn ($box) => SyncOrderMailbox::dispatch($box->id));
         $this->info('Zlecono synchronizację aktywnych skrzynek.');
 
         return self::SUCCESS;

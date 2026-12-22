@@ -37,6 +37,9 @@ class ImapSmtpProvider implements MailProvider
 
     public function receive(Mailbox $box): iterable
     {
+        if (! $box->import_from) {
+            return;
+        }
         $senders = $box->sender_filter_enabled ? $box->senderRules()->where('enabled', true)->pluck('sender_email')->all() : [null];
         if (! $senders) {
             return;
@@ -46,7 +49,10 @@ class ImapSmtpProvider implements MailProvider
             $c->connect();
             $folder = $c->getFolder('INBOX');
             foreach ($senders as $senderFilter) {
-                $query = $folder->messages()->all()->leaveUnread()->setFetchBody(false);
+                $query = $folder->messages()->all()->leaveUnread()->setFetchBody(false)->whereSince($box->import_from);
+                if ($box->import_until) {
+                    $query->whereBefore($box->import_until->copy()->addDay());
+                }
                 if ($senderFilter !== null) {
                     $query->from($senderFilter);
                 }

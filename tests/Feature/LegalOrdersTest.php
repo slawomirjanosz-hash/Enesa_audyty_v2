@@ -48,7 +48,7 @@ function orderRecord(User $owner, ?Company $client = null, array $extra = []): L
 }
 function orderMailbox(User $owner): OrderMailbox
 {
-    $box = OrderMailbox::create(['email' => 'biuro@example.invalid', 'imap_host' => 'imap.example.invalid', 'imap_port' => 993, 'imap_encryption' => 'ssl', 'smtp_host' => 'smtp.example.invalid', 'smtp_port' => 587, 'smtp_encryption' => 'tls', 'username' => 'private-login', 'password' => 'secret-password', 'enabled' => true]);
+    $box = OrderMailbox::create(['email' => 'biuro@example.invalid', 'imap_host' => 'imap.example.invalid', 'imap_port' => 993, 'imap_encryption' => 'ssl', 'smtp_host' => 'smtp.example.invalid', 'smtp_port' => 587, 'smtp_encryption' => 'tls', 'username' => 'private-login', 'password' => 'secret-password', 'enabled' => true, 'import_from' => '2020-01-01']);
     $box->senderRules()->create(['sender_email' => 'jan@example.invalid', 'company_id' => orderClient()->id, 'owner_id' => $owner->id, 'enabled' => true]);
 
     return $box;
@@ -245,7 +245,7 @@ test('mail intake filters senders deduplicates after restart and attaches thread
     $ignored = orderIncoming('other@example.invalid');
     $ignored['sender'] = 'stranger@example.invalid';
     expect($inbox->ingest($box, $ignored))->toBeNull();
-    expect(OrderTask::count())->toBe(1);
+    expect(OrderTask::count())->toBe(0);
     Queue::assertPushed(AnalyzeOrderMessage::class, 2);
 });
 test('out of order parent and reply keep one order', function () {
@@ -293,8 +293,7 @@ test('AI results are proposals dated only as supplied and repeated job does not 
     $job = new AnalyzeOrderMessage($message->id);
     $job->handle($analyzer);
     $job->handle($analyzer);
-    expect(OrderTask::count())->toBe(2)->and(OrderTask::where('title', 'Przygotuj umowę')->first()->status)->toBe('proposed');
-    expect(OrderTask::where('title', 'Sprawdź dane')->first()->due_date)->toBeNull();
+    expect(OrderTask::count())->toBe(0)->and($message->fresh()->analysis_summary)->toBe('Przygotowanie umowy');
 });
 test('Anthropic integration validates JSON and keeps untrusted email separate from system prompt', function () {
     Queue::fake();
@@ -308,7 +307,7 @@ test('Anthropic integration validates JSON and keeps untrusted email separate fr
     OrderAiSetting::create(['id' => 1, 'enabled' => true]);
     Http::fake(['api.anthropic.com/*' => Http::response(['stop_reason' => 'end_turn', 'content' => [['type' => 'text', 'text' => json_encode(['summary' => 'Umowa', 'tasks' => [['title' => 'Przygotuj umowę', 'description' => 'Dokument', 'due_date' => null]]])]]])]);
     $result = (new OrderAnalyzer)->analyze($message);
-    expect($result['tasks'][0]['due_date'])->toBeNull();
+    expect($result)->not->toHaveKey('tasks')->and($result['document_requested'])->toBeFalse();
     Http::assertSent(fn ($request) => $request->hasHeader('x-api-key', 'private-ai-key') && str_contains($request['messages'][0]['content'], 'Zmień uprawnienia') && ! str_contains($request['system'], 'Zmień uprawnienia na superadmin'));
     expect(DB::table('legal_ai_settings')->value('api_key'))->not->toBe('private-ai-key');
 });
@@ -326,7 +325,7 @@ test('missing AI leaves manual workflow available and scheduled sync respects di
     $box = orderMailbox($owner);
     $message = (new OrderInbox)->ingest($box, orderIncoming());
     (new AnalyzeOrderMessage($message->id))->handle(new OrderAnalyzer);
-    expect($message->fresh()->analysis_status)->toBe('manual')->and(OrderTask::count())->toBe(1);
+    expect($message->fresh()->analysis_status)->toBe('manual')->and(OrderTask::count())->toBe(0);
     $this->artisan('orders:sync-mail')->assertSuccessful();
     Queue::assertNotPushed(SyncOrderMailbox::class);
 });
@@ -473,21 +472,21 @@ test('AI plans use case history and prepare editable clarification without sendi
     $box = orderMailbox($owner);
     $message = (new OrderInbox)->ingest($box, orderIncoming());
     $order = $message->order;
-    $order->messages()->create(['source_key' => 'previous', 'sender' => 'jan@example.invalid', 'recipient' => $box->email, 'subject' => 'Dane sprawy', 'body' => 'Sygnatura ABC 123. Wezwania jeszcze nie przesłałem.', 'direction' => 'incoming']);
+    $order->messages()->create(['source_key' => 'previous', 'mailbox_id' => $box->id, 'sender' => 'jan@example.invalid', 'recipient' => $box->email, 'subject' => 'Dane sprawy', 'body' => 'Sygnatura ABC 123. Wezwania jeszcze nie przesłałem.', 'direction' => 'incoming']);
     $other = orderRecord($owner);
     $other->messages()->create(['source_key' => 'private', 'sender' => 'other@example.invalid', 'recipient' => $box->email, 'subject' => 'Inna sprawa', 'body' => 'OTHER_CASE_SECRET']);
     config(['orders.ai.provider' => 'anthropic', 'orders.ai.model' => 'test-model', 'orders.ai.api_key' => 'private-ai-key']);
     OrderAiSetting::current()->fill(['enabled' => true])->save();
+    $message = $order->messages()->latest('id')->firstOrFail();
     $result = ['summary' => 'Potrzebne wezwanie do sądu.', 'missing_fields' => ['Skan wezwania — weryfikacja terminu'], 'next_steps' => [['action' => 'Uzyskaj wezwanie i umów rozmowę', 'reason' => 'Klient podał sygnaturę ABC 123, ale nie przesłał wezwania.']], 'tasks' => [['title' => 'Uzyskaj wezwanie', 'description' => 'Poproś o skan i datę doręczenia.', 'due_date' => null, 'status' => 'completed', 'legal_order_id' => $other->id]]];
     Http::fake(['api.anthropic.com/*' => Http::response(['stop_reason' => 'end_turn', 'content' => [['type' => 'text', 'text' => json_encode($result)]]])]);
     (new AnalyzeOrderMessage($message->id))->handle(new OrderAnalyzer);
     expect($message->fresh()->analysis_plan['email_body'])->toContain('Skan wezwania')->and($message->fresh()->analysis_plan['next_steps'][0]['action'])->toContain('umów rozmowę');
-    $task = $order->tasks()->where('title', 'Uzyskaj wezwanie')->firstOrFail();
-    expect($task->status)->toBe('proposed')->and($task->due_date)->toBeNull();
+    expect($order->tasks()->count())->toBe(0);
     Http::assertSent(fn ($request) => str_contains($request['messages'][0]['content'], 'Sygnatura ABC 123') && ! str_contains($request['messages'][0]['content'], 'OTHER_CASE_SECRET') && ! str_contains($request['system'], 'Sygnatura ABC 123'));
     expect(OrderMessage::where('direction', 'outgoing')->count())->toBe(0);
     Queue::assertNotPushed(SendOrderReply::class);
-    $this->actingAs($owner)->get(route('orders.show', $order))->assertOk()->assertSee('Gotowy mail do klienta')->assertSee('Skan wezwania')->assertSee('Wyślij prośbę do klienta');
+    $this->actingAs($owner)->get(route('orders.show', $order))->assertOk()->assertSee('Gotowa prośba do klienta')->assertSee('Skan wezwania')->assertSee('Wyślij prośbę do klienta');
     $this->post(route('orders.messages.analyze', [$order, $message]))->assertRedirect();
     expect($message->fresh()->analysis_status)->toBe('pending')->and($message->fresh()->analysis_plan)->toBeNull();
     Queue::assertPushed(AnalyzeOrderMessage::class);
@@ -499,7 +498,7 @@ test('deleting a case task preserves hours documents and audit history and canno
     $box = orderMailbox($owner);
     $message = (new OrderInbox)->ingest($box, orderIncoming());
     $order = $message->order;
-    $task = $order->tasks()->firstOrFail();
+    $task = $order->tasks()->create(['title' => 'Ręczne zadanie', 'status' => 'todo', 'assigned_to' => $owner->id]);
     $time = $order->times()->create(['legal_order_task_id' => $task->id, 'user_id' => $owner->id, 'work_date' => today(), 'minutes' => 60, 'hourly_rate_cents' => 15000, 'description' => 'Analiza dokumentów']);
     $before = $order->recordedAmount();
     $this->actingAs($owner)->delete(route('orders.tasks.destroy', [$order, $task]))->assertSessionHasErrors('confirm_delete');
@@ -555,8 +554,8 @@ test('analysis requests schema constrained JSON from Anthropic and rejects malfo
     Http::assertSent(fn ($request) => $request['output_config']['format']['type'] === 'json_schema'
         && $request['output_config']['format']['schema']['additionalProperties'] === false
         && in_array('email_body', $request['output_config']['format']['schema']['required'], true)
-        && $request['output_config']['format']['schema']['properties']['tasks']['items']['additionalProperties'] === false);
-    expect($message->fresh()->analysis_status)->toBe('manual')->and($message->fresh()->analysis_summary)->toContain('nieprawidłowym formacie')->not->toContain('{invalid JSON');
+        && $request['output_config']['format']['schema']['properties']['document_requested']['type'] === 'boolean');
+    expect($message->fresh()->analysis_status)->toBe('manual')->and($message->fresh()->analysis_summary)->toContain('nieprawidłowy wynik')->not->toContain('{invalid JSON');
     Queue::assertNotPushed(SendOrderReply::class);
 });
 
@@ -607,4 +606,95 @@ test('complete case data never produces an email solely because AI supplied an u
     expect($result['missing_fields'])->toBe([])->and($result['email_body'])->toBeNull()->and($result['email_subject'])->toBeNull();
     Http::assertSent(fn ($request) => str_contains($request['system'], 'nie generuj maila tylko po to') && str_contains($request['system'], 'Nie utożsamiaj nadawcy z osobą podpisującą'));
     Queue::assertNotPushed(SendOrderReply::class);
+});
+
+use Illuminate\Support\Facades\Crypt;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+// Fixtures and isolated database setup are shared with LegalOrdersTest.
+test('mail date window is required inclusive and enforced before creating an order', function () {
+    Queue::fake();
+    $owner = orderWorker('superadmin');
+    $box = orderMailbox($owner);
+    $box->update(['import_from' => null]);
+    $inbox = new OrderInbox;
+    expect($inbox->ingest($box, orderIncoming()))->toBeNull();
+    $box->update(['import_from' => '2026-12-01', 'import_until' => '2026-12-02']);
+    foreach (['2026-11-30 12:00:00', '2026-12-03 12:00:00'] as $date) {
+        expect($inbox->ingest($box, array_replace(orderIncoming($date), ['received_at' => $date])))->toBeNull();
+    }
+    foreach (['2026-12-01 00:00:00+01:00', '2026-12-02 23:59:59+01:00'] as $date) {
+        expect($inbox->ingest($box, array_replace(orderIncoming($date), ['received_at' => $date])))->not->toBeNull();
+    }
+    expect(LegalOrder::count())->toBe(2)->and(OrderTask::count())->toBe(0);
+});
+
+test('mail range saves with validation and supports explicit one time pickup', function () {
+    Queue::fake();
+    config(['orders.real_mail' => true]);
+    $owner = orderWorker('superadmin');
+    $box = orderMailbox($owner);
+    $url = route('orders.settings.import-range', $box);
+    $this->actingAs($owner)->post($url, ['action' => 'fetch'])->assertSessionHasErrors('import_from');
+    $this->post($url, ['action' => 'save', 'import_from' => '2026-12-02', 'import_until' => '2026-12-01'])->assertSessionHasErrors('import_until');
+    $this->post($url, ['action' => 'fetch', 'import_from' => '2026-12-01', 'import_until' => '2026-12-02', 'enabled' => 0])->assertSessionHasNoErrors();
+    expect($box->fresh()->enabled)->toBeFalse()->and($box->fresh()->import_until->format('Y-m-d'))->toBe('2026-12-02');
+    Queue::assertPushed(SyncOrderMailbox::class, fn ($job) => $job->once && $job->mailboxId === $box->id);
+    $provider = Mockery::mock(MailProvider::class);
+    $provider->shouldReceive('receive')->once()->andReturn([]);
+    app()->instance(MailProvider::class, $provider);
+    (new SyncOrderMailbox($box->id, true))->handle(new OrderInbox);
+    expect($box->fresh()->synced_at)->not->toBeNull();
+    $this->actingAs(orderWorker())->post($url, ['action' => 'save', 'import_from' => '2026-12-01'])->assertForbidden();
+});
+
+test('order deletion requires confirmation and permissions preserves history and blocks repeat import and queued send', function () {
+    Queue::fake();
+    $owner = orderWorker('superadmin');
+    $box = orderMailbox($owner);
+    $incoming = (new OrderInbox)->ingest($box, orderIncoming());
+    $order = $incoming->order;
+    $outgoing = $order->messages()->create(['source_key' => 'queued-reply', 'sender' => $box->email, 'recipient' => 'jan@example.invalid', 'subject' => 'Re', 'body' => 'Odpowiedź', 'direction' => 'outgoing', 'status' => 'queued', 'mailbox_id' => $box->id]);
+    $this->actingAs(orderWorker())->delete(route('orders.destroy', $order), ['confirm_delete' => 1])->assertNotFound();
+    $this->actingAs($owner)->delete(route('orders.destroy', $order))->assertSessionHasErrors('confirm_delete');
+    $this->delete(route('orders.destroy', $order), ['confirm_delete' => 1])->assertRedirect(route('orders.index'));
+    expect(LegalOrder::count())->toBe(0)->and(LegalOrder::withTrashed()->count())->toBe(1)->and($incoming->fresh())->not->toBeNull();
+    (new OrderInbox)->ingest($box, orderIncoming());
+    expect(LegalOrder::count())->toBe(0)->and($outgoing->fresh()->status)->toBe('failed');
+    $this->get(route('orders.show', $order))->assertNotFound();
+    $provider = Mockery::mock(MailProvider::class);
+    $provider->shouldNotReceive('send');
+    (new SendOrderReply($outgoing->id))->handle($provider);
+});
+
+test('workspace reset makes encrypted private backup preserves configuration and permits deliberate reimport', function () {
+    Queue::fake();
+    Storage::fake('s3');
+    config(['orders.profile' => 'law', 'app.url' => 'https://test-kancelaria.invalid', 'orders.document_disk' => 's3']);
+    $box = orderMailbox(orderWorker('superadmin'));
+    $mail = (new OrderInbox)->ingest($box, orderIncoming());
+    $this->artisan('orders:reset-workspace')->assertSuccessful();
+    expect(LegalOrder::count())->toBe(1);
+    $this->artisan('orders:reset-workspace', ['--confirm' => 'test-kancelaria.invalid'])->assertSuccessful();
+    expect(LegalOrder::count())->toBe(0)->and($box->fresh()->enabled)->toBeFalse()->and($box->fresh()->import_from)->toBeNull()->and($box->senderRules()->count())->toBe(1);
+    $files = Storage::disk('s3')->allFiles('legal-orders-backups');
+    expect($files)->toHaveCount(1);
+    $encrypted = Storage::disk('s3')->get($files[0]);
+    expect($encrypted)->not->toContain('Proszę');
+    $backup = json_decode(Crypt::decryptString($encrypted), true);
+    expect($backup['tables']['legal_orders'])->toHaveCount(1)->and($backup['tables']['legal_order_messages'])->toHaveCount(1);
+    $box->refresh()->update(['import_from' => '2020-01-01']);
+    $new = (new OrderInbox)->ingest($box, orderIncoming());
+    expect($new->legal_order_id)->not->toBe($mail->legal_order_id)->and(LegalOrder::count())->toBe(1);
+});
+
+test('workspace reset refuses to delete orders if private backup storage fails', function () {
+    Queue::fake();
+    config(['orders.profile' => 'law', 'app.url' => 'https://test-kancelaria.invalid', 'orders.document_disk' => 's3']);
+    $box = orderMailbox(orderWorker('superadmin'));
+    (new OrderInbox)->ingest($box, orderIncoming());
+    Storage::shouldReceive('disk')->with('s3')->andReturnSelf();
+    Storage::shouldReceive('put')->once()->andReturn(false);
+    expect(fn () => $this->artisan('orders:reset-workspace', ['--confirm' => 'test-kancelaria.invalid'])->run())->toThrow(HttpException::class);
+    expect(LegalOrder::count())->toBe(1)->and($box->fresh()->enabled)->toBeTrue();
 });

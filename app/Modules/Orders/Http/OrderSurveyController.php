@@ -130,7 +130,7 @@ class OrderSurveyController extends Controller
         $survey = OrderSurvey::where('token_hash', hash('sha256', $token))->first();
         abort_unless($survey && in_array($survey->status, ['published', 'completed'], true) && $survey->expires_at?->isFuture()
             && $survey->task && $survey->task->legal_order_id === $survey->legal_order_id && ! in_array($survey->task->status, ['completed', 'cancelled'], true)
-            && ! in_array($survey->order->status, ['completed', 'cancelled'], true), 410, 'Link jest nieaktywny lub wygasł.');
+            && $survey->order && ! in_array($survey->order->status, ['completed', 'cancelled'], true), 410, 'Link jest nieaktywny lub wygasł.');
 
         return $survey;
     }
