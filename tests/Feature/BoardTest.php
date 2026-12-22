@@ -104,7 +104,7 @@ test('assignees can move their cards but not edit delete or view inaccessible ow
     $this->patchJson(route('board.status', $card), ['status' => 'done', 'revision' => 1])->assertOk();
     $this->patchJson(route('board.status', $foreign), ['status' => 'done', 'revision' => 1])->assertForbidden();
     $this->putJson(route('board.update', $card), ['title' => 'Zmiana', 'status' => 'done', 'revision' => 2])->assertForbidden();
-    $this->deleteJson(route('board.destroy', $card), ['revision' => 2])->assertForbidden();
+    $this->deleteJson(route('board.permanent-delete', ['board', $card->id]), ['revision' => 2])->assertForbidden();
     $this->postJson(route('board.store', ['project', $project->id]), ['title' => 'Nowe', 'status' => 'todo'])->assertForbidden();
     $project->members()->detach($worker);
     $this->get(route('board.mine'))->assertOk()->assertDontSee('Moje zadanie');

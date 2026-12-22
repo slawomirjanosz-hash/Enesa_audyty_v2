@@ -99,8 +99,8 @@ class BoardController extends Controller
         DB::transaction(function () use ($request, $card, $access, $data) {
             $card = BoardTask::lockForUpdate()->findOrFail($card->id);
             $owner = $card->project ?? $card->audit;
-            abort_unless($owner && $access->manage($request->user(), $owner), 403);
-            abort_unless(app(TaskCompletionService::class)->canEditContent($card, $request->user()), 403);
+            abort_unless($owner && $access->view($request->user(), $owner), 403);
+            abort_unless($access->changeStatus($request->user(), $card), 403);
             abort_unless($card->revision === (int) $data['revision'], 409, 'Zadanie zmieniło się w międzyczasie. Odśwież tablicę.');
             $card->delete();
         });

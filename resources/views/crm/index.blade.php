@@ -229,7 +229,7 @@
         <span class="tab-count">{{ $stats['important_contacts'] }}</span>
     </a>
     @endif
-    @if($canManageTeamTasks)
+    @if($canManageOwnTasks)
         <a href="{{ route('crm.index', ['tab'=>'trash']) }}" class="crm-tab {{ $currentTab==='trash'?'active':'' }}">
             <i class="ti ti-archive"></i> Archiwum zadań
             <span class="tab-count">{{ $trashTasksCount }}</span>
@@ -597,7 +597,7 @@
                         @else
                         <a class="btn-icon" href="{{route('board.open',['kind'=>'task','id'=>$task->id])}}" title="Podgląd zadania" aria-label="Podgląd zadania"><i class="ti ti-eye"></i></a>
                         @endcan
-                        @if(auth()->user()->can('delete', $task))
+                        @if(auth()->user()->can('archive', $task))
                         <form method="POST" action="{{ route('crm.tasks.destroy', $task) }}" style="display:inline;" onsubmit="return confirm('Zarchiwizować zadanie?')">
                             @csrf @method('DELETE')
                             <button type="submit" class="btn-icon btn-icon-archive" title="Archiwizuj zadanie" aria-label="Archiwizuj zadanie"><i class="ti ti-archive" aria-hidden="true"></i></button>
@@ -669,7 +669,7 @@
                         @else
                         <a class="btn-icon" href="{{route('board.open',['kind'=>'task','id'=>$task->id])}}" title="Podgląd zadania" aria-label="Podgląd zadania"><i class="ti ti-eye"></i></a>
                         @endcan
-                        @if(auth()->user()->can('delete', $task))
+                        @if(auth()->user()->can('archive', $task))
                         <form method="POST" action="{{ route('crm.tasks.destroy', $task) }}" style="display:inline;" onsubmit="return confirm('Zarchiwizować zadanie?')">
                             @csrf @method('DELETE')
                             <button type="submit" class="btn-icon btn-icon-archive" title="Archiwizuj zadanie" aria-label="Archiwizuj zadanie"><i class="ti ti-archive" aria-hidden="true"></i></button>
@@ -690,13 +690,11 @@
 @endif
 
 {{-- ═══ TAB: AUDYTY ═══ --}}
-@if($currentTab === 'trash' && $canManageTeamTasks)
+@if($currentTab === 'trash' && $canManageOwnTasks)
 <p><a href="{{route('board.mine',['archive'=>1])}}">Archiwum na Mojej tablicy — filtry źródeł i użytkowników</a></p>
 @php
     $archiveQuery = app(\App\Services\BoardAccessService::class)->visible(auth()->user())->onlyTrashed();
-    if (!auth()->user()->can('board.team.view') && !app(\App\Services\AuditorAccessService::class)->hasFullAccess(auth()->user())) {
-        $archiveQuery->where(fn($q) => $q->where('assigned_to',auth()->id())->orWhereHas('participants',fn($p)=>$p->whereKey(auth()->id())));
-    }
+    app(\App\Services\TaskAccessService::class)->scopeArchive($archiveQuery,auth()->user());
     $archiveCards = \App\Support\TableSort::apply($archiveQuery->with(['project','audit','stage','assignee','participants'])->orderByDesc('deleted_at'), request(), ['title'=>'title','status'=>'status','due_date'=>'due_date','deleted_at'=>'deleted_at'], 'archive')->paginate(90,['*'],'archive_page')->appends(['tab'=>'trash'])->withQueryString();
 @endphp
 @include('boards.cards',['cards'=>$archiveCards,'archivedBoard'=>true,'boardManage'=>false,'personalBoard'=>true])
@@ -721,10 +719,12 @@
                         <td data-sort-value="{{ $task->deleted_at?->timestamp }}" style="font-size:12px;color:#666;">{{ $task->deleted_at?->format('d.m.Y H:i') ?? '—' }}</td>
                         <td style="font-size:12px;color:#666;">{{ $task->deletedBy?->name ?? '—' }}</td>
                         <td>
+                            @can('archive',$task)
                             <form method="POST" action="{{ route('crm.tasks.restore', $task->id) }}">
                                 @csrf @method('PATCH')
                                 <button type="submit" class="btn-secondary" style="padding:5px 9px;"><i class="ti ti-restore"></i> Przywróć</button>
                             </form>
+                            @endcan
                             @include('partials.task-delete-button', ['deletionTask' => $task])
                         </td>
                     </tr>

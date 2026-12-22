@@ -18,6 +18,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Services\AuditorAccessService;
 use App\Services\CompanyDataLookup;
+use App\Services\TaskAccessService;
 use App\Services\TaskReminderMailConfiguration;
 use App\Services\UserPermissions;
 use Illuminate\Http\Request;
@@ -145,7 +146,7 @@ class CompanyController extends Controller
             CrmOpportunity::with([
                 'assignedUser', 'relatedUsers',
                 'offers' => fn ($offers) => $access->scopeByCompanyAccess($offers, $user, 'can_view_offers'),
-                'tasks' => fn ($tasks) => $tasks->crm()->withTrashed()->with('assignedUser'),
+                'tasks' => fn ($tasks) => app(TaskAccessService::class)->scopeWithArchiveVisibility($tasks->crm()->withTrashed(), auth()->user())->with('assignedUser'),
                 'activities' => fn ($activities) => $activities->where('type', 'lead_action')
                     ->where(fn ($query) => $query->whereNull('offer_id')
                         ->orWhereHas('offer', fn ($offers) => $access->scopeByCompanyAccess($offers, $user, 'can_view_offers')))

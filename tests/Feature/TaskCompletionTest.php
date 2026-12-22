@@ -84,7 +84,6 @@ test('each executor confirms independently before completion and archiving acros
         ->assertSee('— Zrobione')->assertSee('— W trakcie')->assertDontSee('Potwierdzenia: 1/2');
     $this->patchJson($status, ['revision' => 1, 'status' => 'done'])->assertStatus(409);
     $this->patchJson($status, ['revision' => $task->fresh()->$revision, 'status' => 'done'])->assertOk()->assertJsonPath('status', 'in_progress');
-    $this->patchJson($archive, ['revision' => $task->fresh()->$revision, 'restore' => false])->assertForbidden();
     $this->actingAs($admin)->patchJson($status, ['revision' => $task->fresh()->$revision, 'status' => 'done'])->assertOk()->assertJsonPath('status', 'done');
     expect(count($task->fresh()->completion_confirmations))->toBe(2);
     $this->patchJson($archive, ['revision' => $task->fresh()->$revision, 'restore' => false])->assertOk();
@@ -100,7 +99,7 @@ test('CRM forms and board editor cannot bypass individual confirmations and a ne
     $crm = Task::create(['title' => 'CRM potwierdzane', 'status' => 'todo', 'assigned_to' => $admin->id]);
     $crm->participants()->attach($worker);
     $this->actingAs($worker)->patchJson(route('crm.tasks.status', $crm), ['status' => 'done'])->assertOk()->assertJsonPath('status', 'in_progress');
-    $this->delete(route('crm.tasks.destroy', $crm))->assertForbidden();
+    $this->deleteJson(route('board.permanent-delete', ['crm', $crm->id]), ['revision' => $crm->fresh()->board_revision])->assertForbidden();
     $this->actingAs($admin)->put(route('crm.tasks.update', $crm), ['title' => $crm->title, 'status' => 'done', 'priority' => 'medium', 'assigned_to' => $admin->id])->assertSessionHasNoErrors();
     expect($crm->fresh()->status)->toBe('done');
     $card = BoardTask::create(['title' => 'Karta potwierdzana', 'project_id' => $project->id, 'assigned_to' => $admin->id, 'status' => 'done']);
@@ -111,22 +110,27 @@ test('CRM forms and board editor cannot bypass individual confirmations and a ne
     $this->actingAs($worker)->patchJson(route('board.status', $card), ['status' => 'done', 'revision' => 3])->assertOk()->assertJsonPath('status', 'done');
 });
 
-test('administrators cannot confirm for others and only administrators can permanently delete accessible tasks including archives', function () {
+test('administrators cannot confirm for others and deletion requires authorship while protecting project tasks', function () {
     [$admin, $worker, $project] = completionFixture();
     $other = User::factory()->create();
     $other->assignRole(Role::findOrCreate('employee'));
-    $crm = Task::create(['title' => 'Cudze potwierdzenie', 'assigned_to' => $worker->id, 'status' => 'todo']);
+    $crm = Task::create(['title' => 'Cudze potwierdzenie', 'created_by' => $admin->id, 'assigned_to' => $worker->id, 'status' => 'todo']);
     $crm->participants()->attach($other);
     $this->actingAs($admin)->patchJson(route('board.crm.status', $crm), ['status' => 'done', 'revision' => 1])->assertForbidden();
-    foreach (['board' => BoardTask::create(['title' => 'Usuwane', 'project_id' => $project->id, 'assigned_to' => $worker->id]), 'crm' => $crm] as $kind => $task) {
+    foreach (['board' => BoardTask::create(['title' => 'Usuwane', 'created_by' => $admin->id, 'project_id' => $project->id, 'assigned_to' => $worker->id]), 'crm' => $crm] as $kind => $task) {
         $url = route('board.permanent-delete', [$kind, $task->id]);
         $this->actingAs($worker)->deleteJson($url, ['revision' => 1])->assertForbidden();
+        if ($kind === 'board') {
+            $this->actingAs($admin)->deleteJson($url, ['revision' => 1])->assertForbidden();
+
+            continue;
+        }
         $this->actingAs($admin)->deleteJson($url, ['revision' => 99])->assertStatus(409);
         $task->delete();
         $this->deleteJson($url, ['revision' => 1])->assertOk();
         $this->assertDatabaseMissing($task->getTable(), ['id' => $task->id]);
     }
-    $active = Task::create(['title' => 'Usuwane aktywne', 'assigned_to' => $admin->id, 'status' => 'todo']);
+    $active = Task::create(['title' => 'Usuwane aktywne', 'created_by' => $admin->id, 'assigned_to' => $admin->id, 'status' => 'todo']);
     $this->deleteJson(route('board.permanent-delete', ['crm', $active->id]), ['revision' => 1])->assertOk();
     $stage = Task::create(['title' => 'Etap harmonogramu', 'project_id' => $project->id]);
     $this->deleteJson(route('board.permanent-delete', ['crm', $stage->id]), ['revision' => 1])->assertNotFound();

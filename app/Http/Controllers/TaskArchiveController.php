@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\BoardTask;
 use App\Services\BoardAccessService;
 use App\Services\PersonalBoardService;
+use App\Services\TaskAccessService;
 use App\Services\TaskCompletionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,18 +17,13 @@ class TaskArchiveController extends Controller
         abort_unless(in_array($kind, ['board', 'crm'], true), 404);
 
         return DB::transaction(function () use ($request, $kind, $id, $data) {
-            $query = $kind === 'crm' ? app(PersonalBoardService::class)->crm($request->user()) : BoardTask::query();
+            $query = $kind === 'crm' ? app(PersonalBoardService::class)->crm($request->user()) : app(BoardAccessService::class)->visible($request->user());
             if ($data['restore']) {
-                $query->onlyTrashed();
+                app(TaskAccessService::class)->scopeArchive($query->onlyTrashed(), $request->user());
             }
             $task = $query->lockForUpdate()->findOrFail($id);
             abort_if($request->user()->hasAnyRole(['client_admin', 'client_user']), 403);
-            abort_unless(app(TaskCompletionService::class)->canEditContent($task, $request->user()), 403);
-            if ($kind === 'board') {
-                abort_unless(app(BoardAccessService::class)->changeStatus($request->user(), $task), 403);
-            } else {
-                $this->authorize('update', $task);
-            }
+            abort_unless(app(TaskAccessService::class)->canArchive($request->user(), $task), 403);
             $field = $kind === 'board' ? 'revision' : 'board_revision';
             abort_unless((int) $task->$field === (int) $data['revision'], 409, 'Zadanie zmieniło się. Odśwież stronę.');
             if ($kind === 'board') {

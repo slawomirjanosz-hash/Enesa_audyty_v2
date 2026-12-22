@@ -40,8 +40,9 @@ class PersonalBoardService
         $crmBase = $this->crm($user);
         $archivedBoard = $request->boolean('archive');
         if ($archivedBoard) {
-            $base->onlyTrashed();
-            $crmBase->onlyTrashed();
+            app(TaskAccessService::class)->scopeArchive($base->onlyTrashed(), $user);
+            app(TaskAccessService::class)->scopeArchive($crmBase->onlyTrashed(), $user);
+            $team = $team || app(TaskAccessService::class)->administrator($user);
         }
         $modules = collect(['projects' => 'Projekty', 'audits' => 'Audyty', 'crm' => 'CRM', 'hr' => 'HR — urlopy'])->filter(fn ($label, $key) => CompanySettings::moduleIsEnabled($key))->all();
         $options = [];
@@ -71,7 +72,7 @@ class PersonalBoardService
         abort_if(! $team && $request->has('users'), 403);
         $selected = [];
         foreach ($options as $key => $values) {
-            $default = $key === 'users' ? [(string) $user->id] : array_map('strval', array_keys($values));
+            $default = $key === 'users' && ! $archivedBoard ? [(string) $user->id] : array_map('strval', array_keys($values));
             $input = $request->input($key, $default);
             abort_if(collect($input)->contains(fn ($v) => $v !== null && ! is_scalar($v)), 422);
             $selected[$key] = array_values(array_unique(array_map('strval', array_filter($input, fn ($v) => $v !== '' && $v !== null))));
@@ -87,9 +88,9 @@ class PersonalBoardService
         }
         $userIds = $selected['users'] ?? [$user->id];
         $assigned = fn ($q) => $q->whereIn('assigned_to', $userIds)->orWhereHas('participants', fn ($p) => $p->whereKey($userIds));
-        $base->where($assigned)->where(fn ($q) => $q->whereIn('project_id', $selected['projects'] ?? [])->orWhereIn('audit_id', $selected['audits'] ?? [])
+        $base->when(! $archivedBoard || $request->has('users'), fn ($q) => $q->where($assigned))->where(fn ($q) => $q->whereIn('project_id', $selected['projects'] ?? [])->orWhereIn('audit_id', $selected['audits'] ?? [])
             ->orWhere(fn ($personal) => $personal->calendarEntries()->whereIn('calendar_kind', $selected['personal'] ?? [])));
-        $crmBase->where($assigned)->when(! in_array('tasks', $selected['crm'] ?? []), fn ($q) => $q->whereRaw('1=0'));
+        $crmBase->when(! $archivedBoard || $request->has('users'), fn ($q) => $q->where($assigned))->when(! in_array('tasks', $selected['crm'] ?? []), fn ($q) => $q->whereRaw('1=0'));
         // Union identifiers first: filters and access restrictions apply before shared pagination.
         ListSearch::apply($base, $request, ['title', 'description'], ['project' => ['number', 'name'], 'audit' => ['number', 'title'], 'assignee' => ['name']]);
         ListSearch::apply($crmBase, $request, ['title', 'description'], ['company' => ['name'], 'crmOpportunity' => ['title'], 'assignedUser' => ['name']]);

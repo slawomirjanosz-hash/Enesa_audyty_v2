@@ -33,7 +33,7 @@ test('bulk archive accepts unfinished tasks while checking revisions', function 
     expect($open->fresh()->status)->toBe('todo');
 });
 
-test('bulk actions respect individual permissions and permanent deletion is administrator only', function () {
+test('bulk actions respect permissions and permanent deletion is author only', function () {
     $user = bulkTaskUser();
     $other = bulkTaskUser();
     $own = Task::create(['title' => 'Moje', 'created_by' => $user->id, 'assigned_to' => $user->id, 'status' => 'done']);
@@ -42,9 +42,10 @@ test('bulk actions respect individual permissions and permanent deletion is admi
     $this->actingAs($user)->post(route('crm.tasks.bulk-actions'), $data)->assertForbidden();
     expect(Task::count())->toBe(2);
     $this->post(route('crm.tasks.bulk-actions'), array_replace($data, ['action' => 'delete']))->assertForbidden();
-    $this->actingAs(bulkTaskUser(true))->post(route('crm.tasks.bulk-actions'), array_replace($data, ['action' => 'delete']))->assertSessionHasNoErrors();
+    $this->actingAs(bulkTaskUser(true))->post(route('crm.tasks.bulk-actions'), array_replace($data, ['action' => 'delete']))->assertForbidden();
+    $this->actingAs($user)->post(route('crm.tasks.bulk-actions'), array_replace($data, ['action' => 'delete', 'task_ids' => [$own->id]]))->assertSessionHasNoErrors();
     $this->assertDatabaseMissing('tasks', ['id' => $own->id]);
-    $this->assertDatabaseMissing('tasks', ['id' => $foreign->id]);
+    $this->assertDatabaseHas('tasks', ['id' => $foreign->id]);
 });
 
 test('personal board and CRM use the same creation form and preserve company and opportunity links', function () {

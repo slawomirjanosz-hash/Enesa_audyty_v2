@@ -1,4 +1,4 @@
-@if(\App\Http\Controllers\TaskDeletionController::administrator(auth()->user()))
+@if(app(\App\Services\TaskAccessService::class)->canDelete(auth()->user(),$deletionTask))
 <form method="POST" action="{{ route('board.permanent-delete', [$deletionTask instanceof \App\Models\BoardTask ? 'board' : 'crm', $deletionTask->id]) }}" style="display:inline;" onsubmit="return confirm('Trwale usunąć to zadanie? Tej operacji nie można cofnąć.');">
     @csrf @method('DELETE')
     <input type="hidden" name="revision" value="{{ $deletionTask instanceof \App\Models\BoardTask ? $deletionTask->revision : $deletionTask->board_revision }}">

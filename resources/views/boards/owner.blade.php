@@ -9,6 +9,7 @@
     $boardStage = $boardStageId !== null ? $boardStages->firstWhere('id', (int) $boardStageId) : null;
     abort_if($boardStageId !== null && !$boardStage, 404);
     $archiveQuery = \App\Models\BoardTask::where($boardType.'_id', $boardOwner->id)->when($archivedBoard, fn ($query) => $query->onlyTrashed())->when($boardStage, fn ($query) => $query->where('stage_task_id', $boardStage->id))->with(['assignee','participants','stage','project','audit'])->orderByRaw('due_date IS NULL')->orderBy('due_date')->orderBy('id');
+    if($archivedBoard) app(\App\Services\TaskAccessService::class)->scopeArchive($archiveQuery,auth()->user());
     if($archivedBoard) \App\Support\TableSort::apply($archiveQuery, request(), ['title'=>'title','status'=>'status','due_date'=>'due_date','deleted_at'=>'deleted_at'], 'archive');
     $cards = $archiveQuery->paginate(90, ['*'], 'board_page')->appends(array_filter(['tab'=>'tasks', 'board_stage'=>$boardStage?->id, 'board_archive'=>$archivedBoard ? 1 : null]))->withQueryString();
 @endphp

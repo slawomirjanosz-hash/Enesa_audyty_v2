@@ -115,7 +115,7 @@ test('recipients cannot edit CRM people or task content', function () {
     expect($task->fresh()->title)->toBe('Bez zmiany osób');
 });
 
-test('CRM recipient has readable details and own status but cannot edit or archive even with full staff access', function () {
+test('CRM recipient has readable details and can archive but cannot edit even with full staff access', function () {
     $this->first->assignRole(Role::findOrCreate('admin'));
     $this->first->givePermissionTo(Permission::findOrCreate('system.full_access'));
     $task = Task::create(['title' => 'Zlecone tylko do wykonania', 'description' => str_repeat('Pełny opis zadania. ', 80), 'company_id' => $this->company->id, 'assigned_to' => $this->first->id, 'created_by' => $this->actor->id, 'status' => 'todo', 'priority' => 'medium']);
@@ -129,8 +129,8 @@ test('CRM recipient has readable details and own status but cannot edit or archi
     expect($task->fresh()->title)->toBe('Zlecone tylko do wykonania')->and(array_keys($task->fresh()->completion_confirmations))->toBe([$this->first->id]);
     $revision = $task->fresh()->board_revision;
     $this->patchJson(route('board.crm.status', $task), ['revision' => $revision, 'status' => 'done', 'confirmation_user_id' => $this->second->id])->assertForbidden();
-    $this->patchJson(route('board.archive', ['crm', $task->id]), ['revision' => $revision, 'restore' => false])->assertForbidden();
-    expect($task->fresh()->board_revision)->toBe($revision)->and($task->fresh()->trashed())->toBeFalse();
+    $this->patchJson(route('board.archive', ['crm', $task->id]), ['revision' => $revision, 'restore' => false])->assertOk();
+    expect($task->fresh()->status)->toBe('in_progress')->and($task->fresh()->trashed())->toBeTrue();
 });
 
 test('project and audit recipients can view and confirm but cannot alter task content or source stage', function (string $kind) {

@@ -1,0 +1,14 @@
+/* Match the application's 32px table action icons and keep task actions together. */
+.board-card .board-card-meta{align-items:flex-end;gap:8px;margin:12px 0}
+.board-card-meta>div:first-child{min-width:0;flex:1}
+.board-card .board-card-deadline{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px 8px;flex:0 0 auto;font-size:12px}
+.board-card-deadline time,.board-card-deadline .board-overdue{white-space:nowrap;font-size:12px}
+.board-card .board-card-actions{display:flex;align-items:center;flex-wrap:nowrap;gap:6px;padding-top:10px}
+.task-board .board-card-status{height:32px;min-height:32px;max-height:32px;min-width:0;flex:1 1 100px;box-sizing:border-box;padding:5px 7px;font:inherit;font-size:12px}
+.task-board .board-card-icon{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:32px;min-width:32px;max-width:32px;height:32px;min-height:32px;max-height:32px;flex:0 0 32px;margin:0;padding:0;gap:0;border:1px solid #cfd8d2;border-radius:6px;background:#fff;color:var(--green,#1a4d3a);font:inherit;text-decoration:none;cursor:pointer}
+.task-board .board-card-icon i{font-size:17px;line-height:1;pointer-events:none}
+.task-board .board-card-icon:hover{background:#edf3ef}
+.task-board .board-card-icon:focus-visible,.task-board .board-card-status:focus-visible{outline:2px solid var(--green,#1a4d3a);outline-offset:2px}
+.task-board .board-card-icon-danger{color:#b91c1c;border-color:#fecaca}
+.task-board .board-card-icon-danger:hover{background:#fff0ee}
+@media(max-width:380px){.board-card .board-card-actions{gap:4px}.task-board .board-card-status{padding-inline:3px}}

@@ -51,7 +51,7 @@ test('archive permission follows task write permission not team visibility', fun
         $this->patchJson(route('board.archive', [$kind, $task->id]), ['revision' => 1, 'restore' => false])->assertForbidden();
     }
     $project->members()->detach($worker);
-    $this->patchJson(route('board.archive', ['board', $own->id]), ['revision' => 2, 'restore' => true])->assertForbidden();
+    $this->patchJson(route('board.archive', ['board', $own->id]), ['revision' => 2, 'restore' => true])->assertNotFound();
     $this->get(route('board.mine', ['archive' => 1]))->assertOk()
         ->assertViewHas('cards', fn ($cards) => ! $cards->contains(fn ($card) => ! $card->relationLoaded('crmTask') && $card->id === $own->id));
     $schedule = Task::create(['project_id' => $project->id, 'title' => 'Etap', 'status' => 'todo']);

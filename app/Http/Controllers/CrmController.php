@@ -17,6 +17,7 @@ use App\Services\CrmTaskCreator;
 use App\Services\GoogleCalendarTaskService;
 use App\Services\OfferCrmStageSynchronizer;
 use App\Services\PersonalBoardService;
+use App\Services\TaskAccessService;
 use App\Services\TaskCompletionService;
 use App\Services\TaskParticipantService;
 use Illuminate\Http\JsonResponse;
@@ -45,7 +46,7 @@ class CrmController extends Controller
         if ($canManageOwnTasks) {
             $availableTabs[] = 'tasks';
         }
-        if ($canManageTeamTasks) {
+        if ($canManageOwnTasks) {
             $availableTabs[] = 'trash';
         }
         if ($auditsEnabled) {
@@ -89,7 +90,7 @@ class CrmController extends Controller
             ? (clone $opportunitiesQuery)->with([
                 'company', 'assignedUser', 'relatedUsers',
                 'offers' => fn ($offers) => $access->scopeByCompanyAccess($offers, $authUser, 'can_view_offers'),
-                'tasks' => fn ($tasks) => $tasks->crm()->withTrashed()->with('assignedUser'),
+                'tasks' => fn ($tasks) => app(TaskAccessService::class)->scopeWithArchiveVisibility($tasks->crm()->withTrashed(), $authUser)->with('assignedUser'),
                 'activities' => fn ($activities) => $activities->where('type', 'lead_action')
                     ->where(fn ($query) => $query->whereNull('offer_id')
                         ->orWhereHas('offer', fn ($offers) => $access->scopeByCompanyAccess($offers, $authUser, 'can_view_offers')))
@@ -116,9 +117,9 @@ class CrmController extends Controller
             ->with(['participants', 'assignedUser', 'company', 'offer', 'crmOpportunity'])->crmDefaultOrder()
             ->get() : collect();
 
-        $trashTasksQuery = Task::onlyTrashed()->crm();
-        $trashTasksCount = $canManageTeamTasks ? (clone $trashTasksQuery)->count() : 0;
-        $trashTasks = $currentTab === 'trash' && $canManageTeamTasks
+        $trashTasksQuery = app(TaskAccessService::class)->scopeArchive(app(PersonalBoardService::class)->crm($authUser)->onlyTrashed(), $authUser);
+        $trashTasksCount = $canManageOwnTasks ? (clone $trashTasksQuery)->count() : 0;
+        $trashTasks = $currentTab === 'trash' && $canManageOwnTasks
             ? $trashTasksQuery->with(['participants', 'assignedUser', 'company', 'deletedBy'])
                 ->orderByDesc('deleted_at')
                 ->get()
@@ -363,10 +364,10 @@ class CrmController extends Controller
     public function destroyTask(Task $task): RedirectResponse
     {
         abort_if($task->project_id !== null || $task->audit_id !== null, 404);
-        $this->authorize('delete', $task);
+        $this->authorize('archive', $task);
         DB::transaction(function () use ($task) {
             $task = app(PersonalBoardService::class)->crm(auth()->user())->lockForUpdate()->findOrFail($task->id);
-            $this->authorize('delete', $task);
+            $this->authorize('archive', $task);
             $task->update(['deleted_by' => auth()->id()]);
             $task->delete();
         });
@@ -377,8 +378,8 @@ class CrmController extends Controller
     public function restoreTask(Request $request, int $taskId): RedirectResponse
     {
         DB::transaction(function () use ($request, $taskId) {
-            $task = app(PersonalBoardService::class)->crm($request->user())->onlyTrashed()->lockForUpdate()->findOrFail($taskId);
-            $this->authorize('update', $task);
+            $task = app(TaskAccessService::class)->scopeArchive(app(PersonalBoardService::class)->crm($request->user())->onlyTrashed(), $request->user())->lockForUpdate()->findOrFail($taskId);
+            $this->authorize('archive', $task);
             app(TaskCompletionService::class)->participantsChanged($task);
             $task->restore();
             $task->update(['deleted_by' => null]);
