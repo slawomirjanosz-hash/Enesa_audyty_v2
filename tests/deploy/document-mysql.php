@@ -1,14 +1,19 @@
 <?php
 
-require __DIR__.'/../../vendor/autoload.php';
-$app = require __DIR__.'/../../bootstrap/app.php';
-$app->make(Kernel::class)->bootstrap();
-
 use App\Modules\Orders\Services\OrderDocumentSchema;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+
+require __DIR__.'/../../vendor/autoload.php';
+$app = require __DIR__.'/../../bootstrap/app.php';
+$app->make(Kernel::class)->bootstrap();
+
+if (($argv[1] ?? null) === '--bootstrap-only') {
+    echo 'BOOTSTRAP_OK'.PHP_EOL;
+    exit(0);
+}
 
 if (getenv('GITHUB_ACTIONS') !== 'true' || DB::getDriverName() !== 'mysql' || DB::connection()->getDatabaseName() !== 'document_engine_tests') {
     throw new RuntimeException('This test requires the disposable GitHub MySQL service.');
