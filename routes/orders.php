@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Orders\Http\AssistantController;
 use App\Modules\Orders\Http\OrderCaseDraftController;
 use App\Modules\Orders\Http\OrderController;
 use App\Modules\Orders\Http\OrderMailController;
@@ -12,6 +13,8 @@ Route::get('/ankieta-zlecenia/{token}', [OrderSurveyController::class, 'publicSh
 Route::post('/ankieta-zlecenia/{token}', [OrderSurveyController::class, 'submit'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:10,1')->name('orders.survey.submit');
 
 Route::prefix('zlecenia')->name('orders.')->middleware(['auth', 'staff.role', 'app.module:orders'])->group(function () {
+    Route::get('/asystent', [AssistantController::class, 'home'])->name('home');
+    Route::get('/obszar/{area}', [AssistantController::class, 'area'])->whereIn('area', ['mail', 'documents', 'proceedings', 'time'])->name('area');
     Route::get('/', [OrderController::class, 'index'])->name('index');
     Route::get('/nowe', [OrderController::class, 'create'])->name('create');
     Route::post('/', [OrderController::class, 'store'])->name('store');
