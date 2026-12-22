@@ -28,3 +28,6 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 repomix-output.txt
+
+/tmp/task-actions-*.html
+/tmp/task-actions-*.png

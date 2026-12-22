@@ -5,7 +5,7 @@
     <label>Działanie
         <select name="action" required>
             <option value="archive">Przenieś do archiwum</option>
-            @if(\App\Http\Controllers\TaskDeletionController::administrator(auth()->user()))<option value="delete">Usuń trwale</option>@endif
+            @if($tasks->concat($myTasks)->contains(fn($task)=>app(\App\Services\TaskAccessService::class)->canDelete(auth()->user(),$task)))<option value="delete">Usuń trwale</option>@endif
         </select>
     </label>
     <button type="submit" class="btn-secondary" disabled data-task-bulk-submit>Wykonaj</button>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ActivityLog;
 use App\Services\PersonalBoardService;
+use App\Services\TaskAccessService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -21,16 +22,15 @@ class CrmTaskBulkController extends Controller
             'revisions.*' => ['required', 'integer', 'min:1'],
             'confirm' => ['required', 'accepted'],
         ]);
-        if ($data['action'] === 'delete') {
-            abort_unless(TaskDeletionController::administrator($request->user()), 403);
-        }
         DB::transaction(function () use ($request, $data): void {
             $tasks = app(PersonalBoardService::class)->crm($request->user())->whereIn('id', $data['task_ids'])->orderBy('id')->lockForUpdate()->get();
             abort_unless($tasks->count() === count($data['task_ids']), 404);
             foreach ($tasks as $task) {
                 abort_unless(isset($data['revisions'][$task->id]) && (int) $task->board_revision === (int) $data['revisions'][$task->id], 409, 'Jedno z zadań zostało zmienione. Odśwież listę.');
                 if ($data['action'] === 'archive') {
-                    Gate::forUser($request->user())->authorize('delete', $task);
+                    Gate::forUser($request->user())->authorize('archive', $task);
+                } else {
+                    abort_unless(app(TaskAccessService::class)->canDelete($request->user(), $task), 403);
                 }
             }
             foreach ($tasks as $task) {

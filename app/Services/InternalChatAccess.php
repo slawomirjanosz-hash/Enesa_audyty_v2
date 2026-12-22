@@ -25,7 +25,7 @@ class InternalChatAccess
     public function task(User $user, string $kind, int $id): BoardTask|Task|null
     {
         if ($kind === 'board') {
-            $task = BoardTask::withTrashed()->find($id);
+            $task = app(TaskAccessService::class)->scopeWithArchiveVisibility(BoardTask::withTrashed(), $user)->find($id);
             if (! $task || $task->isCalendarEntry()) {
                 return null;
             }
@@ -34,7 +34,7 @@ class InternalChatAccess
             return $owner && app(BoardAccessService::class)->view($user, $owner) ? $task : null;
         }
         if ($kind === 'crm') {
-            return app(PersonalBoardService::class)->crm($user)->withTrashed()->find($id);
+            return app(TaskAccessService::class)->scopeWithArchiveVisibility(app(PersonalBoardService::class)->crm($user)->withTrashed(), $user)->find($id);
         }
 
         return null;

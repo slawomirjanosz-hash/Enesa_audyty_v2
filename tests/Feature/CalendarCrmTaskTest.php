@@ -45,8 +45,7 @@ test('new calendar task is one CRM record with collaboration completion archive 
     $this->patchJson(route('board.crm.status', $task), ['status' => 'done', 'revision' => $task->fresh()->board_revision])->assertOk()->assertJsonPath('status', 'in_progress');
     $this->actingAs($participant)->get(route('calendar.index', ['month' => '2026-11']))->assertOk()->assertSee($task->title);
     $this->patchJson(route('board.crm.status', $task), ['status' => 'done', 'revision' => $task->fresh()->board_revision])->assertOk()->assertJsonPath('status', 'done');
-    $this->patchJson(route('board.archive', ['crm', $task->id]), ['restore' => false, 'revision' => $task->fresh()->board_revision])->assertForbidden();
-    $this->actingAs($owner)->patchJson(route('board.archive', ['crm', $task->id]), ['restore' => false, 'revision' => $task->fresh()->board_revision])->assertOk();
+    $this->patchJson(route('board.archive', ['crm', $task->id]), ['restore' => false, 'revision' => $task->fresh()->board_revision])->assertOk();
     $this->get(route('calendar.index', ['month' => '2026-11']))->assertOk()->assertDontSee($task->title);
     $this->get(route('crm.index', ['tab' => 'tasks']))->assertOk()->assertDontSee($task->title);
     $archived = Task::withTrashed()->findOrFail($task->id);

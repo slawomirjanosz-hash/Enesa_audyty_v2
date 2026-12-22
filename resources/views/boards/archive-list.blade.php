@@ -14,7 +14,7 @@
                     $task = $card->relationLoaded('crmTask') ? $card->getRelation('crmTask') : $card;
                     $isCrm = $task instanceof \App\Models\Task;
                     $owner = $card->project ?? $card->audit;
-                    $canRestore = app(\App\Services\TaskCompletionService::class)->canEditContent($task,auth()->user()) && ($isCrm ? auth()->user()->can('update',$task) : app(\App\Services\BoardAccessService::class)->changeStatus(auth()->user(),$card));
+                    $canRestore = app(\App\Services\TaskAccessService::class)->canArchive(auth()->user(),$task);
                 @endphp
                 <tr data-card="{{$isCrm?'crm-':''}}{{$card->id}}" data-revision="{{$card->revision}}">
                     <td data-sort-value="{{$card->title}}" style="padding:12px">
@@ -28,7 +28,7 @@
                     <td data-sort-value="{{$card->deleted_at?->timestamp}}" style="padding:12px">{{$card->deleted_at?->format('d.m.Y H:i') ?? '—'}}</td>
                     <td style="padding:12px">
                         @if($canRestore)<button type="button" data-board-archive data-restore="1" data-archive-url="{{route('board.archive',[$isCrm?'crm':'board',$card->id])}}" title="Przywróć zadanie"><i class="ti ti-restore" aria-hidden="true"></i> Przywróć</button>@endif
-                        @if(\App\Http\Controllers\TaskDeletionController::administrator(auth()->user()))<button type="button" data-board-delete data-delete-url="{{route('board.permanent-delete',[$isCrm?'crm':'board',$card->id])}}" title="Usuń zadanie trwale" aria-label="Usuń zadanie trwale"><i class="ti ti-trash" aria-hidden="true"></i></button>@endif
+                        @if(app(\App\Services\TaskAccessService::class)->canDelete(auth()->user(),$task))<button type="button" data-board-delete data-delete-url="{{route('board.permanent-delete',[$isCrm?'crm':'board',$card->id])}}" title="Usuń zadanie trwale" aria-label="Usuń zadanie trwale"><i class="ti ti-trash" aria-hidden="true"></i></button>@endif
                     </td>
                 </tr>
             @empty<tr><td colspan="5" style="padding:20px">Brak zarchiwizowanych zadań.</td></tr>@endforelse

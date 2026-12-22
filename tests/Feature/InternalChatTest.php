@@ -150,7 +150,7 @@ test('task recipient picker excludes people without project access', function ()
 });
 
 test('archiving a task preserves its conversation and permanent removal hides it', function () {
-    $task = BoardTask::create(['project_id' => $this->project->id, 'title' => 'Archiwalne zadanie']);
+    $task = BoardTask::create(['project_id' => $this->project->id, 'title' => 'Archiwalne zadanie', 'created_by' => $this->sender->id, 'assigned_to' => $this->recipient->id]);
     $id = chatThread($this, ['kind' => 'board', 'task_id' => $task->id]);
     $task->delete();
     $this->actingAs($this->recipient);

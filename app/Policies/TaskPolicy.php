@@ -11,7 +11,7 @@ class TaskPolicy
 {
     public function before(User $user, string $ability): ?bool
     {
-        return ! in_array($ability, ['update', 'delete', 'changeStatus'], true) && app(AuditorAccessService::class)->hasFullAccess($user) ? true : null;
+        return ! in_array($ability, ['update', 'delete', 'archive', 'changeStatus'], true) && app(AuditorAccessService::class)->hasFullAccess($user) ? true : null;
     }
 
     public function view(User $user, Task $task): bool
@@ -36,8 +36,13 @@ class TaskPolicy
         return app(AuditorAccessService::class)->hasFullAccess($user) || $user->canAny(['crm.tasks.team.manage', 'crm.tasks.own.manage']);
     }
 
+    public function archive(User $user, Task $task): bool
+    {
+        return $this->changeStatus($user, $task);
+    }
+
     public function delete(User $user, Task $task): bool
     {
-        return $this->update($user, $task);
+        return $this->archive($user, $task);
     }
 }
