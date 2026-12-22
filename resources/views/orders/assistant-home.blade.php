@@ -13,10 +13,10 @@
 @endif
 <div class="assistant-tiles">
 @foreach([
-['Sprawy i zadania','Prowadź sprawy i zaplanuj pracę zespołu.','briefcase',route('orders.index'),$counts['cases'].' spraw'],
-['Poczta','Odbierz wiadomości i sprawdź propozycje AI.','mail',route('orders.area','mail'),$counts['mail'].' wiadomości'],
-['Postępowania','Sprawy upadłościowe i dane postępowań.','building-bank',route('orders.area','proceedings'),$counts['proceedings'].' postępowań'],
-['Dokumenty','Przygotuj pismo, sprawdź PDF i zatwierdź wersję.','files',route('orders.area','documents'),$counts['documents'].' dokumentów'],
+['Sprawy i zadania','Prowadź sprawy i zaplanuj pracę zespołu.','briefcase',route('orders.index'),'Sprawy: '.$counts['cases']],
+['Poczta','Odbierz wiadomości i sprawdź propozycje AI.','mail',route('orders.area','mail'),'Wiadomości: '.$counts['mail']],
+['Postępowania','Sprawy upadłościowe i dane postępowań.','building-bank',route('orders.area','proceedings'),'Postępowania: '.$counts['proceedings']],
+['Dokumenty','Przygotuj pismo, sprawdź PDF i zatwierdź wersję.','files',route('orders.area','documents'),'Dokumenty: '.$counts['documents']],
 ['Czas pracy','Zapisuj wykonane czynności i czas dla klienta.','clock',route('orders.area','time'),'Ewidencja i rozliczenia'],
 ] as [$label,$description,$icon,$url,$meta])
 <a class="assistant-tile" href="{{ $url }}"><div class="assistant-tile-top"><i class="ti ti-{{ $icon }}"></i><span>{{ $meta }}</span></div><h2>{{ $label }}</h2><p>{{ $description }}</p><span class="assistant-tile-link">Otwórz <i class="ti ti-arrow-up-right"></i></span></a>

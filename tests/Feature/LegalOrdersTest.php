@@ -64,7 +64,7 @@ beforeEach(function () {
 test('law profile hides sales and industrial modules while retaining common login and settings', function () {
     config(['orders.profile' => 'law']);
     $admin = orderWorker('superadmin');
-    $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertSee('Dashboard kancelarii')->assertSee('orders-navigation')->assertSee('Moje zadania')->assertDontSee('Lejek sprzedaży')->assertDontSee('System Audytów')->assertDontSee('Przeglądy urządzeń');
+    $this->actingAs($admin)->get(route('dashboard'))->assertOk()->assertSee('Asystent kancelarii')->assertSee('orders-navigation')->assertSee('Moje zadania')->assertDontSee('Lejek sprzedaży')->assertDontSee('System Audytów')->assertDontSee('Przeglądy urządzeń');
     $this->get(route('projects.index'))->assertForbidden();
     $this->get(route('crm.index'))->assertForbidden();
     $this->get(route('orders.settings'))->assertOk();

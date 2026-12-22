@@ -9,7 +9,7 @@ use App\Models\Offer;
 use App\Models\OfferRequest;
 use App\Models\Project;
 use App\Models\Task;
-use App\Modules\Orders\Http\OrderController;
+use App\Modules\Orders\Http\AssistantController;
 use App\Modules\Orders\Services\OrderAccess;
 use App\Services\AuditorAccessService;
 use App\Services\CompanyReliabilityAccess;
@@ -23,7 +23,7 @@ class DashboardController extends Controller
     public function index(Request $request)
     {
         if (config('orders.profile') === 'law' && CompanySettings::moduleIsEnabled('orders') && app(OrderAccess::class)->allowed($request->user())) {
-            return app(OrderController::class)->dashboard($request);
+            return app(AssistantController::class)->home($request);
         }
         $access = app(AuditorAccessService::class);
         $user = $request->user();
