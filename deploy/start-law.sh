@@ -26,6 +26,7 @@ if [[ "${APP_SERVICE_ROLE:-web}" == "worker" ]]; then
     exit "${status:-1}"
 fi
 php artisan orders:bootstrap
+php artisan document-engine:install-templates
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache

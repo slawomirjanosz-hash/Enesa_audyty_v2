@@ -12,6 +12,7 @@
                 <div class="case-missing"><strong><i class="ti ti-list-check" aria-hidden="true"></i> Do uzupełnienia · {{ count($draft->missing_fields) }}</strong><ul>@foreach($draft->missing_fields as $field)<li>{{ $field }}</li>@endforeach</ul><p>Uzupełnij te informacje przed dalszą pracą; w projekcie dokumentu są oznaczone jako „BRAK DANYCH”.</p></div>
             @endif
             <div class="o-actions">
+                @if($draft->generated_document_id)<a class="o-btn primary" href="{{ route('document-engine.show',$draft->generated_document_id) }}">Podgląd PDF, edycja i zatwierdzenie</a>@endif
                 @if($draft->document)<a class="o-btn primary" href="{{ route('orders.download', [$order, $draft->document]) }}"><i class="ti ti-download" aria-hidden="true"></i>Pobierz projekt Word</a>@endif
                 <span class="case-review-note"><i class="ti ti-user-check" aria-hidden="true"></i>Projekt roboczy — wymaga Twojej weryfikacji</span>
             </div>

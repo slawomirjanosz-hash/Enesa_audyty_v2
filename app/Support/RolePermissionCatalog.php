@@ -13,7 +13,7 @@ class RolePermissionCatalog
     public static function groups(): array
     {
         return [
-            'orders' => ['label' => 'Zlecenia', 'permissions' => [
+            'orders' => ['label' => 'Asystent kancelarii', 'permissions' => [
                 'orders.view' => 'Dostęp do własnych zleceń i zadań',
                 'orders.create' => 'Tworzenie zleceń',
                 'orders.manage' => 'Zarządzanie dostępnymi zleceniami, zespołem i klientami',

@@ -12,6 +12,11 @@ class OrderTime extends Model
 
     protected $guarded = ['id'];
 
+    public function order(): BelongsTo
+    {
+        return $this->belongsTo(LegalOrder::class, 'legal_order_id');
+    }
+
     protected function casts(): array
     {
         return ['work_date' => 'date', 'minutes' => 'integer', 'hourly_rate_cents' => 'integer'];

@@ -2,7 +2,7 @@ name: Quality
 
 on:
   push:
-    branches: [main, codex/kancelaria]
+    branches: [main, 'codex/**']
   pull_request:
 
 jobs:
@@ -60,7 +60,23 @@ jobs:
         run: composer test
 
       - name: Install presentation converter
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-impress poppler-utils fonts-liberation fonts-crosextra-carlito
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libreoffice-writer libreoffice-impress poppler-utils fonts-liberation fonts-crosextra-carlito
 
       - name: Test real PowerPoint conversion
         run: php artisan test --filter="real server converter"
+
+      - name: Test real Word and PDF pagination
+        env:
+          REQUIRE_DOCUMENT_CONVERTER: '1'
+        run: php artisan test --filter="real document converter"
+
+  document-container:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build document application container
+        run: docker build -f Dockerfile.documents -t legal-document-engine .
+      - name: Check document runtime
+        run: |
+          docker run --rm legal-document-engine libreoffice --headless --version
+          docker run --rm legal-document-engine php -r 'foreach (["zip","gd","pdo_pgsql","pcntl"] as $e) { if (!extension_loaded($e)) exit(1); }'

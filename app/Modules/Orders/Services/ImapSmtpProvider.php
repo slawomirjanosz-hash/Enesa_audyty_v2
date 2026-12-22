@@ -118,6 +118,9 @@ class ImapSmtpProvider implements MailProvider
     {
         $t = $this->transport($box);
         $email = (new Email)->from($box->email)->to($message->recipient)->subject($message->subject)->text($message->body);
+        foreach (app(OrderDocumentAttachments::class)->files($message) as $file) {
+            $email->attach($file['bytes'], $file['name'], 'application/pdf');
+        }
         $email->getHeaders()->addIdHeader('Message-ID', $message->message_id);
         preg_match_all('/<([^<>]+)>/', $message->references ?? '', $ids);
         if ($ids[1]) {

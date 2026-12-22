@@ -1,9 +1,9 @@
 @extends('layouts.app')
-@section('page-title','Zlecenia')
+@section('page-title','Sprawy i zadania')
 @section('content')
 @include('orders.style')
 <div class="orders">
-<div class="app-search-header"><div><h1>Zlecenia</h1><p class="o-muted">Korespondencja, dokument i wynik zlecenia.</p></div><div class="app-search-toolbar">
+<div class="app-search-header"><div><h1>Sprawy i zadania</h1><p class="o-muted">Wybierz sprawę, aby otworzyć jej korespondencję, dokumenty i plan pracy.</p></div><div class="app-search-toolbar">
 @include('partials.workspace-view-toggle', ['defaultView' => 'list'])
 @if($canCreate)<a class="o-btn primary" href="{{ route('orders.create') }}"><i class="ti ti-plus"></i> Nowe zlecenie</a>@endif
 </div></div>

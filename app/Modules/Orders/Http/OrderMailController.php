@@ -9,6 +9,7 @@ use App\Modules\Orders\Models\LegalOrder;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderMessage;
 use App\Modules\Orders\Services\OrderAccess;
+use App\Modules\Orders\Services\OrderDocumentAttachments;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -86,16 +87,21 @@ class OrderMailController extends Controller
         $this->check($r, $order, $message);
         abort_unless($message->direction === 'incoming' && $message->mailbox, 422, 'Wybierz wiadomość odebraną z podłączonej skrzynki.');
         $data = $r->validate(['subject' => ['required', 'string', 'max:255', 'not_regex:/[\r\n]/'], 'body' => 'required|string|max:50000', 'send_token' => 'required|uuid']);
-        DB::transaction(function () use ($message, $order, $data, $r) {
+        $attachments = $r->validate(['document_versions' => 'sometimes|array|max:5', 'document_versions.*' => 'required|integer|distinct']);
+        DB::transaction(function () use ($message, $order, $data, $r, $attachments) {
             LegalOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
             $key = 'reply:'.$data['send_token'];
             if (OrderMessage::where('mailbox_id', $message->mailbox_id)->where('source_key', $key)->exists()) {
                 return;
             }
+            $versions = app(OrderDocumentAttachments::class)->validate($order, $attachments['document_versions'] ?? [], $r->user());
             $reply = $order->messages()->create(['mailbox_id' => $message->mailbox_id, 'source_key' => $key, 'message_id' => Str::uuid().'@'.Str::after($message->mailbox->email, '@'),
                 'references' => trim(($message->references ?? '').' '.($message->message_id ? '<'.$message->message_id.'>' : '')),
                 'sender' => $message->mailbox->email, 'recipient' => $message->sender, 'subject' => $data['subject'], 'body' => $data['body'], 'direction' => 'outgoing', 'status' => 'queued', 'analysis_status' => 'none']);
-            OrderEvent::record($order, 'reply_queued', 'Zatwierdzono odpowiedź do '.$reply->recipient.' ze skrzynki '.$reply->sender.'.', $r->user()->id);
+            foreach ($versions as $version) {
+                $reply->documentVersions()->attach($version->id, ['requested_by' => $r->user()->id]);
+            }
+            OrderEvent::record($order, 'reply_queued', 'Zatwierdzono odpowiedź do '.$reply->recipient.' ze skrzynki '.$reply->sender.'. Załączniki PDF: '.count($versions).'.', $r->user()->id);
             SendOrderReply::dispatch($reply->id)->afterCommit();
         });
 

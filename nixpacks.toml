@@ -1,5 +1,5 @@
 [phases.setup]
-aptPkgs = ['...', 'libreoffice-impress', 'poppler-utils', 'fonts-liberation', 'fonts-crosextra-carlito', 'imagemagick']
+aptPkgs = ['...', 'libreoffice-writer', 'libreoffice-impress', 'poppler-utils', 'fonts-liberation', 'fonts-crosextra-carlito', 'fonts-dejavu-core', 'imagemagick']
 
 [phases.install]
 cmds = [

@@ -66,7 +66,7 @@ test('case detail prioritizes actionable tasks and readable correspondence over 
     $owner = experienceWorker();
     [$order, $task] = experienceCase($owner);
     $page = $this->actingAs($owner)->get(route('orders.show', $order))->assertOk()
-        ->assertSee('Asystent zlecenia')->assertSee('Przygotuj dokument')->assertSee('Usuń zlecenie')->assertDontSee('TWÓJ NASTĘPNY KROK');
+        ->assertSee('Najbliższe działanie w sprawie')->assertSee('Przygotuj dokument')->assertSee('Usuń zlecenie')->assertDontSee('TWÓJ NASTĘPNY KROK');
     $html = $page->getContent();
     expect(strpos($html, 'id="messages"'))->toBeLessThan(strpos($html, 'id="tasks"'));
     expect(strpos($html, 'id="messages"'))->toBeLessThan(strpos($html, 'id="overview"'));
@@ -97,7 +97,7 @@ test('draft requests are idempotent and produce a private Word file with missing
     $xml = $zip->getFromName('word/document.xml');
     $header = $zip->getFromName('word/header1.xml');
     $zip->close();
-    expect($header)->toContain('PROJEKT ROBOCZY');
+    expect($xml)->toContain('Times New Roman');
     expect($xml)->toContain('[BRAK DANYCH: Dane sprzedającego]', '25000')->not->toContain('DANE DO UZUPEŁNIENIA');
     $this->get(route('orders.download', [$order, $draft->document]))->assertOk();
     $this->get(route('orders.tasks.draft.status', [$order, $task]))->assertOk()->assertJsonPath('status', 'ready');
@@ -274,11 +274,11 @@ test('one case document is generated privately without a persisted task or autom
     $draft->refresh();
     expect($draft->status)->toBe('ready')->and($draft->version)->toBe(1)->and($draft->email_body)->toBeNull()->and($order->tasks()->count())->toBe(0);
     Storage::disk('s3')->assertExists($draft->document->stored_path);
-    $this->get(route('orders.show', $order))->assertOk()->assertSee('Pobierz Word')->assertSee('wersja 1');
+    $this->get(route('orders.show', $order))->assertOk()->assertSee('Sprawdź dokument i PDF');
     $message->update(['analysis_status' => 'done']);
     $this->getJson(route('orders.assistant.status', $order))->assertOk()->assertJsonPath('status', 'done');
     expect(OrderMessage::where('direction', 'outgoing')->count())->toBe(0);
-    Http::assertSentCount(1);
+    Http::assertSentCount(2);
 });
 
 test('essential missing data produces one clarification and no automatic case draft or task', function () {

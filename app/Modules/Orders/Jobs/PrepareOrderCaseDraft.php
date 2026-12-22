@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Modules\Orders\Models\OrderCaseDraft;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Services\OrderAccess;
+use App\Modules\Orders\Services\OrderDocumentEngine;
 use App\Modules\Orders\Services\OrderDraftGenerator;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -20,7 +21,7 @@ class PrepareOrderCaseDraft implements ShouldQueue
 
     public int $tries = 1;
 
-    public int $timeout = 150;
+    public int $timeout = 240;
 
     public bool $failOnTimeout = true;
 
@@ -62,7 +63,7 @@ class PrepareOrderCaseDraft implements ShouldQueue
         $disk = config('orders.document_disk', 'local');
         try {
             $data = $generator->generateForOrder($draft->order);
-            $binary = $data['kind'] === 'document' ? $generator->document($data) : null;
+            $binary = $data['kind'] === 'document' ? true : null;
             DB::transaction(function () use ($draft, $data, $binary, $disk, &$path) {
                 $current = OrderCaseDraft::whereKey($draft->id)->lockForUpdate()->firstOrFail();
                 if ($current->request_token !== $this->requestToken) {
@@ -80,7 +81,10 @@ class PrepareOrderCaseDraft implements ShouldQueue
                     return;
                 }
                 $document = null;
+                $generated = null;
                 if ($binary !== null) {
+                    $generated = app(OrderDocumentEngine::class)->prepare($order, $data, $current->requested_by ?? $order->owner_id, $current->generated_document_id);
+                    $binary = $generated['binary'];
                     $path = 'legal-orders/'.$order->id.'/drafts/'.Str::uuid().'.docx';
                     if (! Storage::disk($disk)->put($path, $binary)) {
                         throw new \RuntimeException('STORAGE_FAILURE');
@@ -94,7 +98,7 @@ class PrepareOrderCaseDraft implements ShouldQueue
                 $current->update(['status' => $document ? 'ready' : 'unsupported', 'title' => $data['title'], 'summary' => $data['summary'],
                     'recommended_actions' => $data['recommended_actions'] ?? [], 'content' => $data['content'] ?? null, 'missing_fields' => $data['missing_fields'],
                     'email_subject' => $data['email_subject'] ?? null, 'email_body' => $data['email_body'] ?? null,
-                    'document_id' => $document?->id ?? $current->document_id, 'version' => $current->version + ($document ? 1 : 0)]);
+                    'document_id' => $document?->id ?? $current->document_id, 'generated_document_id' => $generated['document']->id ?? $current->generated_document_id, 'version' => $current->version + ($document ? 1 : 0)]);
                 OrderEvent::record($order, 'ai_draft', $document ? 'AI przygotowało roboczy projekt dokumentu do sprawdzenia. Brakujących danych: '.count($data['missing_fields']).'.' : 'AI przygotowało wskazówki dalszej obsługi i ocenę brakujących danych.', $current->requested_by);
             });
         } catch (\Throwable $e) {

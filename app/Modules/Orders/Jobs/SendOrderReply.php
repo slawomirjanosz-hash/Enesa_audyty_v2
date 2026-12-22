@@ -6,6 +6,7 @@ use App\Models\CompanySettings;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderMessage;
 use App\Modules\Orders\Services\MailProvider;
+use App\Modules\Orders\Services\OrderDocumentAttachments;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -32,6 +33,7 @@ class SendOrderReply implements ShouldQueue
         }
         $message = OrderMessage::findOrFail($this->messageId);
         try {
+            app(OrderDocumentAttachments::class)->files($message);
             if (! $message->mailbox || ! $message->mailbox->enabled) {
                 throw new \RuntimeException('MAILBOX_DISABLED');
             }

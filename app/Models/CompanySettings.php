@@ -12,7 +12,7 @@ class CompanySettings extends Model
 
     public const APP_MODULES = [
         'dashboard' => 'Dashboard',
-        'orders' => 'Zlecenia',
+        'orders' => 'Asystent kancelarii',
         'calendar' => 'Kalendarz',
         'hr' => 'HR',
         'crm' => 'CRM i firmy',
@@ -101,7 +101,7 @@ class CompanySettings extends Model
     {
         $routes = [
             'dashboard' => 'dashboard',
-            'orders' => 'orders.index',
+            'orders' => 'orders.home',
             'calendar' => 'calendar.index',
             'crm' => 'crm.index',
             'offers' => 'offers.index',

@@ -8,6 +8,7 @@
                     <details class="case-disclosure case-message-reply"><summary><span><i class="ti ti-arrow-back-up" aria-hidden="true"></i>Odpowiedz klientowi</span><i class="ti ti-chevron-down" aria-hidden="true"></i></summary>
                         <form method="POST" action="{{ route('orders.messages.reply', [$order, $message]) }}" class="o-form case-editor">@csrf
                             <input type="hidden" name="send_token" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
+                            @include('orders.document-attachments')
                             <p class="case-recipient"><strong>Do:</strong> {{ $message->sender }}<br><strong>Ze skrzynki:</strong> {{ $message->mailbox->email }}</p>
                             <label>Temat<input name="subject" maxlength="255" value="{{ str_starts_with(mb_strtolower($message->subject),'re:') ? $message->subject : 'Re: '.$message->subject }}" required></label>
                             <label>Twoja odpowiedź<textarea name="body" required rows="8" placeholder="Napisz odpowiedź do klienta…"></textarea></label>

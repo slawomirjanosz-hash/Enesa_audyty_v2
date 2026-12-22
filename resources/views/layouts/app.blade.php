@@ -494,7 +494,7 @@
 
             @if(($appBrand?->moduleEnabled('orders') ?? false) && app(\App\Modules\Orders\Services\OrderAccess::class)->allowed($layoutUser))
             <li class="nav-item"><a class="nav-link {{ request()->routeIs('orders.mine')?'active':'' }}" href="{{ route('orders.mine') }}"><i class="ti ti-checklist"></i> Moje zadania</a></li>
-            <li class="nav-item"><a id="orders-navigation" class="nav-link {{ request()->routeIs('orders.*') && !request()->routeIs('orders.mine')?'active':'' }}" href="{{ route('orders.index') }}"><i class="ti ti-briefcase"></i> Zlecenia</a></li>
+            <li class="nav-item"><a id="orders-navigation" class="nav-link {{ (request()->routeIs('orders.*') && !request()->routeIs('orders.mine')) || request()->routeIs('document-engine.*')?'active':'' }}" href="{{ route('orders.home') }}"><i class="ti ti-scale"></i> Asystent kancelarii</a></li>
             @endif
             @if(($appBrand?->moduleEnabled('cylinders') ?? false) && ($layoutHasFullAccess || $canAccessModule('cylinders.view')))
             <li class="nav-item nav-group {{ request()->routeIs('cylinders.*') ? 'open' : '' }}">

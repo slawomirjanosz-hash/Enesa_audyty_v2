@@ -19,6 +19,7 @@
 /node_modules
 /public/build
 /public/hot
+/public/.preview
 /public/storage
 /storage/*.key
 /storage/pail
