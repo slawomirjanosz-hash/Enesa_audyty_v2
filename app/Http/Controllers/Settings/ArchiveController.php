@@ -16,10 +16,10 @@ class ArchiveController extends Controller
     public function index(UserController $userController)
     {
         $archivedCompanies = Company::archived()->orderBy('name')->get();
-        $archivedStaff = User::onlyTrashed()->with('roles')
+        $archivedStaff = User::onlyTrashed()->forUserDirectory()->with('roles')
             ->whereDoesntHave('roles', fn ($query) => $query->whereIn('name', ['client_admin', 'client_user']))
             ->orderByDesc('deleted_at')->get();
-        $archivedClients = User::onlyTrashed()->with(['roles', 'allCompanies'])
+        $archivedClients = User::onlyTrashed()->forUserDirectory()->with(['roles', 'allCompanies'])
             ->whereHas('roles', fn ($query) => $query->whereIn('name', ['client_admin', 'client_user']))
             ->orderByDesc('deleted_at')->get();
 

@@ -6,6 +6,7 @@ namespace App\Models;
 use App\Services\HrLeaveBalance;
 use App\Support\RolePermissionCatalog;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -18,6 +19,12 @@ use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable
 {
+    /** User-management lists exclude system accounts, including for superadmins. */
+    public function scopeForUserDirectory(Builder $query): Builder
+    {
+        return $query->whereDoesntHave('roles', fn (Builder $roles) => $roles->where('name', 'superadmin'));
+    }
+
     public function attendanceSchedules(): HasMany
     {
         return $this->hasMany(HrAttendanceSchedule::class);

@@ -63,26 +63,26 @@ class UserController extends Controller
             ->filter(fn (Role $role) => $this->canAssignRole(auth()->user(), $role->name))
             ->values();
 
-        // Include every active account, also client accounts without a company.
-        $allUsers = User::with(['roles.permissions', 'permissions', 'companies', 'leaveEntitlements', 'attendanceSchedules'])
+        // Include client accounts without a company, but never system accounts.
+        $allUsers = User::forUserDirectory()->with(['roles.permissions', 'permissions', 'companies', 'leaveEntitlements', 'attendanceSchedules'])
             ->orderBy('email')
             ->get();
 
         $allUsers->each(fn (User $person) => app(HrLeaveBalance::class)->ensureCurrentYear($person));
         $allUsers->load('leaveEntitlements');
 
-        $archivedStaff = User::onlyTrashed()
+        $archivedStaff = User::onlyTrashed()->forUserDirectory()
             ->with('roles')
             ->whereHas('roles', fn ($q) => $q->whereNotIn('name', ['client_admin', 'client_user']))
             ->orderByDesc('deleted_at')
             ->get();
-        $archivedClients = User::onlyTrashed()
+        $archivedClients = User::onlyTrashed()->forUserDirectory()
             ->with('roles')
             ->with('companies')
             ->whereHas('roles', fn ($q) => $q->whereIn('name', ['client_admin', 'client_user']))
             ->orderByDesc('deleted_at')
             ->get();
-        $orphanUsers = User::whereDoesntHave('companies')
+        $orphanUsers = User::forUserDirectory()->whereDoesntHave('companies')
             ->whereHas('roles', fn ($q) => $q->whereIn('name', ['client_admin', 'client_user']))
             ->with('roles')
             ->orderByDesc('created_at')
@@ -120,7 +120,7 @@ class UserController extends Controller
         $labels = collect($permissionGroups)->flatMap(fn ($group) => $group['permissions']);
         $rows = collect();
         if ($selected !== []) {
-            $rows = User::with(['roles.permissions', 'permissions'])->orderBy('name')->get()
+            $rows = User::forUserDirectory()->with(['roles.permissions', 'permissions'])->orderBy('name')->get()
                 ->map(function (User $user) use ($selected, $manager) {
                     $grants = $user->getAllPermissions()->pluck('name')->all();
                     $full = $user->hasRole('superadmin') || in_array('system.full_access', $grants, true);
