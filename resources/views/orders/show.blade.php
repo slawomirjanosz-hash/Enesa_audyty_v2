@@ -80,5 +80,5 @@
 </section></div>
 </div>
 <script src="{{ asset('js/order-workspace.js') }}?v={{ filemtime(public_path('js/order-workspace.js')) }}" defer></script>
-<script src="{{ asset('js/assistant-workspace.js') }}" defer></script>
+<script src="{{ asset('js/assistant-workspace.js') }}?v={{ filemtime(public_path('js/assistant-workspace.js')) }}" defer></script>
 @endsection

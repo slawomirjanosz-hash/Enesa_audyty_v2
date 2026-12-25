@@ -20,7 +20,20 @@
         history.pushState(null, '', url);
         select(link.dataset.tabLink);
     });
-    const fromLocation = () => select(location.hash.slice(1) || new URL(location.href).searchParams.get('tab'));
+    const fromLocation = () => {
+        const hash = location.hash.slice(1);
+        if (/^message-\d+$/.test(hash)) {
+            select('messages');
+            const message = document.getElementById(hash);
+            if (message) {
+                const content = message.querySelector('details');
+                if (content) content.open = true;
+                message.scrollIntoView({block: 'start'});
+            }
+            return;
+        }
+        select(hash || new URL(location.href).searchParams.get('tab'));
+    };
     window.addEventListener('popstate', fromLocation);
     window.addEventListener('hashchange', fromLocation);
     fromLocation();

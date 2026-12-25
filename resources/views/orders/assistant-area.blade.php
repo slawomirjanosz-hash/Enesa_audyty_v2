@@ -22,9 +22,9 @@
 @php($latest = $item->versions->first())
 <div><a href="{{ route('document-engine.show',$item) }}"><strong>{{ $item->title }}</strong></a><p>{{ $latest?->isApproved() ? 'Zatwierdzony' : 'Projekt do sprawdzenia' }} · wersja {{ $latest?->number }}</p></div><a class="de-btn" href="{{ route('document-engine.show',$item) }}">Otwórz dokument</a>
 @else
-<div><a href="{{ route('orders.show', [$item->order, 'tab'=>['mail'=>'messages','time'=>'time','proceedings'=>'proceedings'][$area]]) }}"><strong>{{ $area === 'mail' ? $item->subject : ($area === 'time' ? $item->description : $item->signature) }}</strong></a>
-<p>{{ $item->order->title }} · {{ $item->order->company->name }}</p>
-@if($area === 'mail')<p>{{ $item->sender }} → {{ $item->recipient }} · {{ ($item->received_at ?? $item->sent_at ?? $item->created_at)->format('d.m.Y H:i') }}</p><p>{{ \Illuminate\Support\Str::limit($item->body,180) }}</p>
+<div><a href="{{ route('orders.show', [$item->order, 'tab'=>['mail'=>'messages','time'=>'time','proceedings'=>'proceedings'][$area]]).($area === 'mail' ? '#message-'.$item->id : '') }}"><strong>{{ $area === 'mail' ? $item->subject : ($area === 'time' ? $item->description : $item->signature) }}</strong></a>
+<p>{{ $area === 'mail' ? 'Sprawa: ' : '' }}{{ $item->order->title }} · {{ $item->order->company->name }}</p>
+@if($area === 'mail')<p>{{ $item->sender }} → {{ $item->recipient }} · {{ ($item->received_at ?? $item->sent_at ?? $item->created_at)->format('d.m.Y H:i') }}</p><p>Fragment: {{ \Illuminate\Support\Str::limit($item->body,180) }}</p><a href="{{ route('orders.show',[$item->order,'tab'=>'messages']).'#message-'.$item->id }}">Przeczytaj całą wiadomość →</a>
 @elseif($area === 'time')<p>{{ $item->work_date->format('d.m.Y') }} · {{ $item->user?->name }} · <strong>{{ $item->minutes }} min</strong></p>
 @else<p>{{ $item->court }} · {{ $item->type }}</p>@endif
 </div>
