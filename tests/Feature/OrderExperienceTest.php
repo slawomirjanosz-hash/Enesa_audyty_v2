@@ -4,6 +4,10 @@ use App\Models\Company;
 use App\Models\CompanySettings;
 use App\Models\Document;
 use App\Models\User;
+use App\Modules\DocumentEngine\Models\DocumentTemplate;
+use App\Modules\DocumentEngine\Models\DocumentTemplateVersion;
+use App\Modules\DocumentEngine\Models\GeneratedDocument;
+use App\Modules\DocumentEngine\Services\DocxTemplates;
 use App\Modules\Orders\Jobs\AnalyzeOrderMessage;
 use App\Modules\Orders\Jobs\PrepareOrderCaseDraft;
 use App\Modules\Orders\Jobs\PrepareOrderTaskDraft;
@@ -13,12 +17,17 @@ use App\Modules\Orders\Models\OrderAiSetting;
 use App\Modules\Orders\Models\OrderMailbox;
 use App\Modules\Orders\Models\OrderMessage;
 use App\Modules\Orders\Services\OrderAnalyzer;
+use App\Modules\Orders\Services\OrderDocumentEngine;
 use App\Modules\Orders\Services\OrderDraftGenerator;
 use App\Modules\Orders\Services\OrderTaskDrafts;
+use App\Modules\Orders\Services\OrderTemplateDrafts;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use PhpOffice\PhpWord\IOFactory;
+use PhpOffice\PhpWord\PhpWord;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 
@@ -294,4 +303,91 @@ test('essential missing data produces one clarification and no automatic case dr
     Queue::assertNotPushed(PrepareOrderCaseDraft::class);
     Queue::assertNotPushed(SendOrderReply::class);
     $this->actingAs($owner)->get(route('orders.show', $order))->assertOk()->assertSee('Gotowa prośba do klienta')->assertSee('Proszę podać VIN.');
+});
+
+function experienceFirmTemplate(): DocumentTemplateVersion
+{
+    $template = DocumentTemplate::create(['key' => 'firm-test-letter', 'name' => 'Pismo według wzoru kancelarii', 'active' => true]);
+    $word = new PhpWord;
+    $section = $word->addSection();
+    $section->addHeader()->addText('Papier firmowy kancelarii', ['bold' => true]);
+    $section->addText('STAŁA TREŚĆ WZORU', ['bold' => true]);
+    $section->addText('${client_name}');
+    $section->addText('Sygnatura: ${reference}');
+    $section->addText('Kwota potwierdzona przez prowadzącego: ${amount}');
+    $path = tempnam(sys_get_temp_dir(), 'firm-template-');
+    try {
+        IOFactory::createWriter($word, 'Word2007')->save($path);
+
+        return app(DocxTemplates::class)->publish($template, $path, [
+            ['name' => 'client_name', 'label' => 'Nazwa osoby', 'type' => 'text', 'required' => true],
+            ['name' => 'reference', 'label' => 'Sygnatura', 'type' => 'text', 'required' => true],
+            ['name' => 'amount', 'label' => 'Potwierdzona kwota', 'type' => 'text', 'required' => true],
+        ], experienceWorker()->id, 'Wzór testowy. Zachować stałą treść i nagłówek.');
+    } finally {
+        @unlink($path);
+    }
+}
+
+test('AI fills a private firm template without rewriting fixed clauses or producing a clarification email', function () {
+    $owner = experienceWorker();
+    [$order] = experienceCase($owner);
+    $template = experienceFirmTemplate();
+    experienceFake(['template_version_id' => $template->id, 'values' => [['name' => 'client_name', 'value' => 'A & B <test>'], ['name' => 'reference', 'value' => 'TEST/2026'], ['name' => 'amount', 'value' => null]]]);
+    $data = app(OrderTemplateDrafts::class)->generate($order, $template->id);
+    expect($data['content'])->toContain('STAŁA TREŚĆ WZORU', 'A & B <test>', '[BRAK DANYCH: Potwierdzona kwota]')
+        ->and($data['email_body'])->toBeNull()->and($data['missing_fields'])->toBe(['Potwierdzona kwota']);
+    $prepared = app(OrderDocumentEngine::class)->prepare($order, $data, $owner->id);
+    expect($prepared['version']->document_template_version_id)->toBe($template->id)->and($prepared['version']->missing_fields)->toBe(['Potwierdzona kwota']);
+    $path = tempnam(sys_get_temp_dir(), 'firm-result-');
+    try {
+        file_put_contents($path, $prepared['binary']);
+        $zip = new ZipArchive;
+        $zip->open($path);
+        expect($zip->getFromName('word/document.xml'))->toContain('STAŁA TREŚĆ WZORU', 'A &amp; B &lt;test&gt;')->not->toContain('${');
+        $source = new ZipArchive;
+        $sourcePath = Storage::disk($template->disk)->path($template->path);
+        $source->open($sourcePath);
+        expect($zip->getFromName('word/styles.xml'))->toBe($source->getFromName('word/styles.xml'));
+        $source->close();
+        $zip->close();
+    } finally {
+        @unlink($path);
+    }
+    expect(OrderMessage::where('direction', 'outgoing')->count())->toBe(0);
+    Http::assertSentCount(1);
+});
+
+test('an unsuitable firm template falls back without inventing fields and disabled versions are rejected', function () {
+    $owner = experienceWorker();
+    [$order] = experienceCase($owner);
+    $template = experienceFirmTemplate();
+    experienceFake(['template_version_id' => null, 'values' => []]);
+    expect(app(OrderTemplateDrafts::class)->generate($order))->toBeNull();
+    $template->template->update(['active' => false]);
+    expect(fn () => app(OrderTemplateDrafts::class)->generate($order, $template->id))->toThrow(ValidationException::class);
+    Http::assertSentCount(1);
+});
+
+test('the case template selector queues the selected version and rejects stale or inaccessible requests', function () {
+    $owner = experienceWorker();
+    [$order] = experienceCase($owner);
+    $template = experienceFirmTemplate();
+    $this->actingAs($owner)->get(route('orders.show', $order))->assertOk()->assertSee('Szablon dokumentu')->assertSee($template->template->name);
+    $this->post(route('orders.case-draft.store', $order), ['template_version_id' => $template->id])->assertSessionHasNoErrors();
+    Queue::assertPushed(PrepareOrderCaseDraft::class, fn ($job) => $job->templateVersionId === $template->id);
+    $this->post(route('orders.case-draft.store', $order), ['template_version_id' => 999999])->assertSessionHasErrors('template_version_id');
+    $outsider = User::factory()->create(['is_active' => true]);
+    $outsider->assignRole(Role::findOrCreate('lawyer'));
+    $outsider->givePermissionTo(Permission::findOrCreate('orders.view'));
+    $this->actingAs($outsider)->post(route('orders.case-draft.store', $order), ['template_version_id' => $template->id])->assertNotFound();
+});
+
+test('AI cannot replace a forced template or inject unknown fields into its payload', function () {
+    $owner = experienceWorker();
+    [$order] = experienceCase($owner);
+    $template = experienceFirmTemplate();
+    experienceFake(['template_version_id' => $template->id, 'values' => [['name' => 'not_in_template', 'value' => 'Injected']]]);
+    expect(fn () => app(OrderTemplateDrafts::class)->generate($order, $template->id))->toThrow(ValidationException::class);
+    expect(GeneratedDocument::count())->toBe(0);
 });

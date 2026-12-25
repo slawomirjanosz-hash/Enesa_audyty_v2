@@ -7,6 +7,7 @@ use App\Modules\Orders\Models\LegalOrder;
 use App\Modules\Orders\Models\OrderAiSetting;
 use App\Modules\Orders\Services\OrderAccess;
 use App\Modules\Orders\Services\OrderCaseDrafts;
+use App\Modules\Orders\Services\OrderTemplateDrafts;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -21,8 +22,12 @@ class OrderCaseDraftController extends Controller
         if (! $ai->enabled || ! $ai->ready()) {
             throw ValidationException::withMessages(['ai' => 'Włącz skonfigurowane AI w ustawieniach poczty.']);
         }
-        $r->validate(['regenerate' => 'nullable|boolean']);
-        app(OrderCaseDrafts::class)->request($order, $r->user()->id, null, $r->boolean('regenerate'));
+        $r->validate(['regenerate' => 'nullable|boolean', 'template_version_id' => 'nullable|integer']);
+        $templateVersion = $r->filled('template_version_id') ? (int) $r->input('template_version_id') : null;
+        if ($templateVersion !== null && ! app(OrderTemplateDrafts::class)->available()->contains(fn ($t) => $t->versions->first()->id === $templateVersion)) {
+            throw ValidationException::withMessages(['template_version_id' => 'Wybierz dostępny szablon kancelarii.']);
+        }
+        app(OrderCaseDrafts::class)->request($order, $r->user()->id, null, $r->boolean('regenerate'), $templateVersion);
 
         return redirect()->route('orders.show', $order)->with('success', 'AI przygotowuje jeden projekt dokumentu dla tego zlecenia.');
     }

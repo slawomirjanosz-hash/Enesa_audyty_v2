@@ -19,6 +19,8 @@ class PrepareOrderCaseDraft implements ShouldQueue
 {
     use Queueable;
 
+    public ?int $templateVersionId = null;
+
     public int $tries = 1;
 
     public int $timeout = 240;
@@ -62,7 +64,7 @@ class PrepareOrderCaseDraft implements ShouldQueue
         $path = null;
         $disk = config('orders.document_disk', 'local');
         try {
-            $data = $generator->generateForOrder($draft->order);
+            $data = $generator->generateForOrder($draft->order, $this->templateVersionId);
             $binary = $data['kind'] === 'document' ? true : null;
             DB::transaction(function () use ($draft, $data, $binary, $disk, &$path) {
                 $current = OrderCaseDraft::whereKey($draft->id)->lockForUpdate()->firstOrFail();

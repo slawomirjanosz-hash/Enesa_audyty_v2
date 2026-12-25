@@ -4,6 +4,7 @@ namespace App\Modules\Orders\Services;
 
 use App\Modules\DocumentEngine\Jobs\RenderDocumentVersion;
 use App\Modules\DocumentEngine\Models\DocumentTemplate;
+use App\Modules\DocumentEngine\Models\DocumentTemplateVersion;
 use App\Modules\DocumentEngine\Models\GeneratedDocument;
 use App\Modules\DocumentEngine\Services\DefaultTemplates;
 use App\Modules\DocumentEngine\Services\DocumentEngine;
@@ -32,6 +33,10 @@ class OrderDocumentEngine
         }
         if (! $layout) {
             $payload['body'] = preg_split('/\R\s*\R/u', $data['content'] ?? '', -1, PREG_SPLIT_NO_EMPTY);
+        }
+        if (isset($data['template_version_id'])) {
+            $template = DocumentTemplateVersion::whereHas('template', fn ($q) => $q->where('active', true))->findOrFail($data['template_version_id']);
+            $payload = $data['template_payload'];
         }
         $engine = app(DocumentEngine::class);
         $document = $existing ? GeneratedDocument::where('subject_type', 'legal-order')->where('subject_id', $order->id)->findOrFail($existing)

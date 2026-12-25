@@ -9,17 +9,21 @@ use Illuminate\Validation\ValidationException;
 
 class OrderDraftGenerator
 {
-    public function generateForOrder(LegalOrder $order): array
+    public function generateForOrder(LegalOrder $order, ?int $templateVersion = null): array
     {
         $task = new OrderTask(['title' => $order->title, 'description' => $order->description]);
         $task->setRelation('order', $order);
 
-        return $this->generate($task);
+        return $this->generate($task, $templateVersion);
     }
 
-    public function generate(OrderTask $task): array
+    public function generate(OrderTask $task, ?int $templateVersion = null): array
     {
         $task->loadMissing('order.company');
+        $fromTemplate = app(OrderTemplateDrafts::class)->generate($task->order, $templateVersion, ['title' => $task->title, 'description' => $task->description]);
+        if ($fromTemplate !== null) {
+            return $fromTemplate;
+        }
         $context = app(OrderCaseContext::class)->forDraft($task->order);
         $input = ['task' => ['title' => $task->title, 'description' => $task->description], 'case_context' => $context];
         $policy = OrderAiPolicy::clarificationRules()."\n".$this->documentRules();

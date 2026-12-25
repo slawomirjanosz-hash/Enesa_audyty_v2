@@ -10,9 +10,9 @@ use Illuminate\Support\Str;
 
 class OrderCaseDrafts
 {
-    public function request(LegalOrder $order, ?int $actorId = null, ?int $messageId = null, bool $regenerate = false): OrderCaseDraft
+    public function request(LegalOrder $order, ?int $actorId = null, ?int $messageId = null, bool $regenerate = false, ?int $templateVersionId = null): OrderCaseDraft
     {
-        return DB::transaction(function () use ($order, $actorId, $messageId, $regenerate) {
+        return DB::transaction(function () use ($order, $actorId, $messageId, $regenerate, $templateVersionId) {
             $order = LegalOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
             abort_if(in_array($order->status, ['completed', 'cancelled'], true), 422);
             $draft = $order->caseDraft()->first();
@@ -23,7 +23,9 @@ class OrderCaseDrafts
             $draft->fill(['status' => 'queued', 'request_token' => (string) Str::uuid(), 'requested_by' => $actorId ?? $order->owner_id,
                 'source_message_id' => $messageId ?? $order->messages()->where('direction', 'incoming')->latest('id')->value('id')]);
             $draft->save();
-            PrepareOrderCaseDraft::dispatch($draft->id, $draft->request_token)->afterCommit();
+            $job = new PrepareOrderCaseDraft($draft->id, $draft->request_token);
+            $job->templateVersionId = $templateVersionId;
+            dispatch($job)->afterCommit();
 
             return $draft;
         });
