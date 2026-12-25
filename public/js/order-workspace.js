@@ -67,7 +67,41 @@
         window.setTimeout(poll, 2500);
     };
     document.querySelectorAll('[data-case-poll]').forEach(watchCase);
+    const organizeThread = (section, previousLatest) => {
+        const latest = section.querySelector('[data-latest-message]');
+        const history = section.querySelector('[data-message-history]');
+        const historyList = section.querySelector('[data-message-history-list]');
+        if (!latest || !history || !historyList) return;
+        const cards = [...latest.querySelectorAll('.case-message'), ...historyList.querySelectorAll('.case-message')];
+        cards.sort((a, b) => Number(b.dataset.messageDate) - Number(a.dataset.messageDate) || Number(b.dataset.messageId) - Number(a.dataset.messageId));
+        const active = document.activeElement;
+        const selection = active && typeof active.selectionStart === 'number' ? [active.selectionStart, active.selectionEnd] : null;
+        cards.forEach((card, index) => {
+            const body = card.querySelector('[data-message-body]');
+            if (index === 0) {
+                if (card.dataset.justReceived && body) body.open = true;
+                if (card.parentElement !== latest) latest.append(card);
+            } else {
+                const edited = card.dataset.edited || (active && card.contains(active));
+                if (edited) history.open = true;
+                if ((card === previousLatest || card.dataset.justReceived) && !edited && body) body.open = false;
+                if (historyList.children[index - 1] !== card) historyList.insertBefore(card, historyList.children[index - 1] || null);
+            }
+            delete card.dataset.justReceived;
+        });
+        history.hidden = cards.length < 2;
+        const count = history.querySelector('[data-history-count]');
+        if (count) count.textContent = String(Math.max(0, cards.length - 1));
+        if (active && section.contains(active) && document.activeElement !== active && typeof active.focus === 'function') {
+            active.focus({preventScroll: true});
+            if (selection && typeof active.setSelectionRange === 'function') active.setSelectionRange(...selection);
+        }
+    };
     document.querySelectorAll('[data-message-poll]').forEach((section) => {
+        section.addEventListener?.('input', event => {
+            const card = event.target.closest('.case-message');
+            if (card) card.dataset.edited = '1';
+        });
         const poll = async () => {
             if (!section.isConnected) return;
             if (document.hidden) { window.setTimeout(poll, 15000); return; }
@@ -80,13 +114,16 @@
                 if (data.html && list) {
                     const template = document.createElement('template');
                     template.innerHTML = data.html;
+                    const previousLatest = list.querySelector('.case-message');
                     const items = Array.from(template.content.querySelectorAll('.case-message'));
                     for (const item of items.reverse()) {
                         if (section.querySelector('#' + item.id)) continue;
                         list.querySelector('.case-empty')?.remove();
+                        if (item.dataset) item.dataset.justReceived = '1';
                         list.prepend(item);
                         item.querySelectorAll('[data-analysis-poll], [data-draft-poll]').forEach(watch);
                     }
+                    organizeThread(section, previousLatest);
                     const note = section.querySelector('[data-mail-sync-status]');
                     if (note) note.textContent = 'Odebrano nowe wiadomości. Najnowsza korespondencja znajduje się na górze.';
                     watchCase(document.querySelector?.('[data-case-poll]'));
@@ -108,6 +145,9 @@
             if (!target) return;
             event.preventDefault();
             event.stopPropagation();
+            for (let parent = target.parentElement; parent; parent = parent.parentElement) {
+                if (parent.tagName === 'DETAILS') parent.open = true;
+            }
             if (target.tagName === 'DETAILS') target.open = true;
             target.scrollIntoView({behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
             window.history.replaceState(null, '', '#' + id);

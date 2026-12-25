@@ -13,6 +13,16 @@ class OrderMessage extends Model
 
     protected $guarded = ['id'];
 
+    public function scopeLatestPerOrder($query): void
+    {
+        $date = 'COALESCE(legal_order_messages.received_at, legal_order_messages.sent_at, legal_order_messages.created_at)';
+        $newerDate = 'COALESCE(newer.received_at, newer.sent_at, newer.created_at)';
+        $query->whereNotExists(function ($newer) use ($date, $newerDate) {
+            $newer->selectRaw('1')->from('legal_order_messages as newer')->whereColumn('newer.legal_order_id', 'legal_order_messages.legal_order_id')
+                ->whereRaw("($newerDate > $date OR ($newerDate = $date AND newer.id > legal_order_messages.id))");
+        });
+    }
+
     public function documentVersions(): BelongsToMany
     {
         return $this->belongsToMany(GeneratedDocumentVersion::class, 'order_message_document_versions', 'order_message_id', 'generated_document_version_id')->withPivot('requested_by');

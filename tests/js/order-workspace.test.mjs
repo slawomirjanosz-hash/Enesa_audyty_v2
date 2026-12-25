@@ -115,3 +115,54 @@ test('compact assistant never overwrites a clarification email being edited', as
     assert.equal(state.panel.replacement, undefined);
     assert.match(state.note.textContent, /Zachowano wpisywaną wiadomość/);
 });
+
+function threadedMailbox(edited = false) {
+    const timers = [];
+    function list() {
+        return {children:[], querySelectorAll(){return this.children.slice();}, querySelector(selector){return selector === '.case-message' ? this.children[0] || null : null;},
+            insertBefore(card, reference){if(card.parentElement){const siblings=card.parentElement.children;siblings.splice(siblings.indexOf(card),1);}const index=reference?this.children.indexOf(reference):this.children.length;this.children.splice(index<0?this.children.length:index,0,card);card.parentElement=this;},
+            append(card){this.insertBefore(card,null);},prepend(card){this.insertBefore(card,this.children[0]||null);}};
+    }
+    function card(id,date) {const body={open:id===3};return {id:'message-'+id,dataset:{messageId:String(id),messageDate:String(date)},body,
+        querySelector:()=>body,querySelectorAll:()=>[],contains:()=>false};}
+    const latest=list(), older=list(), previous=card(3,30), historyCount={}, total={}, note={};
+    previous.reply={value:'Wpisywany szkic'};
+    if(edited)previous.dataset.edited='1';
+    latest.append(previous);older.append(card(2,20));older.append(card(1,10));
+    const history={open:false,hidden:false,querySelector:()=>historyCount};
+    const incoming=[card(5,5),card(4,40)];
+    const section={isConnected:true,dataset:{messagePoll:'/updates',lastMessageId:'3'},addEventListener(){},contains:()=>false,
+        querySelector(selector){
+            if(selector==='.case-message-list'||selector==='[data-latest-message]')return latest;
+            if(selector==='[data-message-history]')return history;
+            if(selector==='[data-message-history-list]')return older;
+            if(selector==='.case-count')return total;
+            if(selector==='[data-mail-sync-status]')return note;
+            return selector.startsWith('#')?[...latest.children,...older.children].find(c=>c.id===selector.slice(1))||null:null;
+        }};
+    const document={hidden:false,querySelectorAll:selector=>selector==='[data-message-poll]'?[section]:[],createElement:()=>({content:{querySelectorAll:()=>incoming}})};
+    vm.runInNewContext(source,{document,encodeURIComponent,window:{setTimeout(fn){timers.push(fn);}},fetch:async()=>({ok:true,status:200,json:async()=>({html:'new cards',last_id:5,total:5})})});
+    return {timers,latest,older,history,historyCount,previous,total};
+}
+
+test('new replies replace the latest mail while previous messages move intact into collapsed history', async () => {
+    const state=threadedMailbox();
+    await state.timers.shift()();
+    assert.deepEqual(state.latest.children.map(c=>c.id),['message-4']);
+    assert.deepEqual(state.older.children.map(c=>c.id),['message-3','message-2','message-1','message-5']);
+    assert.equal(state.history.open,false);
+    assert.equal(state.historyCount.textContent,'4');
+    assert.equal(state.previous.body.open,false);
+    assert.equal(state.previous.reply.value,'Wpisywany szkic');
+    await state.timers.shift()();
+    assert.equal(state.older.children.length,4);
+});
+
+test('an edited reply remains intact and visible when its mail moves into history', async () => {
+    const state=threadedMailbox(true);
+    await state.timers.shift()();
+    assert.equal(state.history.open,true);
+    assert.equal(state.older.children[0],state.previous);
+    assert.equal(state.previous.body.open,true);
+    assert.equal(state.previous.reply.value,'Wpisywany szkic');
+});

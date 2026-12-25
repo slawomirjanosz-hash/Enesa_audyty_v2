@@ -3,7 +3,7 @@
 @section('content')
 @include('document-engine::style')
 <div class="de-workspace">
-<header class="de-header"><div><a class="de-back" href="{{ route('orders.home') }}">Asystent kancelarii</a><h1>{{ $title }}</h1><p>{{ ['mail'=>'Korespondencja ze wszystkich dostępnych Ci spraw.','documents'=>'Projekty, podgląd PDF i zatwierdzanie dokumentów.','proceedings'=>'Postępowania powiązane z prowadzonymi sprawami.','time'=>'Zarejestrowane czynności i czas pracy.'][$area] }}</p></div>
+<header class="de-header"><div><a class="de-back" href="{{ route('orders.home') }}">Asystent kancelarii</a><h1>{{ $title }}</h1><p>{{ ['mail'=>'Wątki korespondencji w Twoich sprawach. Każdy wpis pokazuje ostatnią wiadomość.','documents'=>'Projekty, podgląd PDF i zatwierdzanie dokumentów.','proceedings'=>'Postępowania powiązane z prowadzonymi sprawami.','time'=>'Zarejestrowane czynności i czas pracy.'][$area] }}</p></div>
 @if($area === 'mail' && app(\App\Modules\Orders\Services\OrderAccess::class)->allowed(auth()->user(),'orders.settings'))<a class="de-btn" href="{{ route('orders.settings') }}">Ustawienia poczty</a>@endif
 @if($area === 'documents')@can('document-templates.manage')<a class="de-btn" href="{{ route('document-engine.templates') }}">Szablony dokumentów</a>@endcan @endif
 </header>
@@ -24,7 +24,7 @@
 @else
 <div><a href="{{ route('orders.show', [$item->order, 'tab'=>['mail'=>'messages','time'=>'time','proceedings'=>'proceedings'][$area]]).($area === 'mail' ? '#message-'.$item->id : '') }}"><strong>{{ $area === 'mail' ? $item->subject : ($area === 'time' ? $item->description : $item->signature) }}</strong></a>
 <p>{{ $area === 'mail' ? 'Sprawa: ' : '' }}{{ $item->order->title }} · {{ $item->order->company->name }}</p>
-@if($area === 'mail')<p>{{ $item->sender }} → {{ $item->recipient }} · {{ ($item->received_at ?? $item->sent_at ?? $item->created_at)->format('d.m.Y H:i') }}</p><p>Fragment: {{ \Illuminate\Support\Str::limit($item->body,180) }}</p><a href="{{ route('orders.show',[$item->order,'tab'=>'messages']).'#message-'.$item->id }}">Przeczytaj całą wiadomość →</a>
+@if($area === 'mail')<p><strong>Wątek · {{ $item->order->messages_count }} {{ (int) $item->order->messages_count === 1 ? 'wiadomość' : 'wiadomości' }}</strong></p><p>{{ $item->sender }} → {{ $item->recipient }} · {{ ($item->received_at ?? $item->sent_at ?? $item->created_at)->timezone('Europe/Warsaw')->format('d.m.Y H:i') }}</p><p>Fragment: {{ \Illuminate\Support\Str::limit($item->body,180) }}</p><a href="{{ route('orders.show',[$item->order,'tab'=>'messages']).'#message-'.$item->id }}">Otwórz wątek i całą korespondencję →</a>
 @elseif($area === 'time')<p>{{ $item->work_date->format('d.m.Y') }} · {{ $item->user?->name }} · <strong>{{ $item->minutes }} min</strong></p>
 @else<p>{{ $item->court }} · {{ $item->type }}</p>@endif
 </div>

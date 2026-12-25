@@ -38,7 +38,9 @@ class AssistantController extends Controller
         $ids = LegalOrder::visibleTo($request->user())->select('legal_orders.id');
         $titles = ['mail' => 'Poczta', 'documents' => 'Dokumenty', 'proceedings' => 'Postępowania', 'time' => 'Czas pracy'];
         $query = match ($area) {
-            'mail' => OrderMessage::whereIn('legal_order_id', clone $ids)->with('order.company')->latest('id'),
+            'mail' => OrderMessage::whereIn('legal_order_id', clone $ids)->latestPerOrder()
+                ->with(['order' => fn ($q) => $q->with('company')->withCount('messages')])
+                ->orderByRaw('COALESCE(received_at, sent_at, created_at) desc')->orderByDesc('id'),
             'documents' => GeneratedDocument::where('subject_type', 'legal-order')->whereIn('subject_id', clone $ids)->with('versions')->latest('id'),
             'proceedings' => OrderProceeding::whereIn('legal_order_id', clone $ids)->with('order.company')->latest('id'),
             'time' => OrderTime::whereIn('legal_order_id', clone $ids)->with('order.company', 'user')->orderByDesc('work_date')->orderByDesc('id'),

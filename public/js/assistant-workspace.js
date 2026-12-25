@@ -26,6 +26,9 @@
             select('messages');
             const message = document.getElementById(hash);
             if (message) {
+                for (let parent = message.parentElement; parent; parent = parent.parentElement) {
+                    if (parent.tagName === 'DETAILS') parent.open = true;
+                }
                 const content = message.querySelector('details');
                 if (content) content.open = true;
                 message.scrollIntoView({block: 'start'});

@@ -19,3 +19,16 @@ test('a mailbox link opens the exact message and expands its content instead of 
     assert.equal(content.open,true);
     assert.equal(scrolled,true);
 });
+
+test('opening an older message deep link expands every enclosing history disclosure', () => {
+    const panels = ['overview','messages'].map(key => ({dataset:{caseTab:key},hidden:false}));
+    const links = panels.map(panel => ({dataset:{tabLink:panel.dataset.caseTab},setAttribute(){},removeAttribute(){}}));
+    const history = {tagName:'DETAILS',open:false,parentElement:null};
+    const content = {open:false};
+    const message = {parentElement:history,querySelector:()=>content,scrollIntoView(){}};
+    const document = {querySelector:()=>({querySelectorAll:()=>links,addEventListener(){}}),querySelectorAll:()=>panels,getElementById:()=>message};
+    vm.runInNewContext(source,{document,window:{addEventListener(){}},location:{hash:'#message-7',href:'https://example.invalid/case'},URL});
+    assert.equal(history.open,true);
+    assert.equal(content.open,true);
+    assert.equal(panels[1].hidden,false);
+});
