@@ -88,3 +88,19 @@ test('messages with the same timestamp use their ids as a stable tie breaker', f
     $second = threadMail($order, '2026-12-01 10:00:00', 'Druga');
     expect(OrderMessage::latestPerOrder()->pluck('id')->all())->toBe([$second->id]);
 });
+
+test('conversation displays a clean reply with the complete original closed and unchanged', function () {
+    $owner = threadWorker();
+    $order = threadCase($owner);
+    $body = "Komplet danych przesłany.\n\nPozdrawiam\nJan\nNIP: 1234567890\nTel: 123456789";
+    $message = threadMail($order, '2026-12-03 10:00:00', 'Dane', ['body' => $body]);
+    $page = $this->actingAs($owner)->get(route('orders.show', [$order, 'tab' => 'messages']))->assertOk();
+    $dom = new DOMDocument;
+    @$dom->loadHTML('<?xml encoding="utf-8" ?>'.$page->getContent());
+    $xp = new DOMXPath($dom);
+    expect(trim($xp->query('//*[@data-conversation-text]')->item(0)->textContent))->toBe('Komplet danych przesłany.')
+        ->and($xp->query('//details[@data-message-original and not(@open)]')->length)->toBe(1)
+        ->and(trim($xp->query('//*[@data-original-text]')->item(0)->textContent))->toBe($body)
+        ->and($message->fresh()->body)->toBe($body);
+    $this->get(route('orders.area', 'mail'))->assertOk()->assertSee('Komplet danych przesłany.')->assertDontSee('1234567890');
+});

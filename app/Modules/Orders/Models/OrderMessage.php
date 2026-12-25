@@ -3,6 +3,7 @@
 namespace App\Modules\Orders\Models;
 
 use App\Modules\DocumentEngine\Models\GeneratedDocumentVersion;
+use App\Modules\Orders\Services\MailConversationText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -12,6 +13,11 @@ class OrderMessage extends Model
     protected $table = 'legal_order_messages';
 
     protected $guarded = ['id'];
+
+    public function getConversationTextAttribute(): string
+    {
+        return app(MailConversationText::class)->extract($this->body ?? '', $this->subject ?? '');
+    }
 
     public function scopeLatestPerOrder($query): void
     {
