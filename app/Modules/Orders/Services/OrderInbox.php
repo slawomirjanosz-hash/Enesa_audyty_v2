@@ -40,8 +40,11 @@ class OrderInbox
                     return null;
                 }
                 if ($existing = OrderMessage::where('mailbox_id', $box->id)->where('source_key', $data['source_key'])->first()) {
-                    return $existing;
+                    app(OrderMailNormalizer::class)->repair($existing, $data);
+
+                    return $existing->refresh();
                 }
+                $data = app(OrderMailNormalizer::class)->incoming($data);
                 $rule = $box->senderRules()->where('enabled', true)->where('sender_email', $sender)->firstOrFail();
                 abort_unless($rule->owner && $rule->owner->is_active && app(OrderAccess::class)->allowed($rule->owner), 422, 'Opiekun reguły nie ma dostępu do zleceń.');
                 $ids = $this->ids($data['references'] ?? null);
@@ -55,7 +58,7 @@ class OrderInbox
                 $message = OrderMessage::create([
                     'legal_order_id' => $order->id, 'mailbox_id' => $box->id, 'source_key' => $data['source_key'], 'message_id' => $data['message_id'] ?? null,
                     'references' => $data['references'] ?? null, 'sender' => $sender, 'recipient' => $box->email, 'subject' => $data['subject'],
-                    'body' => $data['body'], 'raw_headers' => $data['raw_headers'] ?? null, 'received_at' => $data['received_at'] ?? now(),
+                    'body' => $data['body'], 'raw_headers' => $data['raw_headers'] ?? null, 'mail_content' => $data['mail_content'], 'received_at' => $data['received_at'] ?? now(),
                 ]);
                 $attachments = $data['attachments'] ?? [];
                 if (count($attachments) > 30 || array_sum(array_map(fn ($a) => strlen($a['content']), $attachments)) > 50 * 1024 * 1024) {

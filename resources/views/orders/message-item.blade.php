@@ -3,6 +3,12 @@
             <header class="case-message-heading"><span class="case-message-avatar"><i class="ti {{ $outgoing ? 'ti-arrow-up-right' : 'ti-arrow-down-left' }}" aria-hidden="true"></i></span><div class="case-message-identity"><div class="case-message-topline"><strong>{{ $message->sender }}</strong><time>{{ ($message->received_at ?? $message->created_at)?->timezone('Europe/Warsaw')->format('d.m.Y · H:i') }}</time></div><p class="case-message-recipient">Do: {{ $message->recipient }}<span class="case-state {{ $outgoing ? 'neutral' : 'teal' }}">{{ $outgoing ? 'Wychodząca' : 'Odebrana' }}</span></p><h3 id="message-title-{{ $message->id }}">{{ $message->subject }}</h3></div></header>
             @if($outgoing)<p class="case-send-state"><i class="ti ti-send" aria-hidden="true"></i>{{ ['queued'=>'Oczekuje na wysyłkę','sending'=>'Trwa wysyłanie — wynik niepotwierdzony','sent'=>'Przekazano do wysyłki','failed'=>'Wysyłka niepotwierdzona — sprawdź folder Wysłane przed ponowieniem'][$message->status] ?? $message->status }}@if($message->sent_at) · {{ $message->sent_at->timezone('Europe/Warsaw')->format('d.m.Y H:i') }}@endif</p>@endif
             <details class="case-message-content" @if($loop->first) open @endif><summary><span>{{ $loop->first ? 'Treść wiadomości' : \Illuminate\Support\Str::limit(preg_replace('/\s+/u', ' ', $message->body), 130) }}</span><i class="ti ti-chevron-down" aria-hidden="true"></i></summary><div class="case-mail-paper o-body">{{ $message->body }}</div></details>
+            @if(filled($message->mail_content['html'] ?? null) && filled($message->mail_content['text'] ?? null))
+                @php($alternative = app(\App\Modules\Orders\Services\MailContent::class)->body(null, $message->mail_content['html']))
+                @if(preg_replace('/\s+/u',' ',trim($alternative)) !== preg_replace('/\s+/u',' ',trim($message->body)))
+                    <details class="case-disclosure"><summary>Wersja HTML tej wiadomości — odczyt tekstowy</summary><p class="o-muted">Nadawca dołączył również wersję HTML. Poniżej jej treść bez zewnętrznych obrazów i kodu strony.</p><div class="case-mail-paper o-body">{{ $alternative }}</div></details>
+                @endif
+            @endif
             @if($canManage && !$closed && !$outgoing)
                 @if($message->mailbox)
                     <details class="case-disclosure case-message-reply"><summary><span><i class="ti ti-arrow-back-up" aria-hidden="true"></i>Odpowiedz klientowi</span><i class="ti ti-chevron-down" aria-hidden="true"></i></summary>

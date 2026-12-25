@@ -21,7 +21,7 @@ class ImapSmtpProvider implements MailProvider
     {
         $this->guard();
 
-        return (new ClientManager)->make(['host' => $box->imap_host, 'port' => $box->imap_port, 'encryption' => $box->imap_encryption === 'none' ? false : $box->imap_encryption, 'validate_cert' => true, 'username' => $box->username, 'password' => $box->password, 'protocol' => 'imap', 'timeout' => 25, 'options' => ['debug' => false]]);
+        return (new ClientManager(['decoding' => ['options' => ['header' => 'iconv']]]))->make(['host' => $box->imap_host, 'port' => $box->imap_port, 'encryption' => $box->imap_encryption === 'none' ? false : $box->imap_encryption, 'validate_cert' => true, 'username' => $box->username, 'password' => $box->password, 'protocol' => 'imap', 'timeout' => 25, 'options' => ['debug' => false]]);
     }
 
     public function testIncoming(Mailbox $box): void
@@ -62,13 +62,17 @@ class ImapSmtpProvider implements MailProvider
                         continue;
                     }
                     $id = trim((string) $mail->getMessageId(), "<> \t\r\n");
-                    if ($id && MailMessage::where('mailbox_id', $box->id)->where('message_id', $id)->exists()) {
+                    $existing = $id ? MailMessage::where('mailbox_id', $box->id)->where('message_id', $id)->first() : null;
+                    if ($existing && ($existing->mail_content['version'] ?? 0) >= MailContent::VERSION) {
                         continue;
                     }
                     $mail->parseBody();
                     $from = $mail->getFrom()->first();
                     $date = $mail->getDate()->toDate();
-                    $body = $mail->getTextBody() ?: strip_tags($mail->getHTMLBody() ?: '');
+                    $text = $mail->getTextBody();
+                    $html = $mail->getHTMLBody();
+                    $content = app(MailContent::class);
+                    $body = $content->body($text, $html);
                     $refs = (string) $mail->getReferences().' '.(string) $mail->getInReplyTo();
                     $raw = (string) $mail->getHeader()->raw;
                     // Unfold RFC headers; References values may be split across multiple lines.
@@ -79,9 +83,9 @@ class ImapSmtpProvider implements MailProvider
                     foreach ($mail->getAttachments() as $a) {
                         if (strlen($a->content) > 25 * 1024 * 1024) {
                             throw new \RuntimeException('Attachment too large');
-                        } $attachments[] = ['name' => mb_substr(basename(str_replace('\\', '/', $a->name ?: 'zalacznik')), 0, 240), 'content' => $a->content];
+                        } $attachments[] = ['name' => mb_substr(basename(str_replace('\\', '/', $content->header($a->name ?: 'zalacznik'))), 0, 240), 'content' => $a->content];
                     }
-                    yield ['source_key' => hash('sha256', $id ? 'id:'.$id : 'raw:'.$raw.$body), 'message_id' => $id ?: null, 'references' => trim($refs), 'sender' => $from->mail, 'recipient' => $box->email, 'subject' => mb_substr((string) $mail->getSubject(), 0, 255), 'body' => $body, 'raw_headers' => $raw, 'html_body' => $mail->getHTMLBody(), 'received_at' => $date, 'attachments' => $attachments];
+                    yield ['source_key' => $existing?->source_key ?? hash('sha256', $id ? 'id:'.$id : 'raw:'.$raw.($text ?: strip_tags($html ?: ''))), 'message_id' => $id ?: null, 'references' => trim($refs), 'sender' => $from->mail, 'recipient' => $box->email, 'subject' => mb_substr($content->header($content->rawSubject($raw) ?? (string) $mail->getSubject()), 0, 255), 'body' => $body, 'raw_headers' => $raw, 'text_body' => $text, 'html_body' => $html, 'received_at' => $date, 'attachments' => $attachments];
                 }
             }
         } finally {
