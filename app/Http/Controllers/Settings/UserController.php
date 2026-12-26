@@ -19,6 +19,7 @@ use App\Services\HrLeaveBalance;
 use App\Services\HrSupervisorSettings;
 use App\Services\TaskReminderMailConfiguration;
 use App\Services\UserPermissions;
+use App\Support\FullAccessMode;
 use App\Support\RolePermissionCatalog;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -304,6 +305,8 @@ class UserController extends Controller
         $this->ensureCanAssignRole($request->user(), $data['role']);
         if ($request->has('permissions_present')) {
             app(UserPermissions::class)->validateSelection($request->user(), $data['permissions'] ?? [], in_array($data['role'], ['client_admin', 'client_user'], true));
+        } else {
+            FullAccessMode::validate(Role::findByName($data['role'], 'web')->permissions->pluck('name')->all());
         }
 
         $this->validateSupervisor($data);

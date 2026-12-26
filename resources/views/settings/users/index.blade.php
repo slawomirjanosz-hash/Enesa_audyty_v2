@@ -921,7 +921,8 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
 
 @push('scripts')
 <script id="user-permission-data" type="application/json">{!! json_encode(['roles' => $rolePermissionSets, 'users' => $userPermissionSets], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
-<script src="{{asset('js/user-permissions.js')}}?v=1" defer></script>
+<script src="{{asset('js/permission-access-mode.js')}}?v={{filemtime(public_path('js/permission-access-mode.js'))}}" defer></script>
+<script src="{{asset('js/user-permissions.js')}}?v={{filemtime(public_path('js/user-permissions.js'))}}" defer></script>
 <script src="{{asset('js/user-password.js')}}?v=2" defer></script>
 <script src="{{asset('js/user-create-mail.js')}}?v={{filemtime(public_path('js/user-create-mail.js'))}}" defer></script>
 <script>
@@ -956,6 +957,7 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
         document.getElementById('edit_annual_leave_days').value = @js(old('annual_leave_days'));
         const selected = new Set(@js((array) old('permissions', [])));
         document.querySelectorAll('#edit_permissions_panel [name="permissions[]"]').forEach(input => input.checked = selected.has(input.value));
+        window.PermissionAccessMode?.normalize(document.getElementById('edit_permissions_panel'));
     });
     @elseif($errors->any() && old('name') !== null)
     document.addEventListener('DOMContentLoaded', function() { openAddModal(); });

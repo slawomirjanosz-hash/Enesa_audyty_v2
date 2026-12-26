@@ -7,7 +7,10 @@
         const panel = document.getElementById(`${prefix}_permissions_panel`);
         if (!panel) return;
         const selected = new Set(isClient(prefix) ? [] : permissions);
+        const conflict = selected.has('system.full_access') && selected.has('system.full_read_only');
+        if (conflict) selected.delete('system.full_access');
         panel.querySelectorAll('[name="permissions[]"]').forEach(input => input.checked = selected.has(input.value));
+        window.PermissionAccessMode?.normalize(panel, null, conflict);
         panel.hidden = isClient(prefix);
         document.getElementById(`${prefix}_permissions_status`).textContent = message;
     }

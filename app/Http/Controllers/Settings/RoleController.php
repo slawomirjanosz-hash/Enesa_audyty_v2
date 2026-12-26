@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Models\CompanySettings;
 use App\Services\UserPermissions;
+use App\Support\FullAccessMode;
 use App\Support\RolePermissionCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -45,7 +46,7 @@ class RoleController extends Controller
             'display_name' => $data['display_name'],
             'guard_name' => 'web',
         ]);
-        $this->syncPermissions($role, $this->visiblePermissionNames($data['permissions'] ?? []));
+        $this->syncPermissions($role, array_values(array_intersect($data['permissions'] ?? [], $this->visiblePermissionNames())));
 
         return redirect()->route('settings.roles.index')->with('success', 'Rola została utworzona.');
     }
@@ -65,7 +66,7 @@ class RoleController extends Controller
         $role->update(['display_name' => $data['display_name']]);
 
         if ($role->name === 'superadmin') {
-            $permissions = array_diff(RolePermissionCatalog::names(), ['hr.vehicles.responsible']);
+            $permissions = array_diff(RolePermissionCatalog::names(), ['hr.vehicles.responsible', 'system.full_read_only']);
             if (in_array('hr.vehicles.responsible', $data['permissions'] ?? [], true)) {
                 $permissions[] = 'hr.vehicles.responsible';
             }
@@ -111,7 +112,7 @@ class RoleController extends Controller
             ))),
         ]);
 
-        return $request->validate([
+        $data = $request->validate([
             'name' => [
                 'required', 'string', 'max:60',
                 'regex:/^[\pL\pN][\pL\pN ._()&\/-]*$/u',
@@ -131,10 +132,14 @@ class RoleController extends Controller
             'name.regex' => 'Nazwa techniczna zawiera niedozwolone znaki.',
             'display_name.regex' => 'Nazwa wyświetlana zawiera niedozwolone znaki.',
         ]);
+        FullAccessMode::validate($data['permissions'] ?? []);
+
+        return $data;
     }
 
     private function syncPermissions(Role $role, array $permissionNames): void
     {
+        FullAccessMode::validate($permissionNames);
         $permissions = collect($permissionNames)->intersect(RolePermissionCatalog::names())
             ->map(fn (string $name) => Permission::findOrCreate($name, 'web'));
         $role->syncPermissions($permissions);
@@ -160,12 +165,12 @@ class RoleController extends Controller
             ->all();
     }
 
-    private function visiblePermissionNames(array $submitted = []): array
+    private function visiblePermissionNames(): array
     {
         $visible = collect($this->visiblePermissionGroups())
             ->flatMap(fn (array $group) => array_keys($group['permissions']))
             ->values();
 
-        return $submitted === [] ? $visible->all() : $visible->intersect($submitted)->all();
+        return $visible->all();
     }
 }

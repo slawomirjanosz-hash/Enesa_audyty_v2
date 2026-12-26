@@ -18,6 +18,7 @@
 @if(session('success')) <div class="alert alert-success">{{ session('success') }}</div> @endif
 <p class="muted">Role są szablonami startowymi. Zmiany szablonu dotyczą przyszłego wczytania roli i nie zmieniają uprawnień istniejących użytkowników. Indywidualne uprawnienia i odpowiedzialności ustawisz w edycji użytkownika.</p>
 @if(session('error')) <div class="alert alert-error">{{ session('error') }}</div> @endif
+@error('permissions')<div class="alert alert-error" role="alert">{{ $message }}</div>@enderror
 
 <div class="roles-heading">
     <div><h2 style="margin:0 0 6px">Wszystkie role</h2><p class="muted" style="margin:0">Rozwiń rolę, aby zmienić nazwę wyświetlaną i uprawnienia. Opcje modułów wyłączonych globalnie są ukryte.</p></div>
@@ -88,4 +89,5 @@
 function openCreateRoleModal(){document.getElementById('create-role-modal').classList.add('open');document.getElementById('new-role-name').focus()}
 function closeCreateRoleModal(){document.getElementById('create-role-modal').classList.remove('open')}
 </script>
+<script src="{{ asset('js/permission-access-mode.js') }}?v={{ filemtime(public_path('js/permission-access-mode.js')) }}" defer></script>
 @endsection

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\CompanySettings;
 use App\Models\User;
+use App\Support\FullAccessMode;
 use App\Support\RolePermissionCatalog;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -49,6 +50,8 @@ class UserPermissions
     {
         $this->validateSelection($manager, $selected, $user->hasAnyRole(['client_admin', 'client_user']));
         $editable = $this->editableNames($manager);
+        $preservedNames = $user->getAllPermissions()->pluck('name')->diff($editable);
+        FullAccessMode::validate($preservedNames->merge($selected)->unique()->all());
         $this->initialize($user);
         $before = $user->permissions->pluck('name')->all();
         $preserved = $user->permissions->pluck('name')->diff($editable);
@@ -59,6 +62,7 @@ class UserPermissions
 
     public function validateSelection(User $manager, array $selected, bool $client): void
     {
+        FullAccessMode::validate($selected);
         $editable = $this->editableNames($manager);
         if (array_diff($selected, $editable) !== []) {
             throw ValidationException::withMessages(['permissions' => 'Nie możesz nadawać tych uprawnień.']);
