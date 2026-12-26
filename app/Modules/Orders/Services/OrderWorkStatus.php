@@ -15,7 +15,7 @@ class OrderWorkStatus
 {
     public function mailboxes(User $actor, ?LegalOrder $order = null): Collection
     {
-        if (! app(OrderAccess::class)->allowed($actor, 'orders.settings')) {
+        if (! app(OrderAccess::class)->receiveMail($actor)) {
             return new Collection;
         }
 
@@ -30,7 +30,7 @@ class OrderWorkStatus
         $states = $boxes->map(fn ($box) => app(OrderMailSync::class)->state($box->id));
         $busy = $states->contains(fn ($s) => in_array($s['status'], ['queued', 'running'], true));
         $latest = $states->sortByDesc('updated_at')->first();
-        $reason = ! app(OrderAccess::class)->allowed($actor, 'orders.settings') ? 'Ręczny odbiór wymaga uprawnienia do ustawień poczty.'
+        $reason = ! app(OrderAccess::class)->receiveMail($actor) ? 'Ręczny odbiór wymaga uprawnienia administratora lub uprawnienia do odbioru poczty.'
             : (! config('orders.real_mail') ? 'Połączenia z pocztą są wyłączone.' : ($eligible->isEmpty() ? 'Brak aktywnej skrzynki z ustawionym zakresem i regułą nadawcy.' : null));
         $label = $busy ? ($states->contains('status', 'running') ? 'Odbieranie poczty…' : 'Odbiór czeka na rozpoczęcie…') : match ($latest['status'] ?? 'idle') {
             'ready' => 'Sprawdzono skrzynki. Lista wiadomości jest aktualizowana.',

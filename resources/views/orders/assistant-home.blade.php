@@ -5,7 +5,7 @@
 @endpush
 @section('content')
 <div class="de-workspace assistant-home">
-<header class="de-header app-search-header"><div><span class="assistant-eyebrow">TWOJA KANCELARIA</span><h1>Asystent kancelarii</h1><p>Sprawy, korespondencja i dokumenty. Wybierz, czym chcesz się zająć.</p></div><div class="de-actions"><a class="de-btn" href="{{ route('orders.clients') }}"><i class="ti ti-users"></i> Klienci</a>@can('document-templates.manage')<a class="de-btn" href="{{ route('orders.settings') }}"><i class="ti ti-settings"></i> Ustawienia</a>@endcan</div></header>
+<header class="de-header app-search-header"><div><span class="assistant-eyebrow">TWOJA KANCELARIA</span><h1>Asystent kancelarii</h1><p>Sprawy, korespondencja i dokumenty. Wybierz, czym chcesz się zająć.</p></div><div class="de-actions"><a class="de-btn" href="{{ route('orders.clients') }}"><i class="ti ti-users"></i> Klienci</a>@if(app(\App\Modules\Orders\Services\OrderAccess::class)->manageMailRules(auth()->user()))<a class="de-btn" href="{{ route('orders.rules.index') }}">Reguły poczty</a>@endif @if(app(\App\Modules\Orders\Services\OrderAccess::class)->configureMailboxes(auth()->user()))<a class="de-btn" href="{{ route('orders.settings') }}"><i class="ti ti-settings"></i> Połączenia pocztowe</a>@endif</div></header>
 @include('orders.flash')
 @if($review->isNotEmpty() || $deadlines->isNotEmpty())
 <section class="assistant-attention"><div><span class="assistant-eyebrow">NAJBLIŻSZY KROK</span><h2>Wymaga Twojej uwagi</h2></div><div class="assistant-attention-items">

@@ -13,7 +13,7 @@
 @include('orders.flash')
 <header class="o-card"><div class="case-inline"><a class="o-btn" href="{{ route('orders.index') }}">Wszystkie zlecenia</a><h1>{{ $order->title }}</h1><span class="o-badge">{{ $statuses[$order->status] }}</span>
 @if($canManage)<form method="POST" action="{{ route('orders.destroy', $order) }}" onsubmit="return confirm('Usunąć to zlecenie z aktywnego widoku? Jego dane i dokumenty zostaną zachowane w zapleczu.');" data-no-draft>@csrf @method('DELETE')<input type="hidden" name="confirm_delete" value="1"><button class="o-btn case-delete">Usuń zlecenie</button></form>@endif</div>
-<div class="case-meta"><span>{{ $order->number() }}</span><span>{{ $order->company->name }}</span><span>{{ $order->owner?->name }}</span><span>Termin: {{ $order->due_date?->format('d.m.Y') ?? 'Nie ustalono' }}</span><a href="#overview">Edytuj dane</a><a href="{{ route('orders.settings') }}#mail-range">Zakres pobierania poczty</a></div>
+<div class="case-meta"><span>{{ $order->number() }}</span><span>{{ $order->company->name }}</span><span>{{ $order->owner?->name }}</span><span>Termin: {{ $order->due_date?->format('d.m.Y') ?? 'Nie ustalono' }}</span><a href="#overview">Edytuj dane</a>@if(app(\App\Modules\Orders\Services\OrderAccess::class)->configureMailboxes(auth()->user()))<a href="{{ route('orders.settings') }}#mail-range">Zakres pobierania poczty</a>@endif</div>
 </header>
 <nav class="o-tabs case-section-nav" aria-label="Sekcje sprawy" data-case-tabs>
 @foreach(['overview'=>'Przegląd','tasks'=>'Zadania','messages'=>'Korespondencja','documents'=>'Dokumenty','time'=>'Czas pracy','proceedings'=>'Postępowania','history'=>'Historia'] as $key=>$label)

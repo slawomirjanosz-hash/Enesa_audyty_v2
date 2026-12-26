@@ -18,6 +18,11 @@ class OrderSenderRule extends Model
         return ['enabled' => 'boolean'];
     }
 
+    public function mailbox(): BelongsTo
+    {
+        return $this->belongsTo(OrderMailbox::class, 'mailbox_id');
+    }
+
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);

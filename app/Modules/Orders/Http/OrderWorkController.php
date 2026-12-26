@@ -33,7 +33,7 @@ class OrderWorkController extends Controller
     public function receive(Request $r, ?LegalOrder $order = null)
     {
         $this->check($r, $order);
-        abort_unless(app(OrderAccess::class)->allowed($r->user(), 'orders.settings'), 403);
+        abort_unless(app(OrderAccess::class)->receiveMail($r->user()), 403);
         $state = app(OrderWorkStatus::class)->receiveState($r->user(), $order);
         abort_unless($state['allowed'], 422, $state['reason'] ?? '');
         foreach ($state['mailboxes'] as $box) {

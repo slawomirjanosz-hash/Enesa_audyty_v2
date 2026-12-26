@@ -7,7 +7,7 @@
 @include('orders.settings-style')
 <div class="orders">
     <div class="mail-header">
-        <div><h1 class="mail-page-title">Ustawienia poczty</h1><p class="mail-lead">Wybierz skrzynkę i określ, od których klientów pobierać wiadomości oraz komu przydzielać nowe zlecenia.</p></div>
+        <div><h1 class="mail-page-title">Ustawienia poczty</h1><p class="mail-lead">Połączenia z serwerami poczty i zakres pobierania ustawia superadmin. Administrator zarządza nadawcami w zakładce Reguły poczty.</p></div>
         @if($section === 'mailboxes')<a class="o-btn primary" href="{{ route('orders.settings.mailbox.create') }}"><i class="ti ti-plus" aria-hidden="true"></i> Dodaj skrzynkę</a>@endif
     </div>
     @include('orders.navigation')
@@ -74,16 +74,7 @@
                     </form>
                     <p class="mail-operation-note">Test SMTP sprawdza samo połączenie — nie wysyła wiadomości do klientów. Przy błędzie wybierz <a class="mail-help-link" href="{{ route('orders.settings.mailbox.edit', $box) }}">Edytuj połączenie</a>.</p>
                 </section>
-                <section class="o-card" aria-labelledby="rules-heading">
-                    <div class="mail-section-head"><div><h2 id="rules-heading">Reguły klientów</h2><p class="o-muted">Reguły dotyczą wyłącznie skrzynki <strong>{{ $box->email }}</strong>. Każdy nadawca może mieć innego klienta, prowadzącego i stawkę.</p></div><a class="o-btn primary" href="{{ route('orders.settings.rule.create', $box) }}"><i class="ti ti-plus" aria-hidden="true"></i> Dodaj regułę</a></div>
-                    @if($box->senderRules->isEmpty())<div class="mail-empty"><h2>Wskaż pierwszego nadawcę</h2><p>Bez aktywnych reguł żadna wiadomość nie zostanie pobrana. Dodaj adres klienta, z którego korespondencja ma tworzyć zlecenia.</p><a class="o-btn" href="{{ route('orders.settings.rule.create', $box) }}">Dodaj pierwszą regułę</a></div>
-                    @else
-                    <div class="o-scroll" tabindex="0" aria-label="Reguły klientów tej skrzynki"><table class="o-table mail-rules-table"><thead><tr><th>Nadawca</th><th>Klient</th><th>Prowadzący</th><th>Stawka netto / h</th><th>Status</th><th data-no-sort>Akcje</th></tr></thead><tbody>
-                        @foreach($box->senderRules as $rule)<tr><td class="mail-sender">{{ $rule->sender_email }}</td><td>{{ $rule->company?->name ?? 'Brak klienta' }}</td><td>{{ $rule->owner?->name ?? 'Brak prowadzącego' }}</td><td data-sort-value="{{ $rule->hourly_rate_cents }}">{{ number_format($rule->hourly_rate_cents / 100, 2, ',', ' ') }} zł</td><td data-sort-value="{{ $rule->enabled ? 'Aktywna' : 'Wstrzymana' }}"><span class="mail-state {{ $rule->enabled ? 'active' : '' }}">{{ $rule->enabled ? 'Aktywna' : 'Wstrzymana' }}</span></td><td><div class="mail-row-actions"><a class="o-btn" href="{{ route('orders.settings.rule.edit', [$box, $rule]) }}" aria-label="Edytuj regułę dla {{ $rule->sender_email }}">Edytuj</a><form method="POST" action="{{ route('orders.settings.rule.status', [$box, $rule]) }}">@csrf @method('PATCH')<input type="hidden" name="enabled" value="{{ $rule->enabled ? 0 : 1 }}"><button class="o-btn" aria-label="{{ $rule->enabled ? 'Wstrzymaj' : 'Włącz' }} regułę dla {{ $rule->sender_email }}">{{ $rule->enabled ? 'Wstrzymaj' : 'Włącz' }}</button></form></div></td></tr>@endforeach
-                    </tbody></table></div>
-                    @endif
-                    <p class="mail-operation-note">Każdy dokładny adres nadawcy dodaj jako osobną regułę. Odpowiedzi w tym samym wątku trafią do istniejącego zlecenia; nowy wątek utworzy nowe zlecenie do oceny.</p>
-                </section>
+                <section class="o-card" aria-labelledby="rules-heading"><div class="mail-section-head"><div><h2 id="rules-heading">Reguły poczty</h2><p class="o-muted">Nadawców, klientów i prowadzących ustawia administrator w osobnej zakładce.</p></div><a class="o-btn" href="{{ route('orders.rules.index', ['mailbox_id'=>$box->id]) }}">Reguły tej skrzynki</a></div></section>
             </div>
         </div>
         @endif

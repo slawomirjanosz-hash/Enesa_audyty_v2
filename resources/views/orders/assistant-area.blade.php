@@ -7,7 +7,7 @@
 @section('content')
 <div class="de-workspace">
 <header class="de-header"><div><a class="de-back" href="{{ route('orders.home') }}">Asystent kancelarii</a><h1>{{ $title }}</h1><p>{{ ['mail'=>'Wątki korespondencji w Twoich sprawach. Każdy wpis pokazuje ostatnią wiadomość.','documents'=>'Projekty, podgląd PDF i zatwierdzanie dokumentów.','proceedings'=>'Postępowania powiązane z prowadzonymi sprawami.','time'=>'Zarejestrowane czynności i czas pracy.'][$area] }}</p></div>
-@if($area === 'mail' && app(\App\Modules\Orders\Services\OrderAccess::class)->allowed(auth()->user(),'orders.settings'))<a class="de-btn" href="{{ route('orders.settings') }}">Ustawienia poczty</a>@endif
+@if($area === 'mail' && app(\App\Modules\Orders\Services\OrderAccess::class)->configureMailboxes(auth()->user()))<a class="de-btn" href="{{ route('orders.settings') }}">Ustawienia poczty</a>@endif
 @if($area === 'documents')@can('document-templates.manage')<a class="de-btn" href="{{ route('document-engine.templates') }}">Szablony dokumentów</a>@endcan @endif
 </header>
 @include('orders.flash')

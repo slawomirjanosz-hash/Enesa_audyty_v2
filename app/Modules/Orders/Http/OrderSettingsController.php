@@ -3,10 +3,8 @@
 namespace App\Modules\Orders\Http;
 
 use App\Http\Controllers\Controller;
-use App\Models\Company;
 use App\Modules\Orders\Models\OrderAiSetting;
 use App\Modules\Orders\Models\OrderMailbox;
-use App\Modules\Orders\Models\OrderSenderRule;
 use App\Modules\Orders\Services\MailProvider;
 use App\Modules\Orders\Services\OrderAccess;
 use App\Modules\Orders\Services\OrderMailSync;
@@ -19,7 +17,7 @@ class OrderSettingsController extends Controller
 {
     private function check(Request $r): void
     {
-        abort_unless(app(OrderAccess::class)->allowed($r->user(), 'orders.settings'), 403);
+        abort_unless(app(OrderAccess::class)->configureMailboxes($r->user()), 403);
     }
 
     public function index(Request $r)
@@ -138,80 +136,6 @@ class OrderSettingsController extends Controller
         $mailbox->update(['enabled' => $r->boolean('enabled'), 'sender_filter_enabled' => true]);
 
         return $this->backToMailbox($mailbox)->with('success', $mailbox->enabled ? 'Włączono odbiór z tej skrzynki. Obejmuje wyłącznie nadawców z aktywnych reguł.' : 'Wstrzymano odbiór z tej skrzynki. Zapisane wiadomości i reguły pozostają dostępne.');
-    }
-
-    private function ruleChoices(): array
-    {
-        return ['companies' => Company::where('company_type', 'client')->where('is_owner', false)->whereNull('archived_at')->orderBy('name')->get(),
-            'workers' => app(OrderAccess::class)->workers()];
-    }
-
-    public function ruleCreate(Request $r, OrderMailbox $mailbox)
-    {
-        $this->check($r);
-
-        return view('orders.settings-rule', ['mailbox' => $mailbox, 'rule' => new OrderSenderRule(['enabled' => true, 'hourly_rate_cents' => 0])] + $this->ruleChoices());
-    }
-
-    public function ruleEdit(Request $r, OrderMailbox $mailbox, OrderSenderRule $rule)
-    {
-        $this->check($r);
-        $this->checkRule($mailbox, $rule);
-
-        return view('orders.settings-rule', compact('mailbox', 'rule') + $this->ruleChoices());
-    }
-
-    public function rule(Request $r, OrderMailbox $mailbox)
-    {
-        return $this->saveRule($r, $mailbox, new OrderSenderRule);
-    }
-
-    public function ruleUpdate(Request $r, OrderMailbox $mailbox, OrderSenderRule $rule)
-    {
-        $this->check($r);
-        $this->checkRule($mailbox, $rule);
-
-        return $this->saveRule($r, $mailbox, $rule);
-    }
-
-    private function saveRule(Request $r, OrderMailbox $mailbox, OrderSenderRule $rule)
-    {
-        $this->check($r);
-        $r->merge(['sender_email' => mb_strtolower(trim((string) $r->sender_email))]);
-        $data = $r->validate([
-            'sender_email' => ['required', 'email', 'max:255', Rule::unique('legal_sender_rules', 'sender_email')->where('mailbox_id', $mailbox->id)->ignore($rule->id)],
-            'company_id' => 'required|integer', 'owner_id' => 'required|integer',
-            'hourly_rate' => ['nullable', 'regex:/^\d{1,7}([.,]\d{1,2})?$/D'], 'enabled' => 'nullable|boolean',
-        ], ['sender_email.unique' => 'Ten nadawca ma już regułę w tej skrzynce. Edytuj istniejącą regułę.']);
-        if (! Company::where('company_type', 'client')->where('is_owner', false)->whereNull('archived_at')->whereKey($data['company_id'])->exists()) {
-            throw ValidationException::withMessages(['company_id' => 'Wybierz aktywnego klienta.']);
-        }
-        if (! app(OrderAccess::class)->workers()->contains('id', (int) $data['owner_id'])) {
-            throw ValidationException::withMessages(['owner_id' => 'Wybierz osobę z dostępem do zleceń.']);
-        }
-        $data['hourly_rate_cents'] = OrderController::cents($data['hourly_rate'] ?? null) ?? 0;
-        unset($data['hourly_rate']);
-        $data['enabled'] = $r->boolean('enabled');
-        $rule->fill($data);
-        $rule->mailbox_id = $mailbox->id;
-        $rule->save();
-
-        return $this->backToMailbox($mailbox)->with('success', 'Zapisano regułę klienta dla skrzynki '.$mailbox->email.'. Dotyczy nowych wiadomości; nie zmienia wcześniejszych zleceń.');
-    }
-
-    public function ruleStatus(Request $r, OrderMailbox $mailbox, OrderSenderRule $rule)
-    {
-        $this->check($r);
-        $this->checkRule($mailbox, $rule);
-        $r->validate(['enabled' => 'required|boolean']);
-        $rule->update(['enabled' => $r->boolean('enabled')]);
-
-        return $this->backToMailbox($mailbox)->with('success', $rule->enabled ? 'Włączono regułę nadawcy.' : 'Wstrzymano regułę. Nowe wiadomości od tego nadawcy nie będą pobierane.');
-    }
-
-    private function checkRule(OrderMailbox $mailbox, OrderSenderRule $rule): void
-    {
-        abort_unless((int) $rule->mailbox_id === (int) $mailbox->id, 404);
     }
 
     private function backToMailbox(OrderMailbox $mailbox)

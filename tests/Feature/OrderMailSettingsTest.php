@@ -79,14 +79,15 @@ test('one mailbox supports five independent client rules and another mailbox kee
         $this->post(route('orders.settings.rule', $box), ['sender_email' => 'klient'.$i.'@example.invalid', 'company_id' => $client->id, 'owner_id' => $admin->id, 'hourly_rate' => '150,00', 'enabled' => 1])->assertSessionHasNoErrors();
     }
     expect($box->senderRules()->count())->toBe(5)->and($other->senderRules()->count())->toBe(0);
-    $page = $this->get(route('orders.settings', ['mailbox' => $box->id]))->assertOk()->assertSee('Edytuj połączenie')->assertSee('Reguły klientów')->assertSee('data-sort-value="15000"', false);
+    $this->get(route('orders.settings', ['mailbox' => $box->id]))->assertOk()->assertSee('Edytuj połączenie')->assertSee('Reguły tej skrzynki');
+    $page = $this->get(route('orders.rules.index', ['mailbox_id' => $box->id]))->assertOk()->assertSee('Reguły poczty')->assertSee('data-sort-value="15000"', false);
     for ($i = 1; $i <= 5; $i++) {
         $page->assertSee('Klient numer '.$i)->assertSee('klient'.$i.'@example.invalid');
     }
     $first = $box->senderRules()->first();
     $this->post(route('orders.settings.rule', $box), ['sender_email' => strtoupper($first->sender_email), 'company_id' => $first->company_id, 'owner_id' => $admin->id])->assertSessionHasErrors('sender_email');
     $this->post(route('orders.settings.rule', $other), ['sender_email' => $first->sender_email, 'company_id' => $first->company_id, 'owner_id' => $admin->id, 'enabled' => 1])->assertSessionHasNoErrors();
-    $this->get(route('orders.settings', ['mailbox' => $other->id]))->assertOk()->assertDontSee('Klient numer 5');
+    $this->get(route('orders.rules.index', ['mailbox_id' => $other->id]))->assertOk()->assertDontSee('Klient numer 5');
 });
 
 test('rule editing and toggles are scoped to their mailbox and preserve all other rules', function () {

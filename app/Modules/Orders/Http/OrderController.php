@@ -8,6 +8,7 @@ use App\Models\Document;
 use App\Modules\Orders\Models\LegalOrder;
 use App\Modules\Orders\Models\OrderAiSetting;
 use App\Modules\Orders\Models\OrderEvent;
+use App\Modules\Orders\Models\OrderSenderRule;
 use App\Modules\Orders\Models\OrderTask;
 use App\Modules\Orders\Services\MailReplyState;
 use App\Modules\Orders\Services\OrderAccess;
@@ -89,7 +90,7 @@ class OrderController extends Controller
     private function companies(Request $r)
     {
         $q = Company::query()->where('company_type', 'client')->where('is_owner', false)->whereNull('archived_at');
-        if (! $this->access->team($r->user())) {
+        if (! $this->access->team($r->user()) && ! $this->access->manageMailRules($r->user())) {
             $q->whereHas('legalOrders', fn ($o) => $o->visibleTo($r->user()));
         }
 
@@ -405,6 +406,17 @@ class OrderController extends Controller
         $companies = $this->companies($r)->orderBy('name')->get();
 
         return view('orders.clients', ['companies' => $companies, 'canManage' => $this->access->allowed($r->user(), 'orders.manage')]);
+    }
+
+    public function clientShow(Request $r, Company $company)
+    {
+        $this->permission($r);
+        abort_unless($this->companies($r)->whereKey($company->id)->exists(), 404);
+        $canManageRules = $this->access->manageMailRules($r->user());
+        $rules = $canManageRules ? OrderSenderRule::where('company_id', $company->id)->whereHas('mailbox')
+            ->with(['mailbox:id,email,enabled', 'company:id,name', 'owner:id,name'])->orderBy('sender_email')->get() : collect();
+
+        return view('orders.client-show', compact('company', 'rules', 'canManageRules'));
     }
 
     public function clientStore(Request $r)

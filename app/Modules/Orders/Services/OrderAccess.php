@@ -16,6 +16,23 @@ class OrderAccess
         return $user->hasRole('superadmin') || $user->can('system.full_access') || $user->can($permission);
     }
 
+    public function configureMailboxes(User $user): bool
+    {
+        return $user->hasRole('superadmin');
+    }
+
+    public function manageMailRules(User $user): bool
+    {
+        return ! $user->hasFullReadOnlyAccess() && ! $user->hasAnyRole(['client_admin', 'client_user'])
+            && $user->hasAnyRole(['superadmin', 'admin']) && $this->allowed($user);
+    }
+
+    public function receiveMail(User $user): bool
+    {
+        return ! $user->hasFullReadOnlyAccess() && $this->allowed($user)
+            && ($this->manageMailRules($user) || $this->allowed($user, 'orders.settings'));
+    }
+
     public function team(User $user): bool
     {
         return $this->allowed($user, 'orders.team.view');

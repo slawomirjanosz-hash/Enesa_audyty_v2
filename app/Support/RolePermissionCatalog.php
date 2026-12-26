@@ -19,7 +19,7 @@ class RolePermissionCatalog
                 'orders.manage' => 'Zarządzanie dostępnymi zleceniami, zespołem i klientami',
                 'orders.team.view' => 'Podgląd wszystkich zleceń kancelarii',
                 'orders.billing' => 'Stawki i rozliczenia dostępnych zleceń',
-                'orders.settings' => 'Konfiguracja skrzynek i AI',
+                'orders.settings' => 'Ręczne pobieranie poczty (konfiguracja skrzynek i AI tylko dla superadmina)',
             ]],
             'dashboard' => ['label' => 'Dashboard', 'permissions' => [
                 'dashboard.view' => 'Wejście do zakładki Dashboard',

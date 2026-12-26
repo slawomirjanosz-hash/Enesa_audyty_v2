@@ -9,7 +9,7 @@
 @include('partials.workspace-view-toggle', ['defaultView' => 'list'])
 @if($canCreate)<a class="o-btn primary" href="{{ route('orders.create') }}"><i class="ti ti-plus"></i> Nowe zlecenie</a>@endif
 </div></div>
-<a class="o-btn" href="{{ route('orders.settings') }}#mail-range">Zakres pobierania poczty</a>
+@if(app(\App\Modules\Orders\Services\OrderAccess::class)->configureMailboxes(auth()->user()))<a class="o-btn" href="{{ route('orders.settings') }}#mail-range">Zakres pobierania poczty</a>@endif
 @include('orders.navigation') @include('orders.flash')
 <form method="GET" class="o-actions o-card"><input type="hidden" name="view" value="{{ request('view','list') }}">
 <label>Szukaj<input type="search" name="q" value="{{ request('q') }}" placeholder="Tytuł lub klient"></label>
