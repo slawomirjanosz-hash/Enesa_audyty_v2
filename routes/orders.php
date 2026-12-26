@@ -7,6 +7,7 @@ use App\Modules\Orders\Http\OrderMailController;
 use App\Modules\Orders\Http\OrderSettingsController;
 use App\Modules\Orders\Http\OrderSurveyController;
 use App\Modules\Orders\Http\OrderTaskDraftController;
+use App\Modules\Orders\Http\OrderWorkController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/ankieta-zlecenia/{token}', [OrderSurveyController::class, 'publicShow'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:60,1')->name('orders.survey.public');
@@ -14,6 +15,10 @@ Route::post('/ankieta-zlecenia/{token}', [OrderSurveyController::class, 'submit'
 
 Route::prefix('zlecenia')->name('orders.')->middleware(['auth', 'staff.role', 'app.module:orders'])->group(function () {
     Route::get('/asystent', [AssistantController::class, 'home'])->name('home');
+    Route::get('/poczta/stan-pracy', [OrderWorkController::class, 'status'])->name('work.status');
+    Route::post('/poczta/odbierz', [OrderWorkController::class, 'receive'])->middleware('throttle:10,1')->name('mail.receive');
+    Route::get('/{order}/stan-pracy', [OrderWorkController::class, 'status'])->whereNumber('order')->name('case.work.status');
+    Route::post('/{order}/wiadomosci/odbierz', [OrderWorkController::class, 'receive'])->whereNumber('order')->middleware('throttle:10,1')->name('case.mail.receive');
     Route::get('/obszar/{area}', [AssistantController::class, 'area'])->whereIn('area', ['mail', 'documents', 'proceedings', 'time'])->name('area');
     Route::get('/', [OrderController::class, 'index'])->name('index');
     Route::get('/nowe', [OrderController::class, 'create'])->name('create');

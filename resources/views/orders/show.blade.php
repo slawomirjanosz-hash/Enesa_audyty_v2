@@ -5,6 +5,7 @@
 @include('orders.style') @include('orders.workspace-style') @include('orders.compact-style')
 @include('document-engine::style')
 @include('orders.initial-tab')
+@include('orders.work-assets')
 @endpush
 @section('content')
 @php($closed = in_array($order->status, ['completed', 'cancelled'], true))
@@ -19,6 +20,9 @@
 <a href="{{ route('orders.show',[$order,'tab'=>$key]) }}" data-tab-link="{{ $key }}" @if($initialCaseTab === $key) aria-current="page" @endif>{{ $label }}</a>
 @endforeach
 </nav>
+<div data-order-work data-work-poll="{{ route('orders.case.work.status', $order) }}">
+@include('orders.work-activity', ['activities' => app(\App\Modules\Orders\Services\OrderWorkStatus::class)->activities(auth()->user(), $order)])
+</div>
 <div data-case-tab="overview" @if($initialCaseTab !== 'overview') hidden @endif>@include('orders.case-assistant')</div>
 <div data-case-tab="messages" @if($initialCaseTab !== 'messages') hidden @endif>@include('orders.messages')</div>
 <section id="documents" class="o-card" data-case-tab="documents" @if($initialCaseTab !== 'documents') hidden @endif><div class="de-header"><h2>Dokumenty sprawy</h2>@if($canManage && !$closed)<a class="de-btn primary" href="{{ route('document-engine.create',['subject_type'=>'legal-order','subject_id'=>$order->id]) }}">Przygotuj z szablonu</a>@endif</div>

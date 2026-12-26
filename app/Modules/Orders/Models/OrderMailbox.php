@@ -36,4 +36,9 @@ class OrderMailbox extends Model
     {
         return $this->hasMany(OrderSenderRule::class, 'mailbox_id');
     }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(OrderMessage::class, 'mailbox_id');
+    }
 }

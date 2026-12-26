@@ -4,12 +4,12 @@ namespace App\Modules\Orders\Http;
 
 use App\Http\Controllers\Controller;
 use App\Models\Company;
-use App\Modules\Orders\Jobs\SyncOrderMailbox;
 use App\Modules\Orders\Models\OrderAiSetting;
 use App\Modules\Orders\Models\OrderMailbox;
 use App\Modules\Orders\Models\OrderSenderRule;
 use App\Modules\Orders\Services\MailProvider;
 use App\Modules\Orders\Services\OrderAccess;
+use App\Modules\Orders\Services\OrderMailSync;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -273,7 +273,7 @@ class OrderSettingsController extends Controller
             if (! config('orders.real_mail') || ! $mailbox->senderRules()->where('enabled', true)->exists()) {
                 return $this->backToMailbox($mailbox)->with('error', 'Zapisano zakres. Do pobrania potrzebne są włączone połączenia i aktywna reguła nadawcy.');
             }
-            SyncOrderMailbox::dispatch($mailbox->id, ! $mailbox->enabled);
+            app(OrderMailSync::class)->request($mailbox, ! $mailbox->enabled);
         }
 
         return $this->backToMailbox($mailbox)->with('success', $data['action'] === 'fetch' ? 'Zapisano zakres i zlecono pobranie wyłącznie wiadomości z tego okresu.' : 'Zapisano zakres pobierania.');
@@ -291,7 +291,7 @@ class OrderSettingsController extends Controller
         if (! $mailbox->import_from) {
             return $this->backToMailbox($mailbox)->with('error', 'Najpierw ustaw datę początkową pobierania.');
         }
-        SyncOrderMailbox::dispatch($mailbox->id);
+        app(OrderMailSync::class)->request($mailbox);
 
         return $this->backToMailbox($mailbox)->with('success', 'Zlecono pobranie wiadomości od nadawców z aktywnych reguł. Wynik pojawi się w sekcji „Ostatnie pobranie”.');
     }

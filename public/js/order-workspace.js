@@ -124,19 +124,26 @@
         }
     };
     document.querySelectorAll('[data-message-poll]').forEach((section) => {
+        let mailTimer, polling = false, confirmedCheck = false;
         section.addEventListener?.('input', event => {
             const card = event.target.closest('.case-message');
             if (card) card.dataset.edited = '1';
         });
         const poll = async () => {
-            if (!section.isConnected) return;
+            if (!section.isConnected || polling) return;
             if (document.hidden) { window.setTimeout(poll, 15000); return; }
+            polling = true;
             try {
                 const response = await fetch(section.dataset.messagePoll + '?after=' + encodeURIComponent(section.dataset.lastMessageId || '0'), {headers: {'Accept': 'application/json'}, credentials: 'same-origin'});
                 if ([401, 403, 404].includes(response.status)) return;
                 if (!response.ok) throw new Error('Mail updates unavailable');
                 const data = await response.json();
                 refreshReply(data);
+                if (confirmedCheck && !data.html) {
+                    const note = section.querySelector('[data-mail-sync-status]');
+                    if (note) note.textContent = 'Sprawdzono skrzynkę. Brak nowych wiadomości w tej sprawie.';
+                }
+                confirmedCheck = false;
                 const list = section.querySelector('.case-message-list');
                 if (data.html && list) {
                     const template = document.createElement('template');
@@ -179,9 +186,15 @@
             } catch (_) {
                 // Retry quietly; never reload the page or replace edited response forms.
             }
-            window.setTimeout(poll, 15000);
+            finally { polling = false; }
+            mailTimer = window.setTimeout(poll, 15000);
         };
-        window.setTimeout(poll, 15000);
+        document.addEventListener?.('orders:mail-received', event => {
+            confirmedCheck = event.detail?.confirmed === true;
+            window.clearTimeout(mailTimer);
+            return poll();
+        });
+        mailTimer = window.setTimeout(poll, 15000);
     });
     document.querySelectorAll('.case-workspace a[href^="#"]').forEach((link) => {
         link.addEventListener('click', (event) => {

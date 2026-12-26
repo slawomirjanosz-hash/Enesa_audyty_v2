@@ -1,6 +1,7 @@
 <section id="messages" class="o-card case-messages" aria-labelledby="case-messages-title" data-message-poll="{{ route('orders.messages.updates', $order) }}" data-last-message-id="{{ $order->messages->max('id') ?? 0 }}">
     <div class="case-section-heading"><div><p class="case-eyebrow">ROZMOWA Z KLIENTEM</p><h2 id="case-messages-title">Korespondencja <span class="case-count">{{ $order->messages->count() }}</span></h2><p class="case-section-description">Klient pisze po lewej, kancelaria odpowiada po prawej. Wcześniejszą rozmowę możesz rozwinąć poniżej.</p></div><i class="ti ti-messages case-section-icon" aria-hidden="true"></i></div>
-    <p class="case-section-description" data-mail-sync-status role="status" aria-live="polite">Odbiór automatyczny: skrzynka jest sprawdzana co minutę. Nowe odpowiedzi pojawią się tutaj bez odświeżania strony.</p>
+    @include('orders.mail-receive', ['workOrder' => $order])
+    <p class="case-section-description" data-mail-sync-status role="status" aria-live="polite">Nowe odpowiedzi pojawią się tutaj bez odświeżania strony.</p>
     @php($threadMessages = $order->messages->sort(fn ($a, $b) => [($b->received_at ?? $b->sent_at ?? $b->created_at)?->timestamp ?? 0, $b->id] <=> [($a->received_at ?? $a->sent_at ?? $a->created_at)?->timestamp ?? 0, $a->id])->values())
     @php($replyState = app(\App\Modules\Orders\Services\MailReplyState::class)->summarize($threadMessages))
     <p class="case-reply-state" data-reply-state data-tone="{{ $replyState['tone'] }}" role="status" aria-live="polite"><span data-reply-label>{{ $replyState['label'] }}</span><a data-reply-link @if($replyState['message_id']) href="#message-{{ $replyState['message_id'] }}" @else hidden @endif>Zobacz odpowiedź</a></p>

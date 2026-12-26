@@ -2,6 +2,7 @@
 @section('page-title', $title)
 @push('styles')
 @include('document-engine::style')
+@include('orders.work-assets')
 @endpush
 @section('content')
 <div class="de-workspace">
@@ -10,6 +11,10 @@
 @if($area === 'documents')@can('document-templates.manage')<a class="de-btn" href="{{ route('document-engine.templates') }}">Szablony dokumentów</a>@endcan @endif
 </header>
 @include('orders.flash')
+<div data-order-work data-work-poll="{{ route('orders.work.status') }}">
+@include('orders.work-activity', ['activities' => app(\App\Modules\Orders\Services\OrderWorkStatus::class)->activities(auth()->user())])
+</div>
+@if($area === 'mail')@include('orders.mail-receive')@endif
 @if($area !== 'mail')
 <details class="de-card"><summary>{{ ['documents'=>'Przygotuj nowy dokument','proceedings'=>'Dodaj postępowanie w sprawie','time'=>'Zarejestruj czas w sprawie'][$area] }}</summary><p>Wybierz sprawę, z którą powiążemy dane.</p><div class="de-case-picker">@forelse($cases as $case)
 @if(app(\App\Modules\Orders\Services\OrderAccess::class)->manage(auth()->user(),$case))
@@ -17,7 +22,7 @@
 @endif
 @empty<p>Najpierw utwórz sprawę w sekcji „Sprawy i zadania”.</p>@endforelse</div></details>
 @endif
-<section class="de-card">
+<section class="de-card" @if($area === 'mail') data-mail-threads @endif>
 @forelse($items as $item)
 <article class="de-list-row">
 @if($area === 'documents')
