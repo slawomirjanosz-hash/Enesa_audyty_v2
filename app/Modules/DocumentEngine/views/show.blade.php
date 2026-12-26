@@ -21,7 +21,7 @@
 </div>
 <section class="de-card de-preview"><h2>Podgląd dokumentu</h2><iframe title="Podgląd PDF — {{ $document->title }}" src="{{ route('document-engine.download', [$document, $version, 'pdf']) }}"></iframe></section>
 @elseif(in_array($version->status, ['queued','rendering']))
-<section class="de-card" data-document-pending><div class="order-work-indicator" role="status" aria-live="polite" aria-busy="true"><span class="order-work-spinner" aria-hidden="true"></span><div><h2>{{ $version->status === 'queued' ? 'Pliki czekają na przygotowanie' : 'Tworzymy pliki Word i PDF' }}</h2><p>Dokument pojawi się tutaj automatycznie. Możesz w tym czasie wrócić do sprawy.</p></div></div></section>
+<section class="de-card" data-document-pending><div class="order-work-indicator" role="status" aria-live="polite" aria-busy="true"><span class="order-work-spinner" aria-hidden="true"></span><div><h2>Przygotowujemy pliki</h2><p><strong>{{ $version->status === 'queued' ? 'Pliki czekają na przygotowanie' : 'Tworzymy pliki Word i PDF' }}</strong></p><p>Dokument pojawi się tutaj automatycznie. Możesz w tym czasie wrócić do sprawy.</p></div></div></section>
 <script src="{{ asset('js/document-engine.js') }}" defer></script>
 @else<div class="de-notice">{{ $version->error }}</div>@endif
 @can('generated-documents.manage', $document)
