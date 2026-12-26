@@ -104,3 +104,36 @@ test('conversation displays a clean reply with the complete original closed and 
         ->and($message->fresh()->body)->toBe($body);
     $this->get(route('orders.area', 'mail'))->assertOk()->assertSee('Komplet danych przesłany.')->assertDontSee('1234567890');
 });
+
+test('chat distinguishes incoming and outgoing mail and keeps a failed send distinct from a sent reply', function () {
+    $owner = threadWorker();
+    $order = threadCase($owner);
+    $incoming = threadMail($order, '2026-12-01 10:00:00', 'Pytanie');
+    $reply = threadMail($order, '2026-12-02 10:00:00', 'Odpowiedź', ['direction' => 'outgoing', 'status' => 'queued', 'received_at' => null, 'created_at' => '2026-12-02 10:00:00']);
+    $page = $this->actingAs($owner)->get(route('orders.show', [$order, 'tab' => 'messages']))->assertOk()->assertSee('Od klienta')->assertSee('Do klienta')->assertSee('Oczekuje na wysyłkę')->assertDontSee('Odpowiedź wysłana');
+    $dom = new DOMDocument;
+    @$dom->loadHTML('<?xml encoding="utf-8" ?>'.$page->getContent());
+    $xp = new DOMXPath($dom);
+    expect($xp->query('//*[@id="message-'.$incoming->id.'" and contains(@class,"case-message-incoming")]')->length)->toBe(1)
+        ->and($xp->query('//*[@id="message-'.$reply->id.'" and contains(@class,"case-message-outgoing")]')->length)->toBe(1);
+    $url = route('orders.messages.updates', [$order, 'after' => $reply->id]);
+    $this->getJson($url)->assertOk()->assertJsonPath('reply_state.tone', 'waiting')->assertJsonPath('html', '');
+    $reply->update(['status' => 'failed']);
+    $this->getJson($url)->assertOk()->assertJsonPath('reply_state.tone', 'failed')->assertJsonPath('delivery_states.0.status', 'failed')->assertDontSee('Odpowiedź wysłana');
+    $reply->update(['status' => 'sent', 'sent_at' => '2026-12-02 10:00:00']);
+    $sent = $this->getJson($url)->assertOk()->assertJsonPath('reply_state.tone', 'sent')->assertJsonPath('reply_state.message_id', $reply->id)->assertJsonPath('html', '');
+    expect($sent->json('reply_state.label'))->toContain('Odpowiedź wysłana')->and($sent->json('delivery_states.0.label'))->toContain('serwer SMTP');
+    threadMail($order, '2026-12-03 10:00:00', 'Kolejna odpowiedź klienta');
+    $next = $this->getJson($url)->assertOk()->assertJsonPath('reply_state.tone', 'waiting');
+    expect($next->json('reply_state.label'))->toContain('Klient napisał ponownie');
+    $this->actingAs(threadWorker())->getJson($url)->assertNotFound();
+});
+
+test('no reply and an unconfirmed sent flag never claim a successful response', function () {
+    $owner = threadWorker();
+    $order = threadCase($owner);
+    $mail = threadMail($order, '2026-12-01 10:00:00', 'Pytanie');
+    $this->actingAs($owner)->get(route('orders.show', [$order, 'tab' => 'messages']))->assertOk()->assertSee('Brak zapisanej odpowiedzi kancelarii');
+    $mail->update(['direction' => 'outgoing', 'status' => 'sent', 'sent_at' => null]);
+    $this->getJson(route('orders.messages.updates', [$order, 'after' => $mail->id]))->assertOk()->assertJsonPath('reply_state.tone', 'waiting')->assertDontSee('Odpowiedź wysłana');
+});

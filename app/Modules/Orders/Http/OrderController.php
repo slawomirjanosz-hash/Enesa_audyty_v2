@@ -9,6 +9,7 @@ use App\Modules\Orders\Models\LegalOrder;
 use App\Modules\Orders\Models\OrderAiSetting;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderTask;
+use App\Modules\Orders\Services\MailReplyState;
 use App\Modules\Orders\Services\OrderAccess;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -129,8 +130,12 @@ class OrderController extends Controller
         $data = $r->validate(['after' => 'required|integer|min:0']);
         $newMessages = $order->messages()->with('mailbox')->where('id', '>', $data['after'])->orderBy('id')->limit(30)->get();
         $ai = OrderAiSetting::configured();
+        $deliveryMessages = $order->messages()->get(['id', 'direction', 'status', 'received_at', 'sent_at', 'created_at']);
+        $replyPresenter = app(MailReplyState::class);
 
-        return response()->json(['last_id' => $newMessages->max('id') ?? (int) $data['after'], 'total' => $order->messages()->count(),
+        return response()->json(['reply_state' => $replyPresenter->summarize($deliveryMessages),
+            'delivery_states' => $deliveryMessages->where('direction', 'outgoing')->map(fn ($message) => ['id' => $message->id, 'status' => $message->status, 'confirmed' => $message->status === 'sent' && $message->sent_at !== null, 'label' => $replyPresenter->deliveryLabel($message)])->values(),
+            'last_id' => $newMessages->max('id') ?? (int) $data['after'], 'total' => $order->messages()->count(),
             'html' => $newMessages->isEmpty() ? '' : view('orders.message-updates', ['newMessages' => $newMessages, 'order' => $order,
                 'closed' => in_array($order->status, ['completed', 'cancelled'], true), 'canManage' => $this->access->manage($r->user(), $order),
                 'aiAvailable' => $ai->enabled && $ai->ready(),

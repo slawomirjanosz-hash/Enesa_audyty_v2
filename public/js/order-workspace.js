@@ -128,6 +128,24 @@
                     if (note) note.textContent = 'Odebrano nowe wiadomości. Najnowsza korespondencja znajduje się na górze.';
                     watchCase(document.querySelector?.('[data-case-poll]'));
                 }
+                const replyState = section.querySelector('[data-reply-state]');
+                if (replyState && data.reply_state) {
+                    replyState.dataset.tone = data.reply_state.tone;
+                    replyState.querySelector('[data-reply-label]').textContent = data.reply_state.label;
+                    const link = replyState.querySelector('[data-reply-link]');
+                    link.hidden = !data.reply_state.message_id;
+                    if (data.reply_state.message_id) link.href = '#message-' + data.reply_state.message_id;
+                    else link.removeAttribute('href');
+                }
+                for (const delivery of data.delivery_states || []) {
+                    const card = section.querySelector('#message-' + delivery.id);
+                    const state = card?.querySelector('[data-send-state]');
+                    if (state) {
+                        state.textContent = delivery.label;
+                        card.dataset.sendStatus = delivery.status;
+                        card.dataset.deliveryConfirmed = delivery.confirmed ? '1' : '0';
+                    }
+                }
                 const count = section.querySelector('.case-count');
                 if (count) count.textContent = String(data.total);
                 section.dataset.lastMessageId = String(data.last_id);
@@ -149,6 +167,8 @@
                 if (parent.tagName === 'DETAILS') parent.open = true;
             }
             if (target.tagName === 'DETAILS') target.open = true;
+            const messageBody = target.querySelector?.('[data-message-body]');
+            if (messageBody) messageBody.open = true;
             target.scrollIntoView({behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start'});
             window.history.replaceState(null, '', '#' + id);
         });

@@ -166,3 +166,24 @@ test('an edited reply remains intact and visible when its mail moves into histor
     assert.equal(state.previous.body.open,true);
     assert.equal(state.previous.reply.value,'Wpisywany szkic');
 });
+
+
+test('SMTP status updates without new mail preserve the reply editor and refresh the response indicator', async () => {
+    const timers = [], label = {}, delivery = {}, card = {dataset: {sendStatus:'queued'}, querySelector:()=>delivery};
+    const link = {hidden:true}, summary = {dataset:{},querySelector:selector=>selector==='[data-reply-label]'?label:link};
+    const editor = {value:'Nie zmieniaj szkicu'};
+    const section = {isConnected:true,dataset:{messagePoll:'/updates',lastMessageId:'5'},querySelector:selector=>({
+        '[data-reply-state]':summary,'#message-5':card,'.case-count':{}
+    }[selector] || null)};
+    const document = {hidden:false,querySelectorAll:selector=>selector==='[data-message-poll]'?[section]:[]};
+    vm.runInNewContext(source,{document,encodeURIComponent,window:{setTimeout(fn){timers.push(fn);}},fetch:async()=>({ok:true,status:200,json:async()=>({html:'',last_id:5,total:2,reply_state:{tone:'sent',label:'Odpowiedź wysłana',message_id:5},delivery_states:[{id:5,status:'sent',confirmed:true,label:'Wysłano — przyjęte przez serwer SMTP'}]})})});
+    await timers.shift()();
+    assert.equal(summary.dataset.tone,'sent');
+    assert.equal(label.textContent,'Odpowiedź wysłana');
+    assert.equal(link.href,'#message-5');
+    assert.equal(link.hidden,false);
+    assert.equal(card.dataset.sendStatus,'sent');
+    assert.equal(card.dataset.deliveryConfirmed,'1');
+    assert.match(delivery.textContent,/serwer SMTP/);
+    assert.equal(editor.value,'Nie zmieniaj szkicu');
+});
