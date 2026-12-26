@@ -18,19 +18,8 @@
             </div>
             @if($draft->content)<details class="case-disclosure case-preview"><summary>Przeczytaj projekt bez pobierania <i class="ti ti-chevron-down" aria-hidden="true"></i></summary><div class="case-document-preview o-body">{{ $draft->content }}</div></details>@endif
             @php($source = $draft->sourceMessage)
-            @if($draft->email_body && $source && $source->legal_order_id === $order->id && $source->mailbox && $canManage && !$closed)
-                <details class="case-disclosure case-reply-draft"><summary><span><i class="ti ti-mail" aria-hidden="true"></i> Gotowy mail z prośbą o brakujące dane</span><i class="ti ti-chevron-down" aria-hidden="true"></i></summary>
-                    <form method="POST" action="{{ route('orders.messages.reply', [$order, $source]) }}" class="o-form case-editor">@csrf
-                        <input type="hidden" name="send_token" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
-                        <p class="case-recipient"><strong>Do:</strong> {{ $source->sender }}<br><strong>Ze skrzynki:</strong> {{ $source->mailbox->email }}</p>
-                        <label>Temat<input name="subject" value="{{ $draft->email_subject }}" required maxlength="255"></label>
-                        <label>Treść maila — możesz ją poprawić<textarea name="body" required rows="9">{{ $draft->email_body }}</textarea></label>
-                        <p class="case-review-note">Szkic nie został wysłany. Sprawdź treść przed wysłaniem. Załącznik nie zostanie dodany automatycznie.</p>
-                        <div><button class="o-btn primary"><i class="ti ti-send" aria-hidden="true"></i>Wyślij prośbę o uzupełnienie</button></div>
-                    </form>
-                </details>
-            @elseif($draft->email_body)
-                <details class="case-disclosure"><summary>Przeczytaj szkic prośby o dane <i class="ti ti-chevron-down" aria-hidden="true"></i></summary><p class="o-body">{{ $draft->email_body }}</p><p class="o-muted">Wysyłka wymaga prowadzącego i wiadomości źródłowej z podłączonej skrzynki.</p></details>
+            @if($draft->email_body)
+                <details class="case-disclosure"><summary>Gotowy mail z prośbą o brakujące dane</summary><p class="o-body">{{ $draft->email_body }}</p><a class="o-btn" data-open-reply href="{{ route('orders.show',[$order,'tab'=>'messages']).'#reply-draft' }}">Przejdź do odpowiedzi w Korespondencji</a></details>
             @endif
             @if(!$closed && $canPrepare && $aiAvailable && !in_array($task->status, ['completed', 'cancelled']))
                 <details class="case-disclosure case-regenerate"><summary>Masz nowe dane? <i class="ti ti-chevron-down" aria-hidden="true"></i></summary><p class="o-muted">Uzupełnij opis zadania lub dołącz nową wiadomość do zlecenia. AI przygotuje kolejną wersję; poprzedni plik pozostanie w dokumentach.</p><form method="POST" action="{{ route('orders.tasks.draft', [$order, $task]) }}">@csrf<input type="hidden" name="regenerate" value="1"><button class="o-btn">Przygotuj kolejną wersję</button></form></details>

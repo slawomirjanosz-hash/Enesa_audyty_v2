@@ -5,6 +5,26 @@ import vm from 'node:vm';
 
 const source = fs.readFileSync(new URL('../../public/js/assistant-workspace.js', import.meta.url), 'utf8');
 
+test('the overview action opens the prepared correspondence editor without losing unsent changes', () => {
+    const panels=['overview','messages'].map(key=>({dataset:{caseTab:key},hidden:false}));
+    const links=panels.map(panel=>({dataset:{tabLink:panel.dataset.caseTab},setAttribute(){},removeAttribute(){}}));
+    const location={hash:'',href:'https://example.invalid/case?tab=overview'};
+    const editor={value:'Moja poprawiona odpowiedź',focus(){this.focused=true;}};
+    const draft={querySelector:()=>null,scrollIntoView(){this.scrolled=true;}};
+    let click;
+    const document={querySelector:selector=>selector==='#reply-draft textarea'?editor:{querySelectorAll:()=>links,addEventListener(){}},
+        querySelectorAll:()=>panels,getElementById:()=>draft,
+        addEventListener(name,fn){if(name==='click')click=fn;}};
+    const history={pushState(state,title,url){location.href=url.href;location.hash=url.hash;}};
+    vm.runInNewContext(source,{document,history,location,URL,window:{addEventListener(){}}});
+    click({target:{closest:()=>({href:'https://example.invalid/case?tab=messages#reply-draft'})},preventDefault(){}});
+    assert.equal(panels[0].hidden,true);
+    assert.equal(panels[1].hidden,false);
+    assert.equal(editor.focused,true);
+    assert.equal(editor.value,'Moja poprawiona odpowiedź');
+    assert.equal(draft.scrolled,true);
+});
+
 test('a mailbox link opens the exact message and expands its content instead of the overview', () => {
     const panels = ['overview','messages','documents'].map(key => ({dataset:{caseTab:key},hidden:false}));
     const links = panels.map(panel => ({dataset:{tabLink:panel.dataset.caseTab},setAttribute(){},removeAttribute(){}}));

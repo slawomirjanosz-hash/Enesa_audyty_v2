@@ -11,6 +11,7 @@ use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderTask;
 use App\Modules\Orders\Services\MailReplyState;
 use App\Modules\Orders\Services\OrderAccess;
+use App\Modules\Orders\Services\OrderReplyComposer;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -132,8 +133,9 @@ class OrderController extends Controller
         $ai = OrderAiSetting::configured();
         $deliveryMessages = $order->messages()->get(['id', 'direction', 'status', 'received_at', 'sent_at', 'created_at']);
         $replyPresenter = app(MailReplyState::class);
+        $replyData = app(OrderReplyComposer::class)->viewData($r->user(), $order);
 
-        return response()->json(['reply_state' => $replyPresenter->summarize($deliveryMessages),
+        return response()->json(['reply_html' => view('orders.reply-composer', $replyData)->render(), 'reply_state' => $replyPresenter->summarize($deliveryMessages),
             'delivery_states' => $deliveryMessages->where('direction', 'outgoing')->map(fn ($message) => ['id' => $message->id, 'status' => $message->status, 'confirmed' => $message->status === 'sent' && $message->sent_at !== null, 'label' => $replyPresenter->deliveryLabel($message)])->values(),
             'last_id' => $newMessages->max('id') ?? (int) $data['after'], 'total' => $order->messages()->count(),
             'html' => $newMessages->isEmpty() ? '' : view('orders.message-updates', ['newMessages' => $newMessages, 'order' => $order,

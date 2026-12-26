@@ -7,6 +7,7 @@ use App\Modules\Orders\Models\LegalOrder;
 use App\Modules\Orders\Models\OrderAiSetting;
 use App\Modules\Orders\Services\OrderAccess;
 use App\Modules\Orders\Services\OrderCaseDrafts;
+use App\Modules\Orders\Services\OrderReplyComposer;
 use App\Modules\Orders\Services\OrderTemplateDrafts;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -37,11 +38,13 @@ class OrderCaseDraftController extends Controller
         $access = app(OrderAccess::class);
         $access->authorize($r->user(), $order);
         $order->load(['messages.mailbox', 'caseDraft.document']);
-        $latest = $order->messages->where('direction', 'incoming')->sortByDesc('id')->first();
+        $latest = app(OrderReplyComposer::class)->latestIncoming($order);
         $pending = $latest?->analysis_status === 'pending' || in_array($order->caseDraft?->status, ['queued', 'running'], true);
         $ai = OrderAiSetting::configured();
 
-        return response()->json(['status' => $pending ? 'pending' : 'done', 'html' => view('orders.case-assistant', [
+        $replyData = app(OrderReplyComposer::class)->viewData($r->user(), $order);
+
+        return response()->json(['reply_html' => view('orders.reply-composer', $replyData)->render(), 'status' => $pending ? 'pending' : 'done', 'html' => view('orders.case-assistant', [
             'order' => $order, 'canManage' => $access->manage($r->user(), $order), 'closed' => in_array($order->status, ['completed', 'cancelled'], true),
             'aiAvailable' => $ai->enabled && $ai->ready(),
         ])->render()])->header('Cache-Control', 'private, no-store');

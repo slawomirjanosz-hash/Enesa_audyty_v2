@@ -23,7 +23,7 @@
     });
     const fromLocation = () => {
         const hash = location.hash.slice(1);
-        const isMessage = /^message-\d+$/.test(hash);
+        const isMessage = hash === 'reply-draft' || /^message-\d+$/.test(hash);
         const isTask = /^task-\d+$/.test(hash) || hash === 'new-task';
         if (isMessage || isTask) {
             select(isMessage ? 'messages' : 'tasks');
@@ -43,5 +43,13 @@
     };
     window.addEventListener('popstate', fromLocation);
     window.addEventListener('hashchange', fromLocation);
+    document.addEventListener?.('click', event => {
+        const link = event.target.closest('[data-open-reply]');
+        if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        event.preventDefault();
+        history.pushState(null, '', new URL(link.href));
+        fromLocation();
+        document.querySelector('#reply-draft textarea')?.focus({preventScroll: true});
+    });
     fromLocation();
 })();

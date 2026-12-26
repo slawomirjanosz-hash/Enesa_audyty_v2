@@ -5,6 +5,38 @@ import vm from 'node:vm';
 
 const source = fs.readFileSync(new URL('../../public/js/order-workspace.js', import.meta.url), 'utf8');
 
+function preparedReplyWorkspace(edited = false) {
+    const timers = [], listeners = {}, note = {hidden:true};
+    const replacement = {dataset:{revision:'new'},addEventListener(){}};
+    const root = {dataset:{revision:'old'},value:'Moja poprawiona odpowiedź',
+        addEventListener(name, fn){listeners[name]=fn;},querySelector:()=>note,
+        replaceWith(node){this.replacement=node;}};
+    const section = {isConnected:true,dataset:{messagePoll:'/updates'},querySelector:()=>null};
+    const document = {hidden:false,
+        querySelector:selector=>selector==='[data-reply-composer]'?root:null,
+        querySelectorAll:selector=>selector==='[data-reply-composer]'?[root]:selector==='[data-message-poll]'?[section]:[],
+        createElement:()=>({content:{querySelector:()=>replacement}})};
+    vm.runInNewContext(source,{document,encodeURIComponent,window:{setTimeout(fn){timers.push(fn);}},
+        fetch:async()=>({ok:true,status:200,json:async()=>({reply_html:'updated prepared reply',html:'',last_id:2,total:2})})});
+    if(edited)listeners.input();
+    return {timers,root,replacement,note};
+}
+
+test('a newly prepared AI response appears in correspondence without reloading the page', async () => {
+    const state=preparedReplyWorkspace();
+    await state.timers.shift()();
+    assert.equal(state.root.replacement,state.replacement);
+});
+
+test('a new client message preserves edited reply text and warns that the draft needs review', async () => {
+    const state=preparedReplyWorkspace(true);
+    await state.timers.shift()();
+    assert.equal(state.root.replacement,undefined);
+    assert.equal(state.root.value,'Moja poprawiona odpowiedź');
+    assert.equal(state.note.hidden,false);
+    assert.match(state.note.textContent,/Zachowano Twoją treść/);
+});
+
 function workspace(fetchResult, hidden = false, analysis = false) {
     const timers = [];
     const calls = [];

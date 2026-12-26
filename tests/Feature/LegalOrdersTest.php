@@ -486,7 +486,7 @@ test('AI plans use case history and prepare editable clarification without sendi
     Http::assertSent(fn ($request) => str_contains($request['messages'][0]['content'], 'Sygnatura ABC 123') && ! str_contains($request['messages'][0]['content'], 'OTHER_CASE_SECRET') && ! str_contains($request['system'], 'Sygnatura ABC 123'));
     expect(OrderMessage::where('direction', 'outgoing')->count())->toBe(0);
     Queue::assertNotPushed(SendOrderReply::class);
-    $this->actingAs($owner)->get(route('orders.show', $order))->assertOk()->assertSee('Gotowa prośba do klienta')->assertSee('Skan wezwania')->assertSee('Wyślij prośbę do klienta');
+    $this->actingAs($owner)->get(route('orders.show', $order))->assertOk()->assertSee('Gotowa prośba do klienta')->assertSee('Skan wezwania')->assertSee('Wyślij odpowiedź do klienta');
     $this->post(route('orders.messages.analyze', [$order, $message]))->assertRedirect();
     expect($message->fresh()->analysis_status)->toBe('pending')->and($message->fresh()->analysis_plan)->toBeNull();
     Queue::assertPushed(AnalyzeOrderMessage::class);

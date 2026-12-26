@@ -10,9 +10,11 @@ use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderMessage;
 use App\Modules\Orders\Services\OrderAccess;
 use App\Modules\Orders\Services\OrderDocumentAttachments;
+use App\Modules\Orders\Services\OrderReplyComposer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class OrderMailController extends Controller
 {
@@ -87,12 +89,29 @@ class OrderMailController extends Controller
         $this->check($r, $order, $message);
         abort_unless($message->direction === 'incoming' && $message->mailbox, 422, 'Wybierz wiadomość odebraną z podłączonej skrzynki.');
         $data = $r->validate(['subject' => ['required', 'string', 'max:255', 'not_regex:/[\r\n]/'], 'body' => 'required|string|max:50000', 'send_token' => 'required|uuid']);
+        $prepared = $r->validate(['reply_draft_revision' => ['nullable', 'regex:/^[a-f0-9]{64}$/'], 'reply_source_id' => 'required_with:reply_draft_revision|integer']);
+        $revision = $prepared['reply_draft_revision'] ?? null;
+        if ($revision !== null && (int) $prepared['reply_source_id'] !== $message->id) {
+            throw ValidationException::withMessages(['body' => 'Wybierz szkic powiązany z właściwą wiadomością.']);
+        }
         $attachments = $r->validate(['document_versions' => 'sometimes|array|max:5', 'document_versions.*' => 'required|integer|distinct']);
-        DB::transaction(function () use ($message, $order, $data, $r, $attachments) {
+        $reply = DB::transaction(function () use ($message, $order, $data, $r, $attachments, $revision) {
             LegalOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
-            $key = 'reply:'.$data['send_token'];
-            if (OrderMessage::where('mailbox_id', $message->mailbox_id)->where('source_key', $key)->exists()) {
-                return;
+            $composer = app(OrderReplyComposer::class);
+            $key = $revision !== null ? $composer->sourceKey($message, $revision) : 'reply:'.$data['send_token'];
+            if ($existing = OrderMessage::where('mailbox_id', $message->mailbox_id)->where('source_key', $key)->first()) {
+                abort_unless($existing->legal_order_id === $order->id, 404);
+
+                return $existing;
+            }
+            if ($revision !== null) {
+                $draft = $composer->forOrder($order);
+                if (! $draft || $draft['source']->id !== $message->id || ! hash_equals($draft['revision'], $revision)) {
+                    throw ValidationException::withMessages(['body' => 'Korespondencja lub szkic uległy zmianie. Sprawdź aktualną wiadomość i przygotowaną odpowiedź przed wysłaniem.']);
+                }
+                if ($reason = $composer->blockedReason($r->user(), $order, $draft)) {
+                    throw ValidationException::withMessages(['body' => $reason]);
+                }
             }
             $versions = app(OrderDocumentAttachments::class)->validate($order, $attachments['document_versions'] ?? [], $r->user());
             $reply = $order->messages()->create(['mailbox_id' => $message->mailbox_id, 'source_key' => $key, 'message_id' => Str::uuid().'@'.Str::after($message->mailbox->email, '@'),
@@ -103,8 +122,10 @@ class OrderMailController extends Controller
             }
             OrderEvent::record($order, 'reply_queued', 'Zatwierdzono odpowiedź do '.$reply->recipient.' ze skrzynki '.$reply->sender.'. Załączniki PDF: '.count($versions).'.', $r->user()->id);
             SendOrderReply::dispatch($reply->id)->afterCommit();
+
+            return $reply;
         });
 
-        return back()->with('success', 'Zlecono wysyłkę. Wynik będzie widoczny przy wiadomości.');
+        return redirect(route('orders.show', [$order, 'tab' => 'messages']).'#message-'.$reply->id)->with('success', $reply->status === 'failed' ? 'Poprzednia wysyłka nie została potwierdzona. Sprawdź folder Wysłane przed ponowieniem.' : 'Odpowiedź jest zapisana w Korespondencji. Jej stan wysyłki jest widoczny przy wiadomości.');
     }
 }

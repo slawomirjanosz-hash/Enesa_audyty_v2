@@ -31,6 +31,31 @@
     };
     document.querySelectorAll('[data-draft-poll]').forEach(watch);
     document.querySelectorAll('[data-analysis-poll]').forEach(watch);
+    const watchReplyEditor = root => {
+        if (!root || root.dataset.watching) return;
+        root.dataset.watching = '1';
+        root.addEventListener('input', () => {root.dataset.edited = '1';});
+        root.addEventListener('change', () => {root.dataset.edited = '1';});
+    };
+    const refreshReply = data => {
+        const root = document.querySelector?.('[data-reply-composer]');
+        if (!root || !data.reply_html) return;
+        const template = document.createElement('template');
+        template.innerHTML = data.reply_html;
+        const result = template.content.querySelector('[data-reply-composer]');
+        if (!result || result.dataset.revision === root.dataset.revision) return;
+        if (root.dataset.edited) {
+            const note = root.querySelector('[data-reply-refresh-status]');
+            if (note) {
+                note.hidden = false;
+                note.textContent = 'Korespondencja lub szkic zostały zaktualizowane. Zachowano Twoją treść; sprawdź jej aktualność przed wysłaniem.';
+            }
+            return;
+        }
+        root.replaceWith(result);
+        watchReplyEditor(result);
+    };
+    document.querySelectorAll('[data-reply-composer]').forEach(watchReplyEditor);
     const watchCase = (panel) => {
         if (!panel || panel.dataset.watching) return;
         panel.dataset.watching = '1';
@@ -45,6 +70,7 @@
                 if ([401,403,404].includes(r.status)) return;
                 if (!r.ok) throw Error('Assistant unavailable');
                 const data = await r.json();
+                refreshReply(data);
                 const template = document.createElement('template');
                 template.innerHTML = data.html;
                 const result = template.content.querySelector('.case-assistant-panel');
@@ -110,6 +136,7 @@
                 if ([401, 403, 404].includes(response.status)) return;
                 if (!response.ok) throw new Error('Mail updates unavailable');
                 const data = await response.json();
+                refreshReply(data);
                 const list = section.querySelector('.case-message-list');
                 if (data.html && list) {
                     const template = document.createElement('template');

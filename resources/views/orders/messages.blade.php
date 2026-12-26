@@ -11,6 +11,7 @@
         <div class="case-empty"><span><i class="ti ti-mail-opened" aria-hidden="true"></i></span><h3>Korespondencja pojawi się tutaj</h3><p>Wiadomości z podłączonej skrzynki będą dołączane do sprawy. Możesz też zapisać wiadomość ręcznie.</p></div>
     @endforelse
     </div>
+    @include('orders.reply-composer', app(\App\Modules\Orders\Services\OrderReplyComposer::class)->viewData(auth()->user(), $order))
     <details class="case-disclosure case-thread-history" data-message-history @if($threadMessages->count() < 2) hidden @endif>
         <summary><span><span class="thread-expand-label">Pokaż wcześniejszą korespondencję</span><span class="thread-collapse-label">Zwiń wcześniejszą korespondencję</span> (<span data-history-count>{{ max(0, $threadMessages->count() - 1) }}</span>)</span><i class="ti ti-chevron-down" aria-hidden="true"></i></summary>
         <div data-message-history-list>

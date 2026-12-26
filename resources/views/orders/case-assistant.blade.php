@@ -1,12 +1,10 @@
 @php
-    $source = $order->messages->where('direction', 'incoming')->sortByDesc('id')->first();
+    $source = app(\App\Modules\Orders\Services\OrderReplyComposer::class)->latestIncoming($order);
     $plan = $source?->analysis_plan ?? [];
     $draft = $order->caseDraft;
     $firmTemplates = app(\App\Modules\Orders\Services\OrderTemplateDrafts::class)->available();
     $pending = $source?->analysis_status === 'pending' || in_array($draft?->status, ['queued', 'running'], true);
-    $sameSource = $source && $draft?->source_message_id === $source->id;
-    $emailBody = $sameSource && $draft?->email_body ? $draft->email_body : ($plan['email_body'] ?? null);
-    $emailSubject = $sameSource && $draft?->email_body ? $draft->email_subject : ($plan['email_subject'] ?? null);
+    $replyDraft = app(\App\Modules\Orders\Services\OrderReplyComposer::class)->forOrder($order);
     $revision = implode('|', [$source?->id, $source?->analysis_status, $source?->updated_at?->timestamp, $draft?->status, $draft?->version, $draft?->updated_at?->timestamp]);
 @endphp
 <section class="o-card case-assistant-panel" id="assistant" data-case-poll="{{ route('orders.assistant.status', $order) }}" data-revision="{{ $revision }}">
@@ -20,16 +18,8 @@
     @if(count($plan['next_steps'] ?? []))<ol class="case-suggestions">@foreach(array_slice($plan['next_steps'], 0, 5) as $step)<li><span title="{{ $step['reason'] }}">{{ $step['action'] }}</span></li>@endforeach</ol>@endif
     @if($draft?->status === 'ready')<div class="case-inline"><strong>{{ $draft->title }}</strong>@if($draft->generated_document_id)<a class="o-btn primary" href="{{ route('document-engine.show',$draft->generated_document_id) }}">Sprawdź dokument i PDF</a>@elseif($draft->document)<a class="o-btn" href="{{ route('orders.download', [$order, $draft->document]) }}">Pobierz Word · wersja {{ $draft->version }}</a>@endif<details><summary>Przeczytaj treść</summary><div class="o-body case-document-preview">{{ $draft->content }}</div></details></div>
     @elseif($draft?->status === 'failed')<p class="o-muted">Nie udało się przygotować dokumentu. Możesz ponowić próbę przyciskiem powyżej.</p>@elseif($draft?->status === 'unsupported')<p class="o-muted">{{ $draft->summary }}</p>@endif
-    @if($emailBody && $source)
-    <details class="case-clarification"><summary>Gotowa prośba do klienta o uzupełnienie danych</summary>
-        @if($canManage && !$closed && $source->mailbox && !$pending)
-        <form method="POST" action="{{ route('orders.messages.reply', [$order, $source]) }}" class="o-form" data-no-draft>@csrf<input type="hidden" name="send_token" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
-            <p class="o-muted">Do: {{ $source->sender }} · Z: {{ $source->mailbox->email }}</p>
-            <label>Temat<input name="subject" value="{{ $emailSubject }}" required maxlength="255"></label><label>Treść<textarea name="body" rows="6" required maxlength="50000">{{ $emailBody }}</textarea></label>
-            <div class="case-inline"><button class="o-btn primary">Wyślij prośbę do klienta</button><span class="o-muted">Sprawdź treść przed wysyłką. To tylko szkic.</span></div>
-        </form>
-        @else<p class="o-body">{{ $emailBody }}</p>@endif
-    </details>
+    @if($replyDraft)
+    <div class="case-clarification case-inline"><div><strong>Gotowa odpowiedź czeka w Korespondencji</strong><p class="o-muted">Sprawdź treść i wyślij ją do klienta.</p></div><a class="o-btn primary" data-open-reply href="{{ route('orders.show',[$order,'tab'=>'messages']).'#reply-draft' }}">Przejdź do gotowej odpowiedzi</a></div>
     @endif
     @if(count($plan['warnings'] ?? []))<details class="case-small-details"><summary>Uwagi do sprawdzenia</summary><ul>@foreach($plan['warnings'] as $warning)<li>{{ $warning }}</li>@endforeach</ul></details>@endif
 </section>

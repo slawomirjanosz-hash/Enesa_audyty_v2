@@ -2,7 +2,7 @@
 (() => {
     const tabs = ['overview','tasks','messages','documents','time','proceedings','history'];
     const hash = location.hash.slice(1);
-    const target = /^message-\d+$/.test(hash) ? 'messages' : (/^task-\d+$/.test(hash) || hash === 'new-task' ? 'tasks' : hash);
+    const target = hash === 'reply-draft' || /^message-\d+$/.test(hash) ? 'messages' : (/^task-\d+$/.test(hash) || hash === 'new-task' ? 'tasks' : hash);
     document.documentElement.dataset.initialCaseTab = tabs.includes(target) ? target : @json($initialCaseTab);
 })();
 </script>
