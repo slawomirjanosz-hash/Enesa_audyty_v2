@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('page-title','Klienci')
-@section('content')
+@push('styles')
 @include('orders.style')
+@endpush
+@section('content')
 <div class="orders"><h1>Klienci</h1>@include('orders.navigation') @include('orders.flash')
 @if($canManage)<details class="o-card"><summary>Dodaj klienta</summary><form method="POST" action="{{ route('orders.clients.store') }}" class="o-form">@csrf
 <label>Nazwa firmy lub imię i nazwisko<input name="name" required maxlength="255" value="{{ old('name') }}"></label>

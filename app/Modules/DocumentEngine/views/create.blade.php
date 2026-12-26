@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('page-title','Przygotuj dokument')
-@section('content')
+@push('styles')
 @include('document-engine::style')
+@endpush
+@section('content')
 <div class="de-workspace">
 <header class="de-header"><div>@include('document-engine::back')<h1>Przygotuj dokument</h1><p>Wybierz szablon i uzupełnij treść. Układ dokumentu jest już przygotowany.</p></div></header>
 @include('document-engine::flash')

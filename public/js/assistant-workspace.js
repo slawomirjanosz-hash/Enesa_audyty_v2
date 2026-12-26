@@ -7,6 +7,7 @@
     const select = key => {
         if (!links.some(link => link.dataset.tabLink === key)) key = 'overview';
         panels.forEach(panel => { panel.hidden = panel.dataset.caseTab !== key; });
+        if (document.documentElement) delete document.documentElement.dataset.initialCaseTab;
         links.forEach(link => {
             if (link.dataset.tabLink === key) link.setAttribute('aria-current', 'page');
             else link.removeAttribute('aria-current');
@@ -22,10 +23,13 @@
     });
     const fromLocation = () => {
         const hash = location.hash.slice(1);
-        if (/^message-\d+$/.test(hash)) {
-            select('messages');
+        const isMessage = /^message-\d+$/.test(hash);
+        const isTask = /^task-\d+$/.test(hash) || hash === 'new-task';
+        if (isMessage || isTask) {
+            select(isMessage ? 'messages' : 'tasks');
             const message = document.getElementById(hash);
             if (message) {
+                if (message.tagName === 'DETAILS') message.open = true;
                 for (let parent = message.parentElement; parent; parent = parent.parentElement) {
                     if (parent.tagName === 'DETAILS') parent.open = true;
                 }

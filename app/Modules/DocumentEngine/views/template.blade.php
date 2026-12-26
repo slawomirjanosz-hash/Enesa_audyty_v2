@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('page-title', 'Edycja szablonu')
-@section('content')
+@push('styles')
 @include('document-engine::style')
+@endpush
+@section('content')
 <div class="de-workspace">
 <header class="de-header"><div><a class="de-back" href="{{ route('document-engine.templates') }}">Wszystkie szablony</a><h1>{{ $template->name }}</h1><p>Pobierz plik Word, popraw układ i dodaj go jako kolejną wersję.</p></div></header>
 @include('document-engine::flash')

@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('page-title','Asystent kancelarii')
-@section('content')
+@push('styles')
 @include('document-engine::style')
+@endpush
+@section('content')
 <div class="de-workspace assistant-home">
 <header class="de-header app-search-header"><div><span class="assistant-eyebrow">TWOJA KANCELARIA</span><h1>Asystent kancelarii</h1><p>Sprawy, korespondencja i dokumenty. Wybierz, czym chcesz się zająć.</p></div><div class="de-actions"><a class="de-btn" href="{{ route('orders.clients') }}"><i class="ti ti-users"></i> Klienci</a>@can('document-templates.manage')<a class="de-btn" href="{{ route('orders.settings') }}"><i class="ti ti-settings"></i> Ustawienia</a>@endcan</div></header>
 @include('orders.flash')

@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('page-title','Szablony dokumentów')
-@section('content')
+@push('styles')
 @include('document-engine::style')
+@endpush
+@section('content')
 <div class="de-workspace">
 <header class="de-header"><div>@include('document-engine::back')<h1>Szablony dokumentów</h1><p>Wygląd ustalasz w Wordzie. Każda aktualizacja zachowuje poprzednią wersję.</p></div></header>
 @include('document-engine::flash')

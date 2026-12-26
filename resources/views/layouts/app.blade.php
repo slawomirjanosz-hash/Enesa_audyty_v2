@@ -18,7 +18,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&family=Manrope:wght@400;500;600;700&display=optional" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
 
     <style>
@@ -113,6 +113,8 @@
 
         .nav-link i {
             font-size: 18px;
+            width: 18px;
+            text-align: center;
             flex-shrink: 0;
         }
 
@@ -432,6 +434,8 @@
     }
     </style>
 
+    <link rel="stylesheet" href="{{ asset('css/workspace-tabs.css') }}?v={{ filemtime(public_path('css/workspace-tabs.css')) }}">
+    @include('partials.page-navigation')
     @stack('styles')
     <link rel="icon" type="image/png" href="{{ $brandLogo }}">
     @include('partials.pwa-head')

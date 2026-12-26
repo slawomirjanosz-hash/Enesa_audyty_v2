@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('page-title', 'Ankieta do zadania')
-@section('content')
+@push('styles')
 @include('orders.style')
+@endpush
+@section('content')
 <div class="orders" style="max-width:980px;margin:auto">
 <a class="o-btn" href="{{ route('orders.show', $order) }}#task-{{ $task->id }}">Wróć do zadania</a>
 <section class="o-card" style="margin-top:20px"><h1>{{ $survey->title }}</h1><p class="o-muted">Zadanie: {{ $task->title }}</p>@include('orders.flash')

@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('page-title','Sprawy i zadania')
-@section('content')
+@push('styles')
 @include('orders.style')
+@endpush
+@section('content')
 <div class="orders">
 <div class="app-search-header"><div><h1>Sprawy i zadania</h1><p class="o-muted">Wybierz sprawę, aby otworzyć jej korespondencję, dokumenty i plan pracy.</p></div><div class="app-search-toolbar">
 @include('partials.workspace-view-toggle', ['defaultView' => 'list'])

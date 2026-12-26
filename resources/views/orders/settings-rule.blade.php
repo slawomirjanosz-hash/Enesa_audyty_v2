@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('page-title', $rule->exists ? 'Edytuj regułę klienta' : 'Dodaj regułę klienta')
-@section('content')
+@push('styles')
 @include('orders.style')
+@endpush
+@section('content')
 @include('orders.settings-style')
 <div class="orders mail-form-page">
     <a class="mail-breadcrumb" href="{{ route('orders.settings', ['mailbox' => $mailbox->id]) }}"><i class="ti ti-arrow-left" aria-hidden="true"></i> Wróć do {{ $mailbox->email }}</a>

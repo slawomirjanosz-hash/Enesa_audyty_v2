@@ -32,3 +32,17 @@ test('opening an older message deep link expands every enclosing history disclos
     assert.equal(content.open,true);
     assert.equal(panels[1].hidden,false);
 });
+
+
+test('initial head tab selection is released only after the actual panels have been selected', () => {
+    const panels=['overview','tasks'].map(key=>({dataset:{caseTab:key},hidden:key!=='tasks'}));
+    const links=panels.map(panel=>({dataset:{tabLink:panel.dataset.caseTab},setAttribute(){},removeAttribute(){}}));
+    const target={tagName:'DETAILS',open:false,querySelector:()=>null,scrollIntoView(){}};
+    const root={dataset:{initialCaseTab:'tasks'}};
+    const document={documentElement:root,querySelector:()=>({querySelectorAll:()=>links,addEventListener(){}}),querySelectorAll:()=>panels,getElementById:()=>target};
+    vm.runInNewContext(source,{document,window:{addEventListener(){}},location:{hash:'#new-task',href:'https://example.invalid/case'},URL});
+    assert.equal(panels[0].hidden,true);
+    assert.equal(panels[1].hidden,false);
+    assert.equal(root.dataset.initialCaseTab,undefined);
+    assert.equal(target.open,true);
+});

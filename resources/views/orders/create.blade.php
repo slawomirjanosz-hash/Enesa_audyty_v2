@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('page-title','Nowe zlecenie')
-@section('content')
+@push('styles')
 @include('orders.style')
+@endpush
+@section('content')
 <div class="orders"><h1>Nowe zlecenie</h1>@include('orders.navigation') @include('orders.flash')
 <form class="o-card o-form" method="POST" action="{{ route('orders.store') }}">@csrf
 <label>Klient<select name="company_id" required><option value="">Wybierz klienta</option>@foreach($companies as $company)<option value="{{ $company->id }}" @selected(old('company_id')==$company->id)>{{ $company->name }}</option>@endforeach</select></label>

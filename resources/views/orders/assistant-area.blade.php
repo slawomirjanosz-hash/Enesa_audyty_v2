@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('page-title', $title)
-@section('content')
+@push('styles')
 @include('document-engine::style')
+@endpush
+@section('content')
 <div class="de-workspace">
 <header class="de-header"><div><a class="de-back" href="{{ route('orders.home') }}">Asystent kancelarii</a><h1>{{ $title }}</h1><p>{{ ['mail'=>'Wątki korespondencji w Twoich sprawach. Każdy wpis pokazuje ostatnią wiadomość.','documents'=>'Projekty, podgląd PDF i zatwierdzanie dokumentów.','proceedings'=>'Postępowania powiązane z prowadzonymi sprawami.','time'=>'Zarejestrowane czynności i czas pracy.'][$area] }}</p></div>
 @if($area === 'mail' && app(\App\Modules\Orders\Services\OrderAccess::class)->allowed(auth()->user(),'orders.settings'))<a class="de-btn" href="{{ route('orders.settings') }}">Ustawienia poczty</a>@endif

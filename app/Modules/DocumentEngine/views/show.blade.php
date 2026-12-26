@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('page-title', $document->title)
-@section('content')
+@push('styles')
 @include('document-engine::style')
+@endpush
+@section('content')
 <div class="de-workspace">
 <header class="de-header"><div>@include('document-engine::back')<h1>{{ $document->title }}</h1><p>{{ $version->templateVersion->template->name }} · wersja dokumentu {{ $version->number }} · szablon {{ $version->templateVersion->number }}</p></div><span class="de-pill">{{ $version->isApproved() ? 'Zatwierdzony' : ($version->status === 'ready' ? 'Do sprawdzenia' : (in_array($version->status,['queued','rendering']) ? 'Przygotowywanie plików' : 'Wymaga poprawy')) }}</span></header>
 @include('document-engine::flash')

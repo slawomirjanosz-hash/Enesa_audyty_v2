@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('page-title', $mailbox->exists ? 'Edytuj połączenie skrzynki' : 'Dodaj skrzynkę pocztową')
-@section('content')
+@push('styles')
 @include('orders.style')
+@endpush
+@section('content')
 @include('orders.settings-style')
 <div class="orders mail-form-page">
     <a class="mail-breadcrumb" href="{{ route('orders.settings', $mailbox->exists ? ['mailbox' => $mailbox->id] : []) }}"><i class="ti ti-arrow-left" aria-hidden="true"></i> Wróć do skrzynek</a>

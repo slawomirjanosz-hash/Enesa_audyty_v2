@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('page-title','Ustawienia poczty')
-@section('content')
+@push('styles')
 @include('orders.style')
+@endpush
+@section('content')
 @include('orders.settings-style')
 <div class="orders">
     <div class="mail-header">
