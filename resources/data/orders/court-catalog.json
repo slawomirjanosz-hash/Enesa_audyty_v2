@@ -1,0 +1,3018 @@
+{
+  "metadata": {
+    "retrieved_at": "2026-12-27",
+    "common_court_count": 377,
+    "court_count": 404,
+    "common_courts_license": "CC0 1.0",
+    "sources": [
+      {
+        "url": "https://dane.gov.pl/pl/dataset/985,lista-sadow-powszechnych",
+        "resource": "https://api.dane.gov.pl/resources/1400113,lista-sadow-powszechnych/csv",
+        "data_date": "2026-03-11",
+        "sha256": "822f059c6721a1d50721910c5e472fa579f6effdd5128c0bb5aacbd2efbc5f28"
+      },
+      {
+        "url": "https://api.dane.gov.pl/resources/2360934,dane-teleadresowe-sadow/file",
+        "data_date": "2026-07-31",
+        "sha256": "a83fbe7d62a9830711be3b30f47b60e670f50e01273e13a60571f84d4d8cac83"
+      },
+      {
+        "url": "https://nsa.gov.pl/sadownictwo-administracyjne/2-sadownictwo-administracyjne/wojewodzkie-sady-administracyjne/"
+      },
+      {
+        "url": "https://www.sn.pl/pl/kontakt/dane-teleadresowe"
+      },
+      {
+        "url": "https://eli.gov.pl/api/acts/MP/2024/1040/text/O/M20241040.pdf"
+      }
+    ],
+    "normalizations": [
+      {
+        "from": "Sąd Rejonowy Cieszynie",
+        "to": "Sąd Rejonowy w Cieszynie"
+      },
+      {
+        "from": "Sąd Rejonowy w Golubiu Dobrzyniu",
+        "to": "Sąd Rejonowy w Golubiu-Dobrzyniu"
+      },
+      {
+        "from": "Sąd Rejonowy dla m.st. Warszawy w Warszawie",
+        "to": "Sąd Rejonowy dla miasta stołecznego Warszawy w Warszawie"
+      },
+      {
+        "from": "Tarnowiskie Góry",
+        "to": "Tarnowskie Góry"
+      }
+    ]
+  },
+  "courts": [
+    {
+      "value": "Naczelny Sąd Administracyjny",
+      "city": "Warszawa",
+      "code": "NSA",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Apelacyjny w Białymstoku",
+      "city": "Białystok",
+      "code": "SA",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Apelacyjny w Gdańsku",
+      "city": "Gdańsk",
+      "code": "SA",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Apelacyjny w Katowicach",
+      "city": "Katowice",
+      "code": "SA",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Apelacyjny w Krakowie",
+      "city": "Kraków",
+      "code": "SA",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Apelacyjny w Lublinie",
+      "city": "Lublin",
+      "code": "SA",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Apelacyjny w Łodzi",
+      "city": "Łódź",
+      "code": "SA",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Apelacyjny w Poznaniu",
+      "city": "Poznań",
+      "code": "SA",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Apelacyjny w Rzeszowie",
+      "city": "Rzeszów",
+      "code": "SA",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Apelacyjny w Szczecinie",
+      "city": "Szczecin",
+      "code": "SA",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Apelacyjny w Warszawie",
+      "city": "Warszawa",
+      "code": "SA",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Apelacyjny we Wrocławiu",
+      "city": "Wrocław",
+      "code": "SA",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Najwyższy",
+      "city": "Warszawa",
+      "code": "SN",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Białymstoku",
+      "city": "Białystok",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Bielsku-Białej",
+      "city": "Bielsko-Biała",
+      "code": "SO",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Bydgoszczy",
+      "city": "Bydgoszcz",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Częstochowie",
+      "city": "Częstochowa",
+      "code": "SO",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Elblągu",
+      "city": "Elbląg",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Gdańsku",
+      "city": "Gdańsk",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Gliwicach",
+      "city": "Gliwice",
+      "code": "SO",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Gorzowie Wielkopolskim",
+      "city": "Gorzów Wielkopolski",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Jeleniej Górze",
+      "city": "Jelenia Góra",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Kaliszu",
+      "city": "Kalisz",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Katowicach",
+      "city": "Katowice",
+      "code": "SO",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Kielcach",
+      "city": "Kielce",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Koninie",
+      "city": "Konin",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Koszalinie",
+      "city": "Koszalin",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Krakowie",
+      "city": "Kraków",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Krośnie",
+      "city": "Krosno",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Legnicy",
+      "city": "Legnica",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Lublinie",
+      "city": "Lublin",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Łodzi",
+      "city": "Łódź",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Łomży",
+      "city": "Łomża",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Nowym Sączu",
+      "city": "Nowy Sącz",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Olsztynie",
+      "city": "Olsztyn",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Opolu",
+      "city": "Opole",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Ostrołęce",
+      "city": "Ostrołęka",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Piotrkowie Trybunalskim",
+      "city": "Piotrków Trybunalski",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Płocku",
+      "city": "Płock",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Poznaniu",
+      "city": "Poznań",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Przemyślu",
+      "city": "Przemyśl",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Radomiu",
+      "city": "Radom",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Rybniku",
+      "city": "Rybnik",
+      "code": "SO",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Rzeszowie",
+      "city": "Rzeszów",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Siedlcach",
+      "city": "Siedlce",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Sieradzu",
+      "city": "Sieradz",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Słupsku",
+      "city": "Słupsk",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Sosnowcu",
+      "city": "Sosnowiec",
+      "code": "SO",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Suwałkach",
+      "city": "Suwałki",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Szczecinie",
+      "city": "Szczecin",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Świdnicy",
+      "city": "Świdnica",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Tarnobrzegu",
+      "city": "Tarnobrzeg",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Tarnowie",
+      "city": "Tarnów",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Toruniu",
+      "city": "Toruń",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Warszawie",
+      "city": "Warszawa",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Zamościu",
+      "city": "Zamość",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy w Zielonej Górze",
+      "city": "Zielona Góra",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy Warszawa-Praga w Warszawie",
+      "city": "Warszawa",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy we Włocławku",
+      "city": "Włocławek",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Okręgowy we Wrocławiu",
+      "city": "Wrocław",
+      "code": "SO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy dla Krakowa-Krowodrzy w Krakowie",
+      "city": "Kraków",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy dla Krakowa-Nowej Huty w Krakowie",
+      "city": "Kraków",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy dla Krakowa-Podgórza w Krakowie",
+      "city": "Kraków",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy dla Krakowa-Śródmieścia w Krakowie",
+      "city": "Kraków",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy dla Łodzi-Śródmieścia w Łodzi",
+      "city": "Łódź",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy dla Łodzi-Widzewa w Łodzi",
+      "city": "Łódź",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy dla miasta stołecznego Warszawy w Warszawie",
+      "city": "Warszawa",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": [
+        "Sąd Rejonowy dla m.st. Warszawy w Warszawie"
+      ]
+    },
+    {
+      "value": "Sąd Rejonowy dla Warszawy Pragi-Południe w Warszawie",
+      "city": "Warszawa",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy dla Warszawy Pragi-Północ w Warszawie",
+      "city": "Warszawa",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy dla Warszawy-Mokotowa w Warszawie",
+      "city": "Warszawa",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy dla Warszawy-Śródmieścia w Warszawie",
+      "city": "Warszawa",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy dla Warszawy-Woli w Warszawie",
+      "city": "Warszawa",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy dla Warszawy-Żoliborza w Warszawie",
+      "city": "Warszawa",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy dla Wrocławia-Fabrycznej we Wrocławiu",
+      "city": "Wrocław",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy dla Wrocławia-Krzyków we Wrocławiu",
+      "city": "Wrocław",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy dla Wrocławia-Śródmieścia we Wrocławiu",
+      "city": "Wrocław",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy Gdańsk-Południe w Gdańsku",
+      "city": "Gdańsk",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy Gdańsk-Północ w Gdańsku",
+      "city": "Gdańsk",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy Katowice-Wschód w Katowicach",
+      "city": "Katowice",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy Katowice-Zachód w Katowicach",
+      "city": "Katowice",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy Lublin-Wschód w Lublinie z siedzibą w Świdniku",
+      "city": "Świdnik",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy Lublin-Zachód w Lublinie",
+      "city": "Lublin",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy Poznań-Grunwald i Jeżyce w Poznaniu",
+      "city": "Poznań",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy Poznań-Nowe Miasto i Wilda w Poznaniu",
+      "city": "Poznań",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy Poznań-Stare Miasto w Poznaniu",
+      "city": "Poznań",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy Szczecin-Centrum w Szczecinie",
+      "city": "Szczecin",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy Szczecin-Prawobrzeże i Zachód w Szczecinie",
+      "city": "Szczecin, Police",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Aleksandrowie Kujawskim",
+      "city": "Aleksandrów Kujawski",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Augustowie",
+      "city": "Augustów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Bartoszycach",
+      "city": "Bartoszyce",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Bełchatowie",
+      "city": "Bełchatów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Będzinie",
+      "city": "Będzin",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Białej Podlaskiej",
+      "city": "Biała Podlaska",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Białogardzie",
+      "city": "Białogard",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Białymstoku",
+      "city": "Białystok",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Bielsku Podlaskim",
+      "city": "Bielsk Podlaski",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Bielsku-Białej",
+      "city": "Bielsko-Biała",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Biłgoraju",
+      "city": "Biłgoraj",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Biskupcu",
+      "city": "Biskupiec",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Bochni",
+      "city": "Bochnia",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Bolesławcu",
+      "city": "Bolesławiec",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Braniewie",
+      "city": "Braniewo",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Brodnicy",
+      "city": "Brodnica",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Brzegu",
+      "city": "Brzeg",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Brzesku",
+      "city": "Brzesko",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Brzezinach",
+      "city": "Brzeziny",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Brzozowie",
+      "city": "Brzozów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Busku-Zdroju",
+      "city": "Busko-Zdrój",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Bydgoszczy",
+      "city": "Bydgoszcz",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Bytomiu",
+      "city": "Bytom",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Bytowie",
+      "city": "Bytów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Chełmie",
+      "city": "Chełm",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Chełmnie",
+      "city": "Chełmno",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Chodzieży",
+      "city": "Chodzież",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Chojnicach",
+      "city": "Chojnice",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Chorzowie",
+      "city": "Chorzów",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Choszcznie",
+      "city": "Choszczno",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Chrzanowie",
+      "city": "Chrzanów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Ciechanowie",
+      "city": "Ciechanów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Cieszynie",
+      "city": "Cieszyn",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": [
+        "Sąd Rejonowy Cieszynie"
+      ]
+    },
+    {
+      "value": "Sąd Rejonowy w Czeladzi",
+      "city": "Czeladź",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Częstochowie",
+      "city": "Częstochowa",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Człuchowie",
+      "city": "Człuchów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Dąbrowie Górniczej",
+      "city": "Dąbrowa Górnicza",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Dąbrowie Tarnowskiej",
+      "city": "Dąbrowa Tarnowska",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Dębicy",
+      "city": "Dębica",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Drawsku Pomorskim",
+      "city": "Drawsko Pomorskie",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Działdowie",
+      "city": "Działdowo",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Dzierżoniowie",
+      "city": "Dzierżoniów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Elblągu",
+      "city": "Elbląg",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Ełku",
+      "city": "Ełk",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Garwolinie",
+      "city": "Garwolin",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Gdyni",
+      "city": "Gdynia",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Giżycku",
+      "city": "Giżycko",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Gliwicach",
+      "city": "Gliwice",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Głogowie",
+      "city": "Głogów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Głubczycach",
+      "city": "Głubczyce",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Gnieźnie",
+      "city": "Gniezno",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Goleniowie",
+      "city": "Goleniów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Golubiu-Dobrzyniu",
+      "city": "Golub-Dobrzyń",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": [
+        "Sąd Rejonowy w Golubiu Dobrzyniu"
+      ]
+    },
+    {
+      "value": "Sąd Rejonowy w Gorlicach",
+      "city": "Gorlice",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Gorzowie Wielkopolskim",
+      "city": "Gorzów Wielkopolski",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Gostyninie",
+      "city": "Gostynin",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Gostyniu",
+      "city": "Gostyń",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Grajewie",
+      "city": "Grajewo",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Grodzisku Mazowieckim",
+      "city": "Grodzisk Mazowiecki",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Grodzisku Wielkopolskim",
+      "city": "Grodzisk Wielkopolski",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Grójcu",
+      "city": "Grójec, Białobrzegi",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Grudziądzu",
+      "city": "Grudziądz",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Gryficach",
+      "city": "Gryfice",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Gryfinie",
+      "city": "Gryfino",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Hrubieszowie",
+      "city": "Hrubieszów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Iławie",
+      "city": "Iława",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Inowrocławiu",
+      "city": "Inowrocław",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Janowie Lubelskim",
+      "city": "Janów Lubelski",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Jarocinie",
+      "city": "Jarocin",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Jarosławiu",
+      "city": "Jarosław",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Jastrzębiu-Zdroju",
+      "city": "Jastrzębie-Zdrój",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Jaśle",
+      "city": "Jasło",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Jaworze",
+      "city": "Jawor",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Jaworznie",
+      "city": "Jaworzno",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Jeleniej Górze",
+      "city": "Jelenia Góra",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Jędrzejowie",
+      "city": "Jędrzejów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Kaliszu",
+      "city": "Kalisz",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Kamieniu Pomorskim",
+      "city": "Kamień Pomorski",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Kamiennej Górze",
+      "city": "Kamienna Góra",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Kartuzach",
+      "city": "Kartuzy",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Kędzierzynie-Koźlu",
+      "city": "Kędzierzyn-Koźle",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Kępnie",
+      "city": "Kępno",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Kętrzynie",
+      "city": "Kętrzyn",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Kielcach",
+      "city": "Kielce",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Kluczborku",
+      "city": "Kluczbork",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Kłodzku",
+      "city": "Kłodzko",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Kolbuszowej",
+      "city": "Kolbuszowa",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Kole",
+      "city": "Koło",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Kołobrzegu",
+      "city": "Kołobrzeg",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Koninie",
+      "city": "Konin",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Końskich",
+      "city": "Końskie",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Koszalinie",
+      "city": "Koszalin",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Kościanie",
+      "city": "Kościan",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Kościerzynie",
+      "city": "Kościerzyna",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Kozienicach",
+      "city": "Kozienice",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Krasnymstawie",
+      "city": "Krasnystaw",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Kraśniku",
+      "city": "Kraśnik",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Krośnie",
+      "city": "Krosno",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Krośnie Odrzańskim",
+      "city": "Krosno Odrzańskie, Gubin",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Krotoszynie",
+      "city": "Krotoszyn",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Kutnie",
+      "city": "Kutno",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Kwidzynie",
+      "city": "Kwidzyn",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Legionowie",
+      "city": "Legionowo",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Legnicy",
+      "city": "Legnica",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Lesku",
+      "city": "Lesko",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Lesznie",
+      "city": "Leszno",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Leżajsku",
+      "city": "Leżajsk",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Lęborku",
+      "city": "Lębork",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Lidzbarku Warmińskim",
+      "city": "Lidzbark Warmiński",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Limanowej",
+      "city": "Limanowa",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Lipnie",
+      "city": "Lipno",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Lipsku",
+      "city": "Lipsko",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Lubaczowie",
+      "city": "Lubaczów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Lubaniu",
+      "city": "Lubań",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Lubartowie",
+      "city": "Lubartów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Lubinie",
+      "city": "Lubin",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Lublińcu",
+      "city": "Lubliniec",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Lwówku Śląskim",
+      "city": "Lwówek Śląski",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Łańcucie",
+      "city": "Łańcut",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Łasku",
+      "city": "Łask",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Łęczycy",
+      "city": "Łęczyca",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Łobzie",
+      "city": "Łobez",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Łomży",
+      "city": "Łomża",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Łowiczu",
+      "city": "Łowicz",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Łukowie",
+      "city": "Łuków",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Malborku",
+      "city": "Malbork",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Miastku",
+      "city": "Miastko",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Miechowie",
+      "city": "Miechów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Mielcu",
+      "city": "Mielec",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Międzyrzeczu",
+      "city": "Międzyrzecz",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Mikołowie",
+      "city": "Mikołów",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Miliczu",
+      "city": "Milicz",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Mińsku Mazowieckim",
+      "city": "Mińsk Mazowiecki",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Mławie",
+      "city": "Mława",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Mogilnie",
+      "city": "Mogilno",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Mrągowie",
+      "city": "Mrągowo",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Mysłowicach",
+      "city": "Mysłowice",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Myszkowie",
+      "city": "Myszków",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Myślenicach",
+      "city": "Myślenice",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Myśliborzu",
+      "city": "Myślibórz",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Nakle nad Notecią",
+      "city": "Nakło nad Notecią",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Nidzicy",
+      "city": "Nidzica",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Nisku",
+      "city": "Nisko",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Nowej Soli",
+      "city": "Nowa Sól",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Nowym Dworze Mazowieckim",
+      "city": "Nowy Dwór Mazowiecki",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Nowym Mieście Lubawskim",
+      "city": "Nowe Miasto Lubawskie",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Nowym Sączu",
+      "city": "Nowy Sącz, Muszyna",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Nowym Targu",
+      "city": "Nowy Targ",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Nowym Tomyślu",
+      "city": "Nowy Tomyśl",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Nysie",
+      "city": "Nysa",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Obornikach",
+      "city": "Oborniki",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Olecku",
+      "city": "Olecko",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Oleśnicy",
+      "city": "Oleśnica",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Oleśnie",
+      "city": "Olesno",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Olkuszu",
+      "city": "Olkusz",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Olsztynie",
+      "city": "Olsztyn",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Oławie",
+      "city": "Oława",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Opatowie",
+      "city": "Opatów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Opocznie",
+      "city": "Opoczno",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Opolu",
+      "city": "Opole",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Opolu Lubelskim",
+      "city": "Opole Lubelskie",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Ostrołęce",
+      "city": "Ostrołęka",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Ostrowcu Świętokrzyskim",
+      "city": "Ostrowiec Świątokrzyski",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Ostrowi Mazowieckiej",
+      "city": "Ostrów Mazowiecka",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Ostrowie Wielkopolskim",
+      "city": "Ostrów Wielkopolski",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Ostródzie",
+      "city": "Ostróda, Morąg",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Ostrzeszowie",
+      "city": "Ostrzeszów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Oświęcimiu",
+      "city": "Oświęcim",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Otwocku",
+      "city": "Otwock",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Pabianicach",
+      "city": "Pabianice",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Piasecznie",
+      "city": "Piaseczno",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Pile",
+      "city": "Piła",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Pińczowie",
+      "city": "Pińczów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Piotrkowie Trybunalskim",
+      "city": "Piotrków Trybunalski",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Piszu",
+      "city": "Pisz",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Pleszewie",
+      "city": "Pleszew",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Płocku",
+      "city": "Płock",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Płońsku",
+      "city": "Płońsk",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Prudniku",
+      "city": "Prudnik",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Pruszkowie",
+      "city": "Pruszków",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Przasnyszu",
+      "city": "Przasnysz",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Przemyślu",
+      "city": "Przemyśl",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Przeworsku",
+      "city": "Przeworsk",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Przysusze",
+      "city": "Przysucha",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Pszczynie",
+      "city": "Pszczyna",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Puławach",
+      "city": "Puławy",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Pułtusku",
+      "city": "Pułtusk",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Raciborzu",
+      "city": "Racibórz",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Radomiu",
+      "city": "Radom",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Radomsku",
+      "city": "Radomsko",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Radziejowie",
+      "city": "Radziejów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Radzyniu Podlaskim",
+      "city": "Radzyń Podlaski",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Rawiczu",
+      "city": "Rawicz",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Rawie Mazowieckiej",
+      "city": "Rawa Mazowiecka",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Ropczycach",
+      "city": "Ropczyce",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Rudzie Śląskiej",
+      "city": "Ruda Śląska",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Rybniku",
+      "city": "Rybnik",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Rykach",
+      "city": "Ryki",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Rypinie",
+      "city": "Rypin",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Rzeszowie",
+      "city": "Rzeszów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Sandomierzu",
+      "city": "Sandomierz",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Sanoku",
+      "city": "Sanok",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Siedlcach",
+      "city": "Siedlce",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Siemianowicach Śląskich",
+      "city": "Siemianowice Śląskie",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Sieradzu",
+      "city": "Sieradz",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Sierpcu",
+      "city": "Sierpc",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Skarżysku-Kamiennej",
+      "city": "Skarżysko-Kamienna",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Skierniewicach",
+      "city": "Skierniewice",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Sławnie",
+      "city": "Sławno",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Słubicach",
+      "city": "Słubice",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Słupcy",
+      "city": "Słupca",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Słupsku",
+      "city": "Słupsk",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Sochaczewie",
+      "city": "Sochaczew",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Sokołowie Podlaskim",
+      "city": "Sokołów Podlaski",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Sokółce",
+      "city": "Sokółka",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Sopocie",
+      "city": "Sopot",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Sosnowcu",
+      "city": "Sosnowiec",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Stalowej Woli",
+      "city": "Stalowa Wola",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Starachowicach",
+      "city": "Starachowice",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Stargardzie",
+      "city": "Stargard; Pyrzyce",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Starogardzie Gdańskim",
+      "city": "Starogard Gdański",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Staszowie",
+      "city": "Staszów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Strzelcach Krajeńskich",
+      "city": "Strzelce Krajeńskie",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Strzelcach Opolskich",
+      "city": "Strzelce Opolskie",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Strzelinie",
+      "city": "Strzelin",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Strzyżowie",
+      "city": "Strzyżów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Suchej Beskidzkiej",
+      "city": "Sucha Beskidzka",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Sulęcinie",
+      "city": "Sulęcin",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Suwałkach",
+      "city": "Suwałki",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Szamotułach",
+      "city": "Szamotuły, Międzychód",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Szczecinku",
+      "city": "Szczecinek",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Szczytnie",
+      "city": "Szczytno",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Szubinie",
+      "city": "Szubin",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Szydłowcu",
+      "city": "Szydłowiec",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Śremie",
+      "city": "Śrem",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Środzie Śląskiej",
+      "city": "Środa Śląska",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Środzie Wielkopolskiej",
+      "city": "Środa Wielkopolska",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Świdnicy",
+      "city": "Świdnica",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Świebodzinie",
+      "city": "Świebodzin Świebodzin Sulechów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Świeciu",
+      "city": "Świecie",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Świnoujściu",
+      "city": "Świnoujście",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Tarnobrzegu",
+      "city": "Tarnobrzeg",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Tarnowie",
+      "city": "Tarnów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Tarnowskich Górach",
+      "city": "Tarnowskie Góry",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Tczewie",
+      "city": "Tczew",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Tomaszowie Lubelskim",
+      "city": "Tomaszów Lubelski",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Tomaszowie Mazowieckim",
+      "city": "Tomaszów Mazowiecki",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Toruniu",
+      "city": "Toruń",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Trzciance",
+      "city": "Trzcianka",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Trzebnicy",
+      "city": "Trzebnica",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Tucholi",
+      "city": "Tuchola",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Turku",
+      "city": "Turek",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Tychach",
+      "city": "Tychy",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Wadowicach",
+      "city": "Wadowice",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Wałbrzychu",
+      "city": "Wałbrzych",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Wałczu",
+      "city": "Wałcz",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Wąbrzeźnie",
+      "city": "Wąbrzeźno",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Wągrowcu",
+      "city": "Wągrowiec",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Wejherowie",
+      "city": "Wejherowo",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Węgrowie",
+      "city": "Węgrów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Wieliczce",
+      "city": "Wieliczka",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Wieluniu",
+      "city": "Wieluń",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Wodzisławiu Śląskim",
+      "city": "Wodzisław Śląski",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Wolsztynie",
+      "city": "Wolsztyn",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Wołominie",
+      "city": "Wołomin",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Wołowie",
+      "city": "Wołów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Wysokiem Mazowieckiem",
+      "city": "Wysokie Mazowieckie",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Wyszkowie",
+      "city": "Wyszków",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Zabrzu",
+      "city": "Zabrze",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Zakopanem",
+      "city": "Zakopane",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Zambrowie",
+      "city": "Zambrów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Zamościu",
+      "city": "Zamość",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Zawierciu",
+      "city": "Zawiercie",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Ząbkowicach Śląskich",
+      "city": "Ząbkowice Śląskie",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Zduńskiej Woli",
+      "city": "Zduńska Wola",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Zgierzu",
+      "city": "Zgierz",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Zgorzelcu",
+      "city": "Zgorzelec",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Zielonej Górze",
+      "city": "Zielona Góra",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Złotoryi",
+      "city": "Złotoryja",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Złotowie",
+      "city": "Złotów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Zwoleniu",
+      "city": "Zwoleń",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Żaganiu",
+      "city": "Żagań",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Żarach",
+      "city": "Żary",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Żninie",
+      "city": "Żnin",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Żorach",
+      "city": "Żory",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Żyrardowie",
+      "city": "Żyrardów",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy w Żywcu",
+      "city": "Żywiec",
+      "code": "SR",
+      "preferred_region": true,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy we Włocławku",
+      "city": "Włocławek",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy we Włodawie",
+      "city": "Włodawa",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy we Włoszczowie",
+      "city": "Włoszczowa",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy we Wrześni",
+      "city": "Września",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Sąd Rejonowy we Wschowie",
+      "city": "Wschowa",
+      "code": "SR",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Wojewódzki Sąd Administracyjny w Białymstoku",
+      "city": "Białystok",
+      "code": "WSA",
+      "preferred_region": false,
+      "aliases": [
+        "WSA w Białymstoku"
+      ]
+    },
+    {
+      "value": "Wojewódzki Sąd Administracyjny w Bydgoszczy",
+      "city": "Bydgoszcz",
+      "code": "WSA",
+      "preferred_region": false,
+      "aliases": [
+        "WSA w Bydgoszczy"
+      ]
+    },
+    {
+      "value": "Wojewódzki Sąd Administracyjny w Gdańsku",
+      "city": "Gdańsk",
+      "code": "WSA",
+      "preferred_region": false,
+      "aliases": [
+        "WSA w Gdańsku"
+      ]
+    },
+    {
+      "value": "Wojewódzki Sąd Administracyjny w Gliwicach",
+      "city": "Gliwice",
+      "code": "WSA",
+      "preferred_region": true,
+      "aliases": [
+        "WSA w Gliwicach"
+      ]
+    },
+    {
+      "value": "Wojewódzki Sąd Administracyjny w Gorzowie Wielkopolskim",
+      "city": "Gorzów Wielkopolski",
+      "code": "WSA",
+      "preferred_region": false,
+      "aliases": [
+        "WSA w Gorzowie Wielkopolskim"
+      ]
+    },
+    {
+      "value": "Wojewódzki Sąd Administracyjny w Kielcach",
+      "city": "Kielce",
+      "code": "WSA",
+      "preferred_region": false,
+      "aliases": [
+        "WSA w Kielcach"
+      ]
+    },
+    {
+      "value": "Wojewódzki Sąd Administracyjny w Krakowie",
+      "city": "Kraków",
+      "code": "WSA",
+      "preferred_region": false,
+      "aliases": [
+        "WSA w Krakowie"
+      ]
+    },
+    {
+      "value": "Wojewódzki Sąd Administracyjny w Lublinie",
+      "city": "Lublin",
+      "code": "WSA",
+      "preferred_region": false,
+      "aliases": [
+        "WSA w Lublinie"
+      ]
+    },
+    {
+      "value": "Wojewódzki Sąd Administracyjny w Łodzi",
+      "city": "Łódź",
+      "code": "WSA",
+      "preferred_region": false,
+      "aliases": [
+        "WSA w Łodzi"
+      ]
+    },
+    {
+      "value": "Wojewódzki Sąd Administracyjny w Olsztynie",
+      "city": "Olsztyn",
+      "code": "WSA",
+      "preferred_region": false,
+      "aliases": [
+        "WSA w Olsztynie"
+      ]
+    },
+    {
+      "value": "Wojewódzki Sąd Administracyjny w Opolu",
+      "city": "Opole",
+      "code": "WSA",
+      "preferred_region": false,
+      "aliases": [
+        "WSA w Opolu"
+      ]
+    },
+    {
+      "value": "Wojewódzki Sąd Administracyjny w Poznaniu",
+      "city": "Poznań",
+      "code": "WSA",
+      "preferred_region": false,
+      "aliases": [
+        "WSA w Poznaniu"
+      ]
+    },
+    {
+      "value": "Wojewódzki Sąd Administracyjny w Rzeszowie",
+      "city": "Rzeszów",
+      "code": "WSA",
+      "preferred_region": false,
+      "aliases": [
+        "WSA w Rzeszowie"
+      ]
+    },
+    {
+      "value": "Wojewódzki Sąd Administracyjny w Szczecinie",
+      "city": "Szczecin",
+      "code": "WSA",
+      "preferred_region": false,
+      "aliases": [
+        "WSA w Szczecinie"
+      ]
+    },
+    {
+      "value": "Wojewódzki Sąd Administracyjny w Warszawie",
+      "city": "Warszawa",
+      "code": "WSA",
+      "preferred_region": false,
+      "aliases": [
+        "WSA w Warszawie"
+      ]
+    },
+    {
+      "value": "Wojewódzki Sąd Administracyjny we Wrocławiu",
+      "city": "Wrocław",
+      "code": "WSA",
+      "preferred_region": false,
+      "aliases": [
+        "WSA we Wrocławiu"
+      ]
+    },
+    {
+      "value": "Wojskowy Sąd Garnizonowy w Gdyni",
+      "city": "Gdynia",
+      "code": "WSG",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Wojskowy Sąd Garnizonowy w Lublinie",
+      "city": "Lublin",
+      "code": "WSG",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Wojskowy Sąd Garnizonowy w Olsztynie",
+      "city": "Olsztyn",
+      "code": "WSG",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Wojskowy Sąd Garnizonowy w Poznaniu",
+      "city": "Poznań",
+      "code": "WSG",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Wojskowy Sąd Garnizonowy w Szczecinie",
+      "city": "Szczecin",
+      "code": "WSG",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Wojskowy Sąd Garnizonowy w Warszawie",
+      "city": "Warszawa",
+      "code": "WSG",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Wojskowy Sąd Garnizonowy we Wrocławiu",
+      "city": "Wrocław",
+      "code": "WSG",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Wojskowy Sąd Okręgowy w Poznaniu",
+      "city": "Poznań",
+      "code": "WSO",
+      "preferred_region": false,
+      "aliases": []
+    },
+    {
+      "value": "Wojskowy Sąd Okręgowy w Warszawie",
+      "city": "Warszawa",
+      "code": "WSO",
+      "preferred_region": false,
+      "aliases": []
+    }
+  ],
+  "types": [
+    {
+      "value": "Upadłość konsumencka",
+      "keywords": "upadłościowe konsumenckie osoba fizyczna"
+    },
+    {
+      "value": "Postępowanie o ogłoszenie upadłości",
+      "keywords": "wniosek upadłość"
+    },
+    {
+      "value": "Postępowanie upadłościowe",
+      "keywords": "upadłość syndyk"
+    },
+    {
+      "value": "Postępowanie restrukturyzacyjne",
+      "keywords": "restrukturyzacja"
+    },
+    {
+      "value": "Postępowanie o zatwierdzenie układu",
+      "keywords": "restrukturyzacja układ"
+    },
+    {
+      "value": "Przyspieszone postępowanie układowe",
+      "keywords": "restrukturyzacja układ"
+    },
+    {
+      "value": "Postępowanie układowe",
+      "keywords": "restrukturyzacja układ"
+    },
+    {
+      "value": "Postępowanie sanacyjne",
+      "keywords": "restrukturyzacja sanacja"
+    },
+    {
+      "value": "Postępowanie cywilne",
+      "keywords": "proces umowa umowy zapłata roszczenia"
+    },
+    {
+      "value": "Postępowanie nieprocesowe",
+      "keywords": "spadek zasiedzenie podział majątku"
+    },
+    {
+      "value": "Postępowanie gospodarcze",
+      "keywords": "spółka przedsiębiorca"
+    },
+    {
+      "value": "Postępowanie nakazowe",
+      "keywords": "nakaz zapłaty"
+    },
+    {
+      "value": "Postępowanie upominawcze",
+      "keywords": "nakaz zapłaty"
+    },
+    {
+      "value": "Elektroniczne postępowanie upominawcze",
+      "keywords": "epu e-sąd nakaz zapłaty"
+    },
+    {
+      "value": "Postępowanie egzekucyjne",
+      "keywords": "egzekucja komornik"
+    },
+    {
+      "value": "Postępowanie zabezpieczające",
+      "keywords": "zabezpieczenie"
+    },
+    {
+      "value": "Postępowanie klauzulowe",
+      "keywords": "klauzula wykonalności"
+    },
+    {
+      "value": "Postępowanie rodzinne i opiekuńcze",
+      "keywords": "rodzina rozwód alimenty opieka"
+    },
+    {
+      "value": "Postępowanie z zakresu prawa pracy",
+      "keywords": "pracownicze pracownik pracodawca"
+    },
+    {
+      "value": "Postępowanie z zakresu ubezpieczeń społecznych",
+      "keywords": "zus renta emerytura"
+    },
+    {
+      "value": "Postępowanie karne",
+      "keywords": "karna przestępstwo"
+    },
+    {
+      "value": "Postępowanie karne skarbowe",
+      "keywords": "karnoskarbowe podatki"
+    },
+    {
+      "value": "Postępowanie sądowoadministracyjne",
+      "keywords": "administracyjne wsa nsa"
+    },
+    {
+      "value": "Postępowanie apelacyjne",
+      "keywords": "apelacja odwołanie"
+    },
+    {
+      "value": "Postępowanie kasacyjne",
+      "keywords": "kasacja skarga kasacyjna"
+    }
+  ]
+}

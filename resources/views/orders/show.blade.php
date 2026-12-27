@@ -5,6 +5,7 @@
 @include('orders.style') @include('orders.workspace-style') @include('orders.compact-style')
 @include('document-engine::style')
 @include('orders.initial-tab')
+<link rel="stylesheet" href="{{ asset('css/proceeding-picker.css') }}?v={{ filemtime(public_path('css/proceeding-picker.css')) }}">
 @include('orders.work-assets')
 @endpush
 @section('content')
@@ -78,8 +79,12 @@
 <div data-case-tab="proceedings" @if($initialCaseTab !== 'proceedings') hidden @endif><section id="proceedings" class="o-card"><h2>Postępowania i pisma sądowe</h2><p class="o-muted">Dane postępowań i dokumenty źródłowe. Pisma możesz przygotować z szablonów w zakładce Dokumenty. Połączenie z KRZ jest planowane w kolejnym etapie.</p>
 @forelse($order->proceedings as $proceeding)<div class="o-item"><h3>{{ $proceeding->signature }}</h3><p>{{ $proceeding->court }} · {{ $proceeding->type }}</p><p class="o-muted">Identyfikator KRZ: {{ $proceeding->krz_reference ?? 'Nie podano' }}</p><p class="o-body">{{ $proceeding->participants }}</p><p class="o-body">{{ $proceeding->notes }}</p></div>@empty<p class="o-muted">Nie dodano postępowań.</p>@endforelse
 @if($canManage && !$closed)<details><summary>Dodaj postępowanie</summary><form method="POST" action="{{ route('orders.proceedings',$order) }}" class="o-form">@csrf
-<div class="o-grid"><label>Sąd<input name="court" maxlength="255" required></label><label>Sygnatura<input name="signature" maxlength="255" required></label><label>Rodzaj postępowania<input name="type" maxlength="255"></label><label>Identyfikator KRZ<input name="krz_reference" maxlength="255"></label></div>
-<label>Uczestnicy i ich role<textarea name="participants"></textarea></label><label>Uwagi<textarea name="notes"></textarea></label><button class="o-btn primary">Dodaj postępowanie</button></form></details>@endif
+<div class="o-grid proceeding-form-grid">
+@include('orders.proceeding-picker', ['id'=>'proceeding-court','name'=>'court','kind'=>'court','label'=>'Sąd','required'=>true,'placeholder'=>'np. Gliwice, Warszawa, okręgowy'])
+<label>Sygnatura<input name="signature" value="{{ old('signature') }}" maxlength="255" required></label>
+@include('orders.proceeding-picker', ['id'=>'proceeding-type','name'=>'type','kind'=>'type','label'=>'Rodzaj postępowania','placeholder'=>'np. upadłość, układ, egzekucja'])
+<label>Identyfikator KRZ<input name="krz_reference" value="{{ old('krz_reference') }}" maxlength="255"></label></div>
+<label>Uczestnicy i ich role<textarea name="participants"></textarea></label><label>Uwagi<textarea name="notes"></textarea></label><div><button class="o-btn primary">Dodaj postępowanie</button></div></form></details>@endif
 </section>
 </div>
 <div data-case-tab="history" @if($initialCaseTab !== 'history') hidden @endif><div class="case-inline"><a class="o-btn" href="{{ route('orders.report', [$order, 'audience'=>'internal']) }}" target="_blank" rel="noopener">Raport wewnętrzny</a><a class="o-btn" href="{{ route('orders.report', [$order, 'audience'=>'client']) }}" target="_blank" rel="noopener">Raport dla klienta</a></div><section id="history" class="o-card"><h2>Historia pracy</h2>
@@ -87,6 +92,7 @@
 @foreach($order->events->sortByDesc('id') as $event)<div class="o-item"><p class="o-muted">{{ $event->created_at->timezone('Europe/Warsaw')->format('d.m.Y H:i') }} · {{ $event->user?->name ?? 'System' }}</p><div class="o-body">{{ $event->description }}</div></div>@endforeach
 </section></div>
 </div>
+<script src="{{ asset('js/proceeding-picker.js') }}?v={{ filemtime(public_path('js/proceeding-picker.js')) }}" defer></script>
 <script src="{{ asset('js/order-workspace.js') }}?v={{ filemtime(public_path('js/order-workspace.js')) }}" defer></script>
 <script src="{{ asset('js/assistant-workspace.js') }}?v={{ filemtime(public_path('js/assistant-workspace.js')) }}" defer></script>
 @endsection

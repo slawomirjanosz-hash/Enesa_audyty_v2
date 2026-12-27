@@ -9,12 +9,14 @@ use App\Modules\Orders\Http\OrderSettingsController;
 use App\Modules\Orders\Http\OrderSurveyController;
 use App\Modules\Orders\Http\OrderTaskDraftController;
 use App\Modules\Orders\Http\OrderWorkController;
+use App\Modules\Orders\Http\ProceedingOptionsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/ankieta-zlecenia/{token}', [OrderSurveyController::class, 'publicShow'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:60,1')->name('orders.survey.public');
 Route::post('/ankieta-zlecenia/{token}', [OrderSurveyController::class, 'submit'])->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:10,1')->name('orders.survey.submit');
 
 Route::prefix('zlecenia')->name('orders.')->middleware(['auth', 'staff.role', 'app.module:orders'])->group(function () {
+    Route::get('/podpowiedzi-postepowan', ProceedingOptionsController::class)->middleware('throttle:120,1')->name('proceeding-options');
     Route::get('/asystent', [AssistantController::class, 'home'])->name('home');
     Route::get('/poczta/stan-pracy', [OrderWorkController::class, 'status'])->name('work.status');
     Route::post('/poczta/odbierz', [OrderWorkController::class, 'receive'])->middleware('throttle:10,1')->name('mail.receive');
