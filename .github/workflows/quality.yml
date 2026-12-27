@@ -105,3 +105,11 @@ jobs:
         run: |
           docker run --rm legal-document-engine libreoffice --headless --version
           docker run --rm legal-document-engine php -r 'foreach (["zip","gd","pdo_pgsql","pcntl"] as $e) { if (!extension_loaded($e)) exit(1); }'
+      - name: Test real server dictation in WebM and MP4
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends espeak-ng ffmpeg
+          espeak-ng -v pl -s 140 -w /tmp/dictation.wav "Przygotuj dokument dla klienta."
+          ffmpeg -v error -i /tmp/dictation.wav -c:a libopus /tmp/dictation.webm
+          ffmpeg -v error -i /tmp/dictation.wav -c:a aac /tmp/dictation.m4a
+          docker run --rm -v /tmp/dictation.webm:/tmp/dictation.webm:ro legal-document-engine php artisan dictation:check /tmp/dictation.webm --expect=klient
+          docker run --rm -v /tmp/dictation.m4a:/tmp/dictation.m4a:ro legal-document-engine php artisan dictation:check /tmp/dictation.m4a --expect=klient

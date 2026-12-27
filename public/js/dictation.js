@@ -1,7 +1,7 @@
 (() => {
     if (window.enesaDictationLoaded) return;
     window.enesaDictationLoaded = true;
-    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const Transport = window.EnesaDictationTransport;
     const selector = 'textarea,input:not([type]),input[type="text"],[contenteditable="true"],[contenteditable="plaintext-only"]';
     const blocked = '[inert],[hidden],[aria-hidden="true"],[data-full-read-only-form],[data-dictation="off"]';
     const eligible = field => {
@@ -35,18 +35,19 @@
             status.textContent = message; status.hidden = !message;
         };
         const appearance = () => {
-            const active = Boolean(session);
-            const supported = Boolean(Recognition && window.isSecureContext);
+            const active = session?.phase === 'recording';
+            const busy = Boolean(session && !active);
+            const supported = Boolean(Transport?.supported());
             button.setAttribute('aria-pressed', String(active));
+            button.setAttribute('aria-busy', String(busy));
             button.setAttribute('aria-disabled', String(!supported));
-            button.setAttribute('aria-label', active ? 'Zatrzymaj dyktowanie' : (supported ? 'Dyktuj tekst po polsku' : 'Dyktowanie niedostępne — pokaż pomoc'));
-            button.title = active ? 'Zatrzymaj dyktowanie' : (supported ? 'Dyktuj po polsku. Dźwięk rozpoznaje usługa przeglądarki.' : 'Dyktowanie niedostępne w tej przeglądarce — kliknij, aby zobaczyć pomoc.');
+            button.setAttribute('aria-label', active ? 'Zatrzymaj dyktowanie' : (busy ? 'Anuluj dyktowanie' : (supported ? 'Dyktuj tekst po polsku' : 'Dyktowanie niedostępne — pokaż pomoc')));
+            button.title = active ? 'Zatrzymaj nagrywanie i rozpoznaj tekst' : (busy ? 'Anuluj dyktowanie' : 'Dyktuj po polsku. Nagranie przetworzy serwer aplikacji. Limit: 60 sekund.');
         };
         const end = (message = '') => {
             const old = session; session = null;
             if (old) {
-                clearTimeout(old.timer);
-                try { old.recognition.abort(); } catch (_) { /* A stopped browser service needs no further cleanup. */ }
+                old.control?.cancel();
             }
             appearance(); say(message);
             if (message) noticeTimer = setTimeout(() => say(''), 8000);
@@ -142,64 +143,34 @@
         };
         const start = () => {
             if (!eligible(target)) { hide(); return; }
-            if (!Recognition || !window.isSecureContext) {
-                say('Ta przeglądarka nie obsługuje dyktowania. Możesz użyć mikrofonu klawiatury telefonu albo otworzyć program w Chrome.'); return;
+            if (!Transport?.supported()) {
+                say('Dyktowanie wymaga aktywnego formularza, bezpiecznego połączenia HTTPS i przeglądarki z obsługą nagrywania dźwięku.'); return;
             }
             const field = target;
-            let recognition, insert;
-            try { recognition = new Recognition(); insert = writer(field); }
-            catch (_) { say('Nie udało się uruchomić mikrofonu. Spróbuj ponownie.'); return; }
-            const current = {recognition, field, insert, seen: new Set(), timer: null, writing: false};
+            const current = {field, phase:'starting', writing:false, control:null};
+            let insert;
+            try {insert = writer(field);}
+            catch (_) {say('Nie udało się przygotować tego pola do dyktowania. Kliknij ponownie w treść i spróbuj jeszcze raz.'); return;}
             session = current; appearance();
-            recognition.lang = 'pl-PL'; recognition.continuous = true; recognition.interimResults = true;
-            recognition.maxAlternatives = 1;
-            say('Uruchamianie mikrofonu… Dźwięk rozpoznaje usługa przeglądarki.');
-            recognition.onstart = () => {
-                if (session !== current) return;
-                clearTimeout(current.timer); say('Słucham… Kliknij mikrofon, aby zakończyć.');
-            };
-            recognition.onresult = event => {
-                if (session !== current) return;
-                if (!eligible(field) || field !== target) { hide(); return; }
-                let interim = '';
-                for (let i = event.resultIndex ?? 0; i < event.results.length; i++) {
-                    const result = event.results[i], text = (result[0]?.transcript || '').trim();
-                    if (!result.isFinal) { interim += text + ' '; continue; }
-                    if (!text || current.seen.has(i)) continue;
-                    current.seen.add(i); current.writing = true;
-                    const accepted = insert(text); current.writing = false;
-                    if (!accepted) { end('Dyktowanie zatrzymane. Sprawdź treść i limit długości pola.'); return; }
-                }
-                say(interim ? 'Słucham: ' + interim.trim().slice(-200) : 'Słucham… Kliknij mikrofon, aby zakończyć.');
-            };
-            recognition.onerror = event => {
-                if (session !== current) return;
-                const messages = {
-                    'not-allowed': 'Zezwól tej stronie na dostęp do mikrofonu w ustawieniach przeglądarki.',
-                    'service-not-allowed': 'Usługa dyktowania jest niedostępna w tej przeglądarce. Możesz użyć mikrofonu klawiatury telefonu.',
-                    'audio-capture': 'Nie wykryto dostępnego mikrofonu. Sprawdź jego podłączenie i uprawnienia.',
-                    'network': 'Nie udało się połączyć z usługą rozpoznawania mowy. Sprawdź połączenie z internetem.',
-                    'no-speech': 'Nie rozpoznano mowy. Kliknij mikrofon i spróbuj ponownie.',
-                    'language-not-supported': 'Ta przeglądarka nie obsługuje dyktowania po polsku.',
-                };
-                end(messages[event.error] || 'Dyktowanie zostało zatrzymane. Możesz spróbować ponownie.');
-            };
-            recognition.onend = () => {
-                if (session !== current) return;
-                session = null; clearTimeout(current.timer); appearance(); say('Dyktowanie zakończone. Możesz poprawić tekst.');
-                noticeTimer = setTimeout(() => say(''), 5000);
-            };
-            current.timer = setTimeout(() => { if (session === current) end('Mikrofon nie został uruchomiony. Sprawdź uprawnienia i spróbuj ponownie.'); }, 15000);
-            try { recognition.start(); } catch (_) { end('Nie udało się uruchomić dyktowania. Spróbuj ponownie.'); }
+            current.control = Transport.start({
+                state(phase, message) {if (session !== current) return; current.phase = phase; appearance(); say(message);},
+                text(text) {
+                    if (session !== current) return;
+                    if (!eligible(field) || field !== target) {hide(); return;}
+                    current.writing = true;
+                    const accepted = text.trim() && insert(text.trim());
+                    current.writing = false;
+                    end(accepted ? 'Tekst został wpisany. Możesz go teraz poprawić.' : 'Treść pola zmieniła się lub osiągnięto limit długości. Zachowano Twoje poprawki.');
+                },
+                error(message) {if (session === current) end(message);}
+            });
         };
         button.addEventListener('pointerdown', event => event.preventDefault());
         button.addEventListener('click', event => {
             event.preventDefault(); event.stopPropagation();
             if (session) {
-                const current = session; say('Kończenie dyktowania…');
-                try { current.recognition.stop(); } catch (_) { end('Dyktowanie zakończone.'); return; }
-                clearTimeout(current.timer);
-                current.timer = setTimeout(() => { if (session === current) end('Dyktowanie zakończone.'); }, 3000);
+                if (session.phase === 'recording') session.control.stop();
+                else end('Dyktowanie anulowane.');
             } else start();
         });
         document.addEventListener('focusin', event => {
@@ -214,7 +185,15 @@
         }, true);
         document.addEventListener('input', event => { if (session && !session.writing && (event.target === target || target?.contains(event.target))) end(); }, true);
         document.addEventListener('keydown', event => { if (event.key === 'Escape' && session) { event.preventDefault(); event.stopPropagation(); end('Dyktowanie zakończone.'); } }, true);
-        document.addEventListener('submit', hide, true);
+        document.addEventListener('submit', event => {
+            if (session && event?.target?.contains(session.field)) {
+                event.preventDefault(); event.stopImmediatePropagation();
+                if (session.phase === 'recording') session.control.stop();
+                say('Dokończ dyktowanie przed zapisaniem formularza. Zaczekaj na tekst albo kliknij mikrofon, aby anulować.');
+                return;
+            }
+            hide();
+        }, true);
         document.addEventListener('reset', hide, true);
         document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); });
         window.addEventListener('pagehide', hide);

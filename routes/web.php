@@ -30,6 +30,7 @@ use App\Http\Controllers\CylinderImportController;
 use App\Http\Controllers\CylinderInspectionSeriesController;
 use App\Http\Controllers\CylinderProtocolController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DictationController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentLinkController;
 use App\Http\Controllers\DocumentUserSharingController;
@@ -101,6 +102,11 @@ require __DIR__.'/financial-plans.php';
 require __DIR__.'/company-reliability.php';
 require __DIR__.'/internal-applications.php';
 require __DIR__.'/orders.php';
+Route::prefix('dictation')->name('dictation.')->group(function () {
+    Route::post('/', [DictationController::class, 'store'])->middleware(['throttle:10,1,dictation-minute:', 'throttle:120,60,dictation-hour:'])->name('store');
+    Route::get('/{recording}', [DictationController::class, 'show'])->whereUuid('recording')->name('show');
+    Route::delete('/{recording}', [DictationController::class, 'destroy'])->whereUuid('recording')->name('destroy');
+});
 Route::middleware(['auth', 'staff.role', 'app.module:audits', 'app.permission:audits.manage'])->group(function () {
     Route::get('/audits/{audit}/iso-context-review', [IsoContextReviewController::class, 'show'])->name('audits.iso-review.show');
     Route::post('/audits/{audit}/iso-context-review', [IsoContextReviewController::class, 'update'])->name('audits.iso-review.update');

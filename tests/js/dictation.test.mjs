@@ -40,16 +40,18 @@ function setup({supported = true, secure = true} = {}) {
         setSelectionRange(start, end) {this.selectionStart = start; this.selectionEnd = end;}
         dispatchEvent(event) {event.target = this; this.inputEvents = (this.inputEvents || 0) + 1; listeners[event.type]?.(event);}
     }
-    class Recognition {
-        constructor() {instances.push(this); this.stopped = this.aborted = 0;}
-        start() {this.started = true;}
-        stop() {this.stopped++;}
-        abort() {this.aborted++;}
-    }
     document = {readyState: 'complete', body: new Element('body'), hidden: false,
         createElement: tag => new Element(tag), addEventListener: (name, fn) => {listeners[name] = fn;}};
     const window = {isSecureContext: secure, innerWidth: 1000, innerHeight: 800, addEventListener: (name, fn) => {windowListeners[name] = fn;}};
-    if (supported) window.webkitSpeechRecognition = Recognition;
+    window.EnesaDictationTransport = {
+        supported:()=>supported && secure,
+        start(callbacks){
+            const recording={callbacks,stopped:0,aborted:0,stop(){this.stopped++;callbacks.state('processing','Rozpoznawanie…');},cancel(){this.aborted++;}};
+            instances.push(recording);
+            callbacks.state('recording','Nagrywanie…');
+            return recording;
+        }
+    };
     vm.runInNewContext(source, {window, document, getComputedStyle: () => ({visibility: 'visible'}),
         Event: class {constructor(type) {this.type = type;}},
         MutationObserver: class {constructor(fn) {observer = fn;} observe() {}},
@@ -58,22 +60,27 @@ function setup({supported = true, secure = true} = {}) {
     const field = (value = '') => {const input = new Element('textarea'); input.value = value; input.setSelectionRange(value.length, value.length); return input;};
     const focus = input => listeners.focusin({target: input});
     const click = () => button.listeners.click({preventDefault() {}, stopPropagation() {}});
-    const result = (recognition, texts, index = 0) => recognition.onresult({resultIndex: index, results: texts.map(([text, final]) => Object.assign([{transcript: text}], {isFinal: final}))});
+    const result = (recording, texts) => {
+        const final=texts.filter(([text,ready])=>ready).map(([text])=>text).join(' ');
+        if(final)recording.callbacks.text(final);
+    };
     return {window, document, listeners, windowListeners, instances, dock, button, status, field, focus, click, result, mutate: () => observer(), timers};
 }
 
 test('dictation starts only on click and inserts final Polish speech once at the cursor with normal input events', () => {
     const ui = setup(), field = ui.field('Stary opis'); ui.focus(field);
     assert.equal(ui.instances.length, 0); ui.click();
-    const speech = ui.instances[0]; assert.equal(speech.lang, 'pl-PL');
+    const speech = ui.instances[0];
     ui.result(speech, [['nowe dane', false]]); assert.equal(field.value, 'Stary opis');
     ui.result(speech, [['nowe dane', true]]); ui.result(speech, [['nowe dane', true]]);
     assert.equal(field.value, 'Stary opis nowe dane'); assert.equal(field.inputEvents, 1);
-    ui.result(speech, [['nowe dane', true], ['kolejny fragment', true]], 1);
+    ui.click();const next=ui.instances[1];ui.click();
+    assert.equal(next.stopped,1);
+    assert.equal(ui.button.attributes['aria-busy'],'true');
+    ui.result(next, [['kolejny fragment', true]]);
     assert.equal(field.value, 'Stary opis nowe dane kolejny fragment');
-    assert.equal(ui.button.attributes['aria-pressed'], 'true');
-    ui.click(); assert.equal(speech.stopped, 1); speech.onend();
     assert.equal(ui.button.attributes['aria-pressed'], 'false');
+    assert.equal(ui.button.attributes['aria-busy'],'false');
 });
 
 test('selection replacement preserves surrounding text and never interprets speech as markup', () => {
@@ -104,11 +111,11 @@ test('changing fields discards late results and cannot start dictation in protec
 
 test('permission failure unsupported browsers and insecure origins give actionable feedback without altering data', () => {
     const ui = setup(), field = ui.field('Zapisane'); ui.focus(field); ui.click();
-    ui.instances[0].onerror({error: 'not-allowed'});
+    ui.instances[0].callbacks.error('Zezwól tej stronie na dostęp do mikrofonu.');
     assert.match(ui.status.textContent, /Zezwól/); assert.equal(field.value, 'Zapisane');
     for (const options of [{supported: false}, {secure: false}]) {
         const fallback = setup(options); fallback.focus(fallback.field()); fallback.click();
-        assert.equal(fallback.instances.length, 0); assert.match(fallback.status.textContent, /klawiatury telefonu/);
+        assert.equal(fallback.instances.length, 0); assert.match(fallback.status.textContent, /HTTPS/);
     }
 });
 
@@ -128,4 +135,15 @@ test('rich text uses the editor API as plain user input and retains its change l
         setSelection: (index, length) => {selection = [index, length];}})};
     ui.focus(field); ui.click(); ui.result(ui.instances[0], [['nowa treść', true]]);
     assert.equal(value, 'Opis nowa treść\n'); assert.equal(source, 'user'); assert.deepEqual(selection, [15, 0]);
+});
+
+test('saving the active form waits for transcription instead of silently discarding the recording',()=>{
+    const ui=setup(),field=ui.field('Opis');ui.focus(field);ui.click();
+    let prevented=false;
+    ui.listeners.submit({target:{contains:node=>node===field},preventDefault(){prevented=true;},stopImmediatePropagation(){}});
+    assert.equal(prevented,true);
+    assert.equal(ui.instances[0].stopped,1);
+    assert.match(ui.status.textContent,/Zaczekaj na tekst/);
+    ui.result(ui.instances[0],[['gotowy dokument',true]]);
+    assert.equal(field.value,'Opis gotowy dokument');
 });

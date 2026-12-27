@@ -5,10 +5,16 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
+FROM debian:bookworm-slim AS speech
+RUN apt-get update && apt-get install -y --no-install-recommends git cmake g++ curl ca-certificates
+WORKDIR /speech
+COPY deploy/install-dictation.sh ./install.sh
+RUN bash install.sh
+
 FROM php:8.3-cli-bookworm
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git unzip ca-certificates libzip-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev libicu-dev libonig-dev libpq-dev \
-    libreoffice-writer libreoffice-impress poppler-utils fonts-liberation fonts-crosextra-carlito fonts-dejavu-core imagemagick \
+    libreoffice-writer libreoffice-impress poppler-utils fonts-liberation fonts-crosextra-carlito fonts-dejavu-core imagemagick ffmpeg libgomp1 \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j"$(nproc)" bcmath exif gd intl mbstring pcntl pdo_mysql pdo_pgsql zip \
     && rm -rf /var/lib/apt/lists/* \
@@ -17,6 +23,7 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /app
 COPY . .
 COPY --from=assets /app/public/build ./public/build
+COPY --from=speech /speech/.runtime/dictation ./.runtime/dictation
 RUN mkdir -p storage/app/private storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs \
     && composer install --no-dev --classmap-authoritative --no-interaction \
     && chown -R www-data:www-data storage bootstrap/cache public

@@ -1,5 +1,5 @@
 [phases.setup]
-aptPkgs = ['...', 'libreoffice-writer', 'libreoffice-impress', 'poppler-utils', 'fonts-liberation', 'fonts-crosextra-carlito', 'fonts-dejavu-core', 'imagemagick']
+aptPkgs = ['...', 'libreoffice-writer', 'libreoffice-impress', 'poppler-utils', 'fonts-liberation', 'fonts-crosextra-carlito', 'fonts-dejavu-core', 'imagemagick', 'ffmpeg', 'cmake', 'g++', 'curl', 'libgomp1']
 
 [phases.install]
 cmds = [
@@ -9,6 +9,7 @@ cmds = [
 
 [phases.build]
 cmds = [
+  'bash deploy/install-dictation.sh',
   'npm run build',
   'php artisan config:cache',
   'php artisan route:cache',

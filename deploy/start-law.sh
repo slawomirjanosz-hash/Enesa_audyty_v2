@@ -4,9 +4,10 @@ if [[ "${APP_SERVICE_ROLE:-web}" == "worker" ]]; then
     queue_pid=''
     schedule_pid=''
     mail_pid=''
+    dictation_pid=''
     stop() {
         trap - TERM INT EXIT
-        for pid in "$queue_pid" "$schedule_pid" "$mail_pid"; do
+        for pid in "$queue_pid" "$schedule_pid" "$mail_pid" "$dictation_pid"; do
             if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; fi
         done
         wait || true
@@ -18,8 +19,10 @@ if [[ "${APP_SERVICE_ROLE:-web}" == "worker" ]]; then
     mail_pid=$!
     php artisan schedule:work &
     schedule_pid=$!
+    bash deploy/dictation-worker.sh &
+    dictation_pid=$!
     set +e
-    wait -n "$queue_pid" "$schedule_pid" "$mail_pid"
+    wait -n "$queue_pid" "$schedule_pid" "$mail_pid" "$dictation_pid"
     status=$?
     stop
     if [[ "$status" -eq 0 ]]; then status=1; fi

@@ -18,6 +18,7 @@ storage/framework/views/*
 !storage/framework/views/.gitignore
 bootstrap/cache/*.php
 .work
+.runtime
 database/*.sqlite*
 public/hot
 public/.preview
