@@ -32,7 +32,7 @@ blokada pojedynczej transkrypcji na instancję aplikacji.
 
 ## Środowisko
 
-Dockerfile.documents i Nixpacks instalują FFmpeg oraz przypięty whisper.cpp
+Dockerfile.documents, Railpack i Nixpacks instalują FFmpeg oraz przypięty whisper.cpp
 v1.9.6 z wielojęzycznym modelem base. Skrypt deploy/install-dictation.sh
 weryfikuje commit źródeł i SHA-256 modelu. Pliki trafiają do .runtime/dictation,
 poza publicznym katalogiem i repozytorium.

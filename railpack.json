@@ -1,8 +1,14 @@
 {
     "$schema": "https://schema.railpack.com",
     "provider": "php",
+    "buildAptPackages": ["...", "git", "cmake", "make", "g++", "curl", "ca-certificates"],
+    "steps": {
+        "build": {
+            "commands": ["...", "bash deploy/install-dictation.sh"]
+        }
+    },
     "deploy": {
         "startCommand": "bash deploy/start.sh",
-        "aptPackages": ["...", "imagemagick"]
+        "aptPackages": ["...", "imagemagick", "ffmpeg", "libgomp1"]
     }
 }
