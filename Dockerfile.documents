@@ -6,7 +6,7 @@ COPY . .
 RUN npm run build
 
 FROM debian:bookworm-slim AS speech
-RUN apt-get update && apt-get install -y --no-install-recommends git cmake g++ curl ca-certificates
+RUN apt-get update && apt-get install -y --no-install-recommends git cmake make g++ curl ca-certificates
 WORKDIR /speech
 COPY deploy/install-dictation.sh ./install.sh
 RUN bash install.sh
