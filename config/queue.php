@@ -31,6 +31,16 @@ return [
 
     'connections' => [
 
+        // Dictation must remain asynchronous even when the application's default is sync.
+        'dictation' => [
+            'driver' => 'database',
+            'connection' => env('DB_QUEUE_CONNECTION'),
+            'table' => env('DB_QUEUE_TABLE', 'jobs'),
+            'queue' => 'dictation',
+            'retry_after' => 210,
+            'after_commit' => true,
+        ],
+
         'sync' => [
             'driver' => 'sync',
         ],

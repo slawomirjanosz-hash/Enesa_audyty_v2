@@ -28,10 +28,13 @@ function dictationAudio(): UploadedFile
 }
 
 test('recorded audio is encrypted queued separately and only its owner can retrieve the encrypted result', function () {
+    config(['queue.default' => 'sync']);
     $this->postJson(route('dictation.store'), ['audio' => dictationAudio()])->assertAccepted()->assertJsonStructure(['status_url', 'cancel_url']);
     $record = DictationRecording::firstOrFail();
     expect(DB::table('dictation_recordings')->value('audio'))->not->toContain('private-audio')->not->toBe(base64_encode(str_repeat('private-audio', 100)));
-    Queue::assertPushed(TranscribeDictation::class, fn ($job) => $job->queue === 'dictation' && $job->recordingId === $record->id);
+    Queue::assertPushed(TranscribeDictation::class, fn ($job) => $job->connection === 'dictation' && $job->queue === 'dictation' && $job->recordingId === $record->id);
+    expect(config('queue.connections.dictation.driver'))->toBe('database');
+    expect(config('queue.connections.dictation.retry_after'))->toBeGreaterThan((new TranscribeDictation($record->id))->timeout);
     $this->engine->shouldReceive('transcribe')->once()->with($record->id, str_repeat('private-audio', 100))->andReturn('Przygotuj dokument dla klienta.');
     (new TranscribeDictation($record->id))->handle($this->engine);
     expect($record->fresh()->audio)->toBeNull()->and($record->fresh()->transcript)->toBe('Przygotuj dokument dla klienta.');

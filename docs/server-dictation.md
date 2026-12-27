@@ -40,6 +40,8 @@ poza publicznym katalogiem i repozytorium.
 Kolejka dictation jest obsługiwana osobno, aby rozpoznawanie mowy nie blokowało
 odbioru poczty, przygotowywania dokumentów i przypomnień. Model jest ładowany
 tylko na czas transkrypcji. CPU i RAM są rozliczane przez hosting.
+Połączenie kolejki dictation zawsze używa bazy, również przy domyślnym sync.
+Okno ponownego pobrania zadania (210 s) przekracza timeout workera (170 s).
 
 Zmienne opcjonalne: DICTATION_ENABLED, DICTATION_BINARY, DICTATION_MODEL,
 DICTATION_FFMPEG oraz DICTATION_FFPROBE. Standardowe wdrożenie nie wymaga ich

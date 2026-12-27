@@ -21,6 +21,7 @@ class TranscribeDictation implements ShouldQueue
 
     public function __construct(public string $recordingId)
     {
+        $this->onConnection('dictation');
         $this->onQueue('dictation');
     }
 
