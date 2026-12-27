@@ -1387,7 +1387,7 @@ Login: {{ session('new_client_credentials.login') }}<br>Hasło: <code style="whi
                                     @endif
                                 </td>
                                 @if($canManageCrm)
-                                    <td>@can('update',$task)<button type="button" class="btn-action btn-secondary-action" style="padding:5px 9px;border:1px solid #D0CCC0;cursor:pointer;" onclick="openCompanyTaskEditModal({{ $task->id }}, @js($task->title), @js($task->description), {{ $task->crm_opportunity_id ?? 'null' }}, {{ $task->assigned_to ?? 'null' }}, @js($task->due_date?->format('Y-m-d')), @js($task->priority), @js($task->status))"><i class="ti ti-pencil"></i> Edytuj</button>@else<a class="btn-action btn-secondary-action" href="{{route('board.open',['kind'=>'task','id'=>$task->id])}}"><i class="ti ti-eye"></i> Podgląd</a>@endcan</td>
+                                    <td>@can('update',$task)<button type="button" class="btn-action btn-secondary-action" style="padding:5px 9px;border:1px solid #D0CCC0;cursor:pointer;" onclick="openCompanyTaskEditModal({{ $task->id }}, @js($task->title), @js($task->description), {{ $task->crm_opportunity_id ?? 'null' }}, {{ $task->assigned_to ?? 'null' }}, @js($task->due_date?->format('Y-m-d')), @js($task->priority), @js($task->status))"><i class="ti ti-pencil"></i> Edytuj</button>@else<a class="btn-action btn-secondary-action" href="{{route('board.open',['kind'=>'task','id'=>$task->id,'return_to'=>request()->fullUrl()])}}"><i class="ti ti-eye"></i> Podgląd</a>@endcan</td>
                                 @endif
                             </tr>
                         @endforeach

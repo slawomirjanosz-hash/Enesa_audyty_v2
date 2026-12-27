@@ -595,7 +595,7 @@
                             <i class="ti ti-pencil"></i>
                         </button>
                         @else
-                        <a class="btn-icon" href="{{route('board.open',['kind'=>'task','id'=>$task->id])}}" title="Podgląd zadania" aria-label="Podgląd zadania"><i class="ti ti-eye"></i></a>
+                        <a class="btn-icon" href="{{route('board.open',['kind'=>'task','id'=>$task->id,'return_to'=>request()->fullUrl()])}}" title="Podgląd zadania" aria-label="Podgląd zadania"><i class="ti ti-eye"></i></a>
                         @endcan
                         @if(auth()->user()->can('archive', $task))
                         <form method="POST" action="{{ route('crm.tasks.destroy', $task) }}" style="display:inline;" onsubmit="return confirm('Zarchiwizować zadanie?')">
@@ -667,7 +667,7 @@
                             <i class="ti ti-pencil"></i>
                         </button>
                         @else
-                        <a class="btn-icon" href="{{route('board.open',['kind'=>'task','id'=>$task->id])}}" title="Podgląd zadania" aria-label="Podgląd zadania"><i class="ti ti-eye"></i></a>
+                        <a class="btn-icon" href="{{route('board.open',['kind'=>'task','id'=>$task->id,'return_to'=>request()->fullUrl()])}}" title="Podgląd zadania" aria-label="Podgląd zadania"><i class="ti ti-eye"></i></a>
                         @endcan
                         @if(auth()->user()->can('archive', $task))
                         <form method="POST" action="{{ route('crm.tasks.destroy', $task) }}" style="display:inline;" onsubmit="return confirm('Zarchiwizować zadanie?')">
@@ -1555,7 +1555,7 @@ function openOpportunityTask() {
 function openEditTask(id, title, description, assignedTo, companyId, dueDate, priority, status, opportunityId, peopleCount = 1, confirmedCount = 0) {
     const participantData = @json($editTaskParticipantData);
     const currentParticipants = participantData[id] || {ids: [], editable: false, revision: 1};
-    if (!currentParticipants.editable) { window.location.assign(@js(url('/my-board/open/task')) + '/' + id); return; }
+    if (!currentParticipants.editable) { window.location.assign(@js(url('/my-board/open/task')) + '/' + id + '?return_to=' + encodeURIComponent(window.location.href)); return; }
     document.getElementById('edit-task-revision').value = currentParticipants.revision;
     window.TaskParticipantPicker?.fill(document.getElementById('form-task-edit'), currentParticipants.ids, currentParticipants.editable);
     const baseUrl = '{{ url('/crm/tasks') }}/';

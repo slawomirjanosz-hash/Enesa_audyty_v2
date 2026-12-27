@@ -28,6 +28,26 @@ beforeEach(function () {
     }
 });
 
+test('task details return to the originating filtered list without browser history', function () {
+    $task = Task::create(['title' => 'Nawigacja zadania', 'assigned_to' => $this->recipient->id, 'created_by' => $this->author->id, 'status' => 'todo']);
+    $this->actingAs($this->recipient);
+    foreach (['/my-board?q=test&status=todo', '/crm?tab=tasks&q=test#tasks', '/calendar?month=2026-12', '/projects/'.$this->project->id.'?tab=tasks', '/audits/'.$this->audit->id.'?tab=tasks'] as $origin) {
+        $url = route('board.open', ['kind' => 'task', 'id' => $task->id, 'return_to' => $origin]);
+        $this->get($url)->assertOk()->assertViewHas('returnUrl', $origin)->assertSee('data-task-back', false)->assertSee('Wróć');
+        // A reload after changing status must keep the same destination.
+        $this->withHeader('referer', $url)->get($url)->assertOk()->assertViewHas('returnUrl', $origin);
+    }
+});
+
+test('task back navigation rejects external destinations and falls back on direct entry', function () {
+    $task = Task::create(['title' => 'Bezpieczny powrót', 'assigned_to' => $this->recipient->id, 'created_by' => $this->author->id, 'status' => 'todo']);
+    $this->actingAs($this->recipient);
+    foreach ([null, 'https://other.example/crm', '//other.example/crm', '/logout', '/my-board/open/task/'.$task->id, '/\\other.example/crm'] as $origin) {
+        $this->get(route('board.open', ['kind' => 'task', 'id' => $task->id, 'return_to' => $origin]))->assertOk()->assertViewHas('returnUrl', route('board.mine'));
+    }
+    $this->withHeader('referer', url('/crm').'?tab=tasks')->get(route('board.open', ['kind' => 'task', 'id' => $task->id]))->assertOk()->assertViewHas('returnUrl', '/crm?tab=tasks');
+});
+
 test('only the author can permanently delete a CRM task regardless of recipient or administrator role', function () {
     $task = Task::create(['title' => 'Do usunięcia przez autora', 'assigned_to' => $this->recipient->id, 'created_by' => $this->author->id, 'status' => 'todo']);
     $url = route('board.permanent-delete', ['crm', $task->id]);

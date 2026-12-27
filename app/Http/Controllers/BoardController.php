@@ -51,8 +51,23 @@ class BoardController extends Controller
         }
         $responsible = $detail instanceof BoardTask ? $detail->assignee : $detail->assignedUser;
         $people = collect([$responsible])->filter()->merge($detail->participants)->unique('id');
+        $returnUrl = route('board.mine');
+        foreach ([$request->query('return_to'), $request->headers->get('referer')] as $candidate) {
+            if (! is_string($candidate) || preg_match('/[\\\\\x00-\x20]/', $candidate)) {
+                continue;
+            }
+            $parts = parse_url($candidate);
+            if ($parts === false || isset($parts['user']) || isset($parts['pass']) || (isset($parts['host']) && $parts['host'] !== $request->getHost()) || (isset($parts['scheme']) && ! in_array($parts['scheme'], ['http', 'https'], true)) || str_starts_with($candidate, '//')) {
+                continue;
+            }
+            $path = $parts['path'] ?? '';
+            if (preg_match('~^/(?:my-board|crm|calendar|companies/\d+|projects/\d+|audits/\d+)/?$~', $path)) {
+                $returnUrl = $path.(isset($parts['query']) ? '?'.$parts['query'] : '').(isset($parts['fragment']) ? '#'.$parts['fragment'] : '');
+                break;
+            }
+        }
 
-        return response()->view('boards.task', compact('entry', 'detail', 'owner', 'people'))->header('Cache-Control', 'private, no-store');
+        return response()->view('boards.task', compact('entry', 'detail', 'owner', 'people', 'returnUrl'))->header('Cache-Control', 'private, no-store');
     }
 
     public function store(Request $request, string $type, int $id, BoardAccessService $access, BoardTaskService $service)

@@ -4,7 +4,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const container = bar.querySelector('[data-workspace-tabs-items]');
     const prefix = 'workspace-tabs:';
     const storageKey = prefix + bar.dataset.scope;
-    const allowedQuery = new Set(['tab','section','month','view','status','q','page','completed_page','sort','direction','scope','user_id','active_sort','active_direction','completed_sort','completed_direction']);
+    const allowedQuery = new Set(['tab','section','month','view','status','q','page','completed_page','sort','direction','scope','user_id','active_sort','active_direction','completed_sort','completed_direction','return_to']);
     const sections = {pipeline:'Lejek sprzedaży',tasks:'Zadania',companies:'Firmy',suppliers:'Dostawcy',contacts:'Kontakty',vehicles:'Samochody',delegations:'Delegacje',leaves:'Urlopy',attendance:'Obecności'};
     let entries = [];
     let expired = false;
@@ -14,6 +14,16 @@ document.addEventListener('DOMContentLoaded', () => {
         if (bar.dataset.section && !url.searchParams.has('tab')) url.searchParams.set('tab', bar.dataset.section);
         return url.href;
     }
+    document.addEventListener('click', event => {
+        const link = event.target.closest?.('a[href]');
+        if (!link) return;
+        const destination = new URL(link.href, location.origin);
+        if (destination.origin !== location.origin || !/^\/my-board\/open\/(task|board|meeting)\/\d+$/.test(destination.pathname)) return;
+        if (/^\/my-board\/open\//.test(location.pathname)) return;
+        // Capture client-side filters and the active section at the time of opening.
+        destination.searchParams.set('return_to', currentUrl());
+        link.href = destination.href;
+    }, true);
     function safeUrl(value) {
         try {
             const url = new URL(value, location.origin);

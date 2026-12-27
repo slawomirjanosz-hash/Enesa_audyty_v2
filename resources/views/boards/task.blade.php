@@ -15,7 +15,7 @@
 @endphp
 <div class="task-detail task-board" data-board>
     <p data-board-message hidden role="status"></p>
-    <header class="board-toolbar"><h1>{{$entry->title}}</h1><a class="calendar-btn" href="{{route('board.mine')}}">Moja tablica</a></header>
+    <header class="board-toolbar"><h1>{{$entry->title}}</h1><a class="calendar-btn" href="{{$returnUrl}}" data-task-back><i class="ti ti-arrow-left" aria-hidden="true"></i> Wróć</a></header>
     <article class="board-card" data-card="{{$detail->id}}" data-revision="{{$detailRevision}}" data-status="{{$detail->status}}" data-status-url="{{$detailIsBoard ? route('board.status',$detail) : route('board.crm.status',$detail)}}">
         @if($owner)<p class="board-muted">{{$owner->number}} · {{$owner->name ?? $owner->title}}</p>@endif
         <div class="board-card-meta">
