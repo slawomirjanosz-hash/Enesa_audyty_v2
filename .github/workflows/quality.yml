@@ -108,8 +108,16 @@ jobs:
       - name: Test real server dictation in WebM and MP4
         run: |
           sudo apt-get update && sudo apt-get install -y --no-install-recommends espeak-ng ffmpeg
-          espeak-ng -v pl -s 140 -w /tmp/dictation.wav "Przygotuj dokument dla klienta."
+          espeak-ng -v pl -s 140 -w /tmp/dictation.wav "Dzień dobry. Proszę przygotować dokument dla klienta. Dziękuję za pomoc."
           ffmpeg -v error -i /tmp/dictation.wav -c:a libopus /tmp/dictation.webm
           ffmpeg -v error -i /tmp/dictation.wav -c:a aac /tmp/dictation.m4a
-          docker run --rm -v /tmp/dictation.webm:/tmp/dictation.webm:ro legal-document-engine php artisan dictation:check /tmp/dictation.webm --expect=klient
-          docker run --rm -v /tmp/dictation.m4a:/tmp/dictation.m4a:ro legal-document-engine php artisan dictation:check /tmp/dictation.m4a --expect=klient
+          # Only this original synthetic fixture may be printed; never log user dictation.
+          docker run --rm -v /tmp/dictation.webm:/tmp/dictation.webm:ro -v /tmp/dictation.m4a:/tmp/dictation.m4a:ro legal-document-engine php -r '
+            require "vendor/autoload.php";
+            $app = require "bootstrap/app.php";
+            $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+            foreach (["/tmp/dictation.webm", "/tmp/dictation.m4a"] as $file) {
+              $text = app(App\Services\DictationTranscriber::class)->transcribe((string) Illuminate\Support\Str::uuid(), file_get_contents($file));
+              echo basename($file).": ".$text.PHP_EOL;
+              if (!str_contains(mb_strtolower($text), "klient")) exit(1);
+            }'
