@@ -5,6 +5,7 @@ bash -n deploy/start.sh
 bash -n deploy/task-reminder-worker.sh
 bash -n deploy/google-calendar-worker.sh
 bash -n deploy/dictation-worker.sh
+bash -n deploy/with-dictation.sh
 task_tmp=$(mktemp -d)
 export REMINDER_TEST_LOG="$task_tmp/commands.log"
 export REMINDER_TEST_PID="$task_tmp/server.pid"
@@ -43,3 +44,23 @@ wait "$start_pid" || true
 start_pid=''
 ! kill -0 "$server_pid" 2>/dev/null
 echo 'Startup launches web and reminder workers; SIGTERM stops both safely.'
+
+# A legacy service can keep its custom web command without starting other workers.
+: > "$REMINDER_TEST_LOG"
+rm -f -- "$REMINDER_TEST_PID"
+bash deploy/with-dictation.sh php artisan serve --port=8019 &
+start_pid=$!
+ready=false
+for ((i=0;i<100;i++)); do
+    if [[ -f "$REMINDER_TEST_PID" ]] && grep -q 'queue:work dictation --queue=dictation' "$REMINDER_TEST_LOG"; then ready=true; break; fi
+    sleep 0.1
+done
+[[ "$ready" == true ]]
+grep -q 'artisan serve --port=8019' "$REMINDER_TEST_LOG"
+! grep -q 'tasks:send-\|hr:\|calendar:\|schedule:' "$REMINDER_TEST_LOG"
+server_pid=$(<"$REMINDER_TEST_PID")
+kill -TERM "$start_pid"
+wait "$start_pid" || true
+start_pid=''
+! kill -0 "$server_pid" 2>/dev/null
+echo 'Custom web startup launches dictation only and stops safely.'

@@ -42,6 +42,9 @@ odbioru poczty, przygotowywania dokumentów i przypomnień. Model jest ładowany
 tylko na czas transkrypcji. CPU i RAM są rozliczane przez hosting.
 Połączenie kolejki dictation zawsze używa bazy, również przy domyślnym sync.
 Okno ponownego pobrania zadania (210 s) przekracza timeout workera (170 s).
+Usługi z własną komendą WWW mogą uruchamiać ją przez
+bash deploy/with-dictation.sh php artisan serve (...), zachowując istniejący
+bootstrap i dodając jedynie worker dyktowania. TPED korzysta z tego wariantu.
 
 Zmienne opcjonalne: DICTATION_ENABLED, DICTATION_BINARY, DICTATION_MODEL,
 DICTATION_FFMPEG oraz DICTATION_FFPROBE. Standardowe wdrożenie nie wymaga ich
