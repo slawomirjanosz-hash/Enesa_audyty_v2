@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\MovesWorkspaceDocuments;
 use App\Models\Audit;
 use App\Models\AuditDocumentFolder;
 use App\Models\Document;
 use App\Rules\SafeDocumentUpload;
 use App\Services\DocumentFileStore;
 use App\Services\DocumentImagePreview;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +19,8 @@ use Illuminate\Validation\Rule;
 
 class AuditDocumentController extends Controller
 {
+    use MovesWorkspaceDocuments;
+
     public function storeDocument(Request $request, Audit $audit): RedirectResponse
     {
         $this->authorize('update', $audit);
@@ -83,17 +87,9 @@ class AuditDocumentController extends Controller
         return redirect()->route('audits.show', ['audit' => $audit, 'tab' => 'documents']);
     }
 
-    public function move(Request $request, Audit $audit, Document $document): RedirectResponse
+    public function move(Request $request, Audit $audit, Document $document): JsonResponse|RedirectResponse
     {
-        $this->authorize('update', $audit);
-        abort_unless($document->audit_id === $audit->id, 404);
-        $data = $request->validate(['audit_document_folder_id' => ['nullable', 'integer']]);
-        if (! empty($data['audit_document_folder_id'])) {
-            $audit->documentFolders()->findOrFail($data['audit_document_folder_id']);
-        }
-        $document->update(['audit_document_folder_id' => $data['audit_document_folder_id'] ?? null]);
-
-        return redirect()->route('audits.show', ['audit' => $audit, 'tab' => 'documents']);
+        return $this->moveWorkspaceDocument($request, $audit, $document);
     }
 
     public function downloadDocument(Audit $audit, Document $document)

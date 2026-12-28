@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\MovesWorkspaceDocuments;
 use App\Models\Document;
 use App\Models\Project;
 use App\Models\ProjectDocumentFolder;
 use App\Rules\SafeDocumentUpload;
 use App\Services\DocumentFileStore;
 use App\Services\DocumentImagePreview;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -15,6 +17,13 @@ use Illuminate\Support\Str;
 
 class ProjectDocumentController extends Controller
 {
+    use MovesWorkspaceDocuments;
+
+    public function move(Request $request, Project $project, Document $document): JsonResponse|RedirectResponse
+    {
+        return $this->moveWorkspaceDocument($request, $project, $document);
+    }
+
     public function storeDocument(Request $request, Project $project): RedirectResponse
     {
         $this->authorize('update', $project);

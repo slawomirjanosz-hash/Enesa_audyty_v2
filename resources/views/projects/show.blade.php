@@ -587,7 +587,7 @@
         @include('documents.workspace-folder',['workspaceKind'=>'projects','workspace'=>$project,'folderCanManage'=>$canManageDocuments])
     @endforeach
     @php($rootDocuments = $project->documents->whereNull('project_document_folder_id'))
-    <x-document-folder title="Folder główny" :count="$rootDocuments->count()" :size="\App\Models\Document::formatBytes((int)$rootDocuments->sum('size'))" folder-key="root">
+    <x-document-folder title="Folder główny" :count="$rootDocuments->count()" :size="\App\Models\Document::formatBytes((int)$rootDocuments->sum('size'))" folder-key="root" :drop-workspace="$canManageDocuments ? 'projects-'.$project->id : null">
         @if($canManageDocuments)<div class="document-folder-tools"><x-document-upload :action="route('projects.documents.store',$project)" folder-field="project_document_folder_id" /></div>@endif
         @if($rootDocuments->isEmpty())<div class="document-folder-empty">Folder główny jest pusty.</div>@else
             @include('projects.partials.document-table', ['documents' => $rootDocuments, 'fallbackUploader' => 'System', 'canEdit' => $canManageDocuments])

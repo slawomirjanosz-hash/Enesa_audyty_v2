@@ -1,0 +1,6 @@
+draggable="true"
+data-document-move-url="{{ route($moveKind.'.documents.move', [$moveWorkspace, $document]) }}"
+data-document-move-workspace="{{ $moveKind.'-'.$moveWorkspace->id }}"
+data-document-move-field="{{ $moveKind === 'projects' ? 'project_document_folder_id' : 'audit_document_folder_id' }}"
+data-document-move-folder="{{ $moveKind === 'projects' ? $document->project_document_folder_id : $document->audit_document_folder_id }}"
+data-document-move-name="{{ $document->original_filename }}"

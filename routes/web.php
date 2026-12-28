@@ -610,6 +610,7 @@ Route::prefix('projects')->name('projects.')->middleware(['auth', 'staff.role', 
     Route::patch('/{project}/requirements/{requirement}', [ProjectRequirementController::class, 'updateRequirement'])->middleware('app.permission:projects.requirements.manage')->name('requirements.update');
     Route::delete('/{project}/requirements/{requirement}', [ProjectRequirementController::class, 'destroyRequirement'])->middleware('app.permission:projects.requirements.manage')->name('requirements.destroy');
     Route::post('/{project}/documents', [ProjectDocumentController::class, 'storeDocument'])->middleware('app.permission:projects.documents.manage')->name('documents.store');
+    Route::patch('/{project}/documents/{document}/folder', [ProjectDocumentController::class, 'move'])->middleware('app.permission:projects.documents.manage')->name('documents.move');
     Route::get('/{project}/documents/{document}', [ProjectDocumentController::class, 'downloadDocument'])->name('documents.download');
     Route::delete('/{project}/documents/{document}', [ProjectDocumentController::class, 'destroyDocument'])->middleware('app.permission:projects.documents.manage')->name('documents.destroy');
     Route::post('/{project}/document-folders', [ProjectDocumentFolderController::class, 'store'])->middleware('app.permission:projects.documents.manage')->name('document-folders.store');

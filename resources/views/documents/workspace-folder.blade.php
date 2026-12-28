@@ -1,5 +1,5 @@
 @php($childFolders = $folderChildren->get($folder->id, collect()))
-<x-document-folder :title="$folder->name" :count="$folder->documents->count()" :size="\App\Models\Document::formatBytes((int)$folder->documents->sum('size'))" :folder-key="'folder-'.$folder->id" :open="in_array($folder->id,$openFolderIds,true)">
+<x-document-folder :title="$folder->name" :count="$folder->documents->count()" :size="\App\Models\Document::formatBytes((int)$folder->documents->sum('size'))" :folder-key="'folder-'.$folder->id" :open="in_array($folder->id,$openFolderIds,true)" :drop-workspace="$folderCanManage ? $workspaceKind.'-'.$workspace->id : null" :drop-folder="$folder->id">
     @if($folderCanManage)
     <div class="document-folder-tools">
         <x-document-upload :action="route($workspaceKind.'.documents.store',$workspace)" :folder-field="$workspaceKind === 'projects' ? 'project_document_folder_id' : 'audit_document_folder_id'" :folder-id="$folder->id" :folder-name="$folder->name" />
