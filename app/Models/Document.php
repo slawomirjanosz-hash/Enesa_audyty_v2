@@ -7,7 +7,6 @@ use App\Modules\Orders\Models\LegalOrder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Schema;
 
 class Document extends Model
 {
@@ -23,7 +22,7 @@ class Document extends Model
     protected static function booted(): void
     {
         static::addGlobalScope('legal_order_private', function ($query) {
-            if (! request()->routeIs('orders.*') && Schema::hasColumn('documents', 'legal_order_id')) {
+            if (! request()->routeIs('orders.*')) {
                 $query->whereNull('documents.legal_order_id');
             }
         });

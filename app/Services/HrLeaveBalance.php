@@ -15,6 +15,16 @@ class HrLeaveBalance
             return;
         }
         $year = now('Europe/Warsaw')->year;
+        $startYear = (int) ($user->annual_leave_effective_year ?? $year);
+        if ($startYear > $year) {
+            return;
+        }
+        $years = $user->relationLoaded('leaveEntitlements')
+            ? $user->leaveEntitlements->pluck('year')->all()
+            : $user->leaveEntitlements()->whereBetween('year', [$startYear, $year])->pluck('year')->all();
+        if (array_diff(range($startYear, $year), $years) === []) {
+            return;
+        }
         DB::transaction(function () use ($user, $year) {
             $locked = User::lockForUpdate()->find($user->id);
             if (! $locked || ! $locked->has_employment_contract || ! $locked->is_active || $locked->annual_leave_days === null || $locked->hasAnyRole(['client_admin', 'client_user'])) {

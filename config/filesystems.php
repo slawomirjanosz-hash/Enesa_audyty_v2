@@ -15,6 +15,9 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
+    'legacy_private_root' => storage_path('app/private'),
+    'persistent_mount' => env('RAILWAY_VOLUME_MOUNT_PATH'),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks
@@ -32,7 +35,7 @@ return [
 
         'local' => [
             'driver' => 'local',
-            'root' => storage_path('app/private'),
+            'root' => env('PRIVATE_STORAGE_ROOT', storage_path('app/private')),
             'serve' => true,
             'throw' => false,
             'report' => false,

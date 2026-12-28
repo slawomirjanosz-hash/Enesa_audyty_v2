@@ -11,11 +11,11 @@ use App\Models\CompanySettings;
 use App\Models\Document;
 use App\Models\InternalApplication;
 use App\Models\User;
+use App\Services\AccountPasswordLink;
 use App\Services\AccountSecurityService;
 use App\Services\ActivityLogService;
 use App\Services\AuditorAccessService;
 use App\Services\HrAttendanceService;
-use App\Services\HrLeaveBalance;
 use App\Services\HrSupervisorSettings;
 use App\Services\TaskReminderMailConfiguration;
 use App\Services\UserPermissions;
@@ -68,9 +68,6 @@ class UserController extends Controller
         $allUsers = User::forUserDirectory()->with(['roles.permissions', 'permissions', 'companies', 'leaveEntitlements', 'attendanceSchedules'])
             ->orderBy('email')
             ->get();
-
-        $allUsers->each(fn (User $person) => app(HrLeaveBalance::class)->ensureCurrentYear($person));
-        $allUsers->load('leaveEntitlements');
 
         $archivedStaff = User::onlyTrashed()->forUserDirectory()
             ->with('roles')
@@ -373,11 +370,11 @@ class UserController extends Controller
                         config(['mail.mailers.'.$driver.'.timeout' => 30]);
                     }
                     Mail::to($user->email)->send(new UserAccountCreated(
-                        $user->name, $user->email, $temporaryPassword,
+                        $user->name, $user->email, app(AccountPasswordLink::class)->for($user),
                         CompanySettings::first()?->name ?? config('app.name'), route('login'),
                     ));
                     $mailSent = true;
-                    $response->with('success', 'Użytkownik został utworzony. Wiadomość z danymi logowania została przekazana do wysyłki.');
+                    $response->with('success', 'Użytkownik został utworzony. Wiadomość z linkiem do ustawienia własnego hasła została przekazana do wysyłki.');
                 } catch (Throwable $error) {
                     // Provider errors may contain the message, including its password.
                     Log::warning('user_account_created.mail_failed', ['user_id' => $user->id, 'error_type' => get_class($error)]);
@@ -512,10 +509,10 @@ class UserController extends Controller
                         config(['mail.mailers.'.$driver.'.timeout' => 30]);
                     }
                     Mail::to($user->email)->send(new UserAccountCreated(
-                        $user->name, $user->email, $data['password'],
+                        $user->name, $user->email, app(AccountPasswordLink::class)->for($user),
                         CompanySettings::first()?->name ?? config('app.name'), route('login'), true,
                     ));
-                    $response->with('success', 'Dane użytkownika zaktualizowane. Wiadomość z nowym hasłem została przekazana do wysyłki.');
+                    $response->with('success', 'Dane użytkownika zaktualizowane. Wiadomość z linkiem do ustawienia własnego hasła została przekazana do wysyłki.');
                 }
             } catch (Throwable $error) {
                 Log::warning('user_password_changed.mail_failed', ['user_id' => $user->id, 'error_type' => get_class($error)]);

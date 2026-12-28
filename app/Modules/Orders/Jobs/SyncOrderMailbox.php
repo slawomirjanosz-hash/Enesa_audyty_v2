@@ -9,18 +9,24 @@ use App\Modules\Orders\Services\OrderMailSync;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Log;
 
 class SyncOrderMailbox implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 1;
+    public int $tries = 3;
+
+    public function backoff(): array
+    {
+        return [60, 180];
+    }
 
     public int $timeout = 240;
 
     public bool $failOnTimeout = true;
 
-    public int $uniqueFor = 600;
+    public int $uniqueFor = 1200;
 
     public function __construct(public int $mailboxId, public bool $once = false)
     {
@@ -52,12 +58,15 @@ class SyncOrderMailbox implements ShouldBeUnique, ShouldQueue
             $work->mark($this->mailboxId, 'ready');
         } catch (\Throwable $e) {
             $box->update(['sync_status' => 'Błąd pobierania. Sprawdź połączenie, reguły i dane dostępowe.']);
-            $work->mark($this->mailboxId, 'failed');
+            $work->mark($this->mailboxId, $this->attempts() < $this->tries ? 'queued' : 'failed');
+            Log::warning('orders.mail.sync_failed', ['mailbox_id' => $this->mailboxId, 'error_type' => get_class($e)]);
+            throw $e;
         }
     }
 
     public function failed(?\Throwable $exception): void
     {
+        Log::warning('orders.mail.sync_exhausted', ['mailbox_id' => $this->mailboxId, 'error_type' => $exception ? get_class($exception) : 'unknown']);
         app(OrderMailSync::class)->mark($this->mailboxId, 'failed');
         OrderMailbox::whereKey($this->mailboxId)->update(['sync_status' => 'Pobieranie przerwano. Sprawdź połączenie i spróbuj ponownie.']);
     }

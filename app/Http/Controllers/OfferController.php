@@ -759,7 +759,7 @@ class OfferController extends Controller
             ->first();
         $previousPath = $existingDocument?->stored_path;
 
-        Storage::disk('local')->put($relativePath, $binary);
+        abort_unless(Storage::disk('local')->put($relativePath, $binary), 500, 'Nie udało się zapisać PDF oferty.');
 
         Document::updateOrCreate(
             ['offer_id' => $offer->id, 'type' => 'offer_pdf'],

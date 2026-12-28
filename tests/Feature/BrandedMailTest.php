@@ -34,12 +34,12 @@ test('all application mails share company branding inline logo and canonical lin
     // Generating links from the old installation host must still use the new one.
     app('url')->setRequest(Request::create('http://prinz-cieszyn.up.railway.app/settings/users'));
     $mails = [
-        new UserAccountCreated($user->name, $user->email, 'FakeTest123!', 'PRINŻ test', route('login')),
-        new UserAccountCreated($user->name, $user->email, 'FakeTest123!', 'PRINŻ test', route('login'), true),
+        new UserAccountCreated($user->name, $user->email, 'https://example.test/reset-password/test-token', 'PRINŻ test', route('login')),
+        new UserAccountCreated($user->name, $user->email, 'https://example.test/reset-password/test-token', 'PRINŻ test', route('login'), true),
         new HrVehicleReminder(collect([['vehicle' => $vehicle, 'message' => 'Przegląd po terminie']])),
         new TaskAssigned($task), new TaskOverdue(collect([$task])),
         new ConfigurationTestMail('PRINŻ test'), new ClientAccepted($company),
-        new ClientRegistered($company, $user), new NewClientUser($user, $company, 'FakeTest123!'),
+        new ClientRegistered($company, $user), new NewClientUser($user, $company, 'https://example.test/reset-password/test-token'),
     ];
     $mailer = (new MailManager(app()))->mailer('array');
     foreach ($mails as $mail) {

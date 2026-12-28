@@ -6,6 +6,7 @@ use App\Models\CompanySettings;
 use App\Models\Document;
 use App\Models\ProjectDocumentShare;
 use App\Rules\SafeDocumentUpload;
+use App\Services\DocumentFileStore;
 use App\Services\DocumentImagePreview;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,8 +41,7 @@ class PublicProjectDocumentFolderController extends Controller
             $originalName = $file->getClientOriginalName();
             $safeName = now()->format('YmdHis').'_'.Str::random(16).'_'.preg_replace('/[^A-Za-z0-9._-]/', '_', $originalName);
             $relativePath = 'projects/'.$share->folder->project_id.'/shared/'.$share->folder->id.'/'.$safeName;
-            abort_unless(Storage::disk('local')->put($relativePath, $file->getContent()), 500, 'Nie udało się zapisać pliku.');
-            Document::create([
+            app(DocumentFileStore::class)->create($relativePath, $file->getContent(), [
                 'storage_owner_id' => $share->created_by,
                 'project_id' => $share->folder->project_id,
                 'company_id' => $share->folder->project->company_id,

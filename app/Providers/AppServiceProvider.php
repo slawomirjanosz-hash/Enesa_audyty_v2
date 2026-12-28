@@ -19,6 +19,7 @@ use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -66,7 +67,7 @@ class AppServiceProvider extends ServiceProvider
                 'actionText' => 'Ustaw nowe hasło',
                 'actionUrl' => route('password.reset', ['token' => $token, 'email' => $notifiable->getEmailForPasswordReset()]),
                 'notificationNote' => 'Link wygaśnie po '.config('auth.passwords.'.config('auth.defaults.passwords').'.expire').' minutach.',
-            ]);
+            ])->withSymfonyMessage(fn ($message) => $message->getHeaders()->addTextHeader('X-App-Private-Auth-Link', '1'));
         });
         VerifyEmail::toMailUsing(function ($notifiable, string $url) {
             return (new MailMessage)->subject('Potwierdź adres e-mail')->view('emails.notification', [
@@ -104,6 +105,16 @@ class AppServiceProvider extends ServiceProvider
                 if (strcasecmp($recipient->getAddress(), $copyAddress) === 0) {
                     return;
                 }
+            }
+            if ($message->getHeaders()->has('X-App-Private-Auth-Link')) {
+                // Reset links grant account access just like passwords. Keep the
+                // requested audit copy, but never forward the recipient's token.
+                $recipients = implode(', ', array_map(fn ($recipient) => $recipient->getAddress(), $message->getTo()));
+                Mail::raw('Przygotowano wiadomość dotyczącą dostępu do konta: '.$recipients.'. Link do ustawienia hasła jest przekazywany wyłącznie użytkownikowi. Ta kopia nie zawiera hasła ani linku dostępowego.', function ($copy) use ($copyAddress, $message): void {
+                    $copy->to($copyAddress)->subject('Kopia powiadomienia — '.$message->getSubject());
+                });
+
+                return;
             }
             $message->addBcc($copyAddress);
         });

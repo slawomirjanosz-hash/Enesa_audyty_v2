@@ -4,9 +4,11 @@
     const container = modal.querySelector('#pdf-canvas-container');
     const download = modal.querySelector('#pdf-modal-download');
     const title = modal.querySelector('#pdf-modal-title');
-    let version = 0, controller = null, loading = null, blobUrl = null, returnFocus = null;
+    let version = 0, controller = null, loading = null, blobUrl = null, returnFocus = null, releasePages = null;
     const renderTasks = new Set();
     const release = () => {
+        releasePages?.();
+        releasePages = null;
         controller?.abort();
         renderTasks.forEach(task => task.cancel());
         renderTasks.clear();
@@ -62,25 +64,15 @@
             download.href = blobUrl;
             download.download = name;
             download.hidden = false;
-            if (!window.pdfjsLib) throw new Error('Nie można uruchomić podglądu. Możesz pobrać PDF przyciskiem u góry.');
-            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
-            loading = pdfjsLib.getDocument({data: buffer, isEvalSupported: false});
+            const library = window.pdfjsLib || await window.loadPdfLibrary?.();
+            if (!library) throw new Error('Nie można uruchomić podglądu. Możesz pobrać PDF przyciskiem u góry.');
+            if (current !== version) return;
+            loading = library.getDocument({data: buffer, isEvalSupported: false});
             const pdf = await loading.promise;
             if (current !== version) return;
-            container.replaceChildren();
-            for (let i = 1; i <= pdf.numPages; i++) {
-                const page = await pdf.getPage(i);
-                if (current !== version) return;
-                const viewport = page.getViewport({scale: 1.5});
-                const canvas = document.createElement('canvas');
-                canvas.width = viewport.width;
-                canvas.height = viewport.height;
-                canvas.setAttribute('aria-label', `Strona ${i} z ${pdf.numPages}`);
-                container.append(canvas);
-                const task = page.render({canvasContext: canvas.getContext('2d'), viewport});
-                renderTasks.add(task);
-                try { await task.promise; } finally { renderTasks.delete(task); }
-            }
+            const cleanup = await window.mountPdfPages(pdf, container, () => current === version, renderTasks);
+            if (current === version) releasePages = cleanup;
+            else cleanup();
         } catch (error) {
             if (current === version && error.name !== 'AbortError') message(error.message || 'Nie udało się otworzyć podglądu.', true);
         }

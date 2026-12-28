@@ -7,6 +7,7 @@ use App\Models\Document;
 use App\Models\User;
 use App\Rules\SafeDocumentUpload;
 use App\Services\AuditorAccessService;
+use App\Services\DocumentFileStore;
 use App\Services\DocumentImagePreview;
 use App\Support\TableSort;
 use Illuminate\Http\RedirectResponse;
@@ -82,9 +83,7 @@ class DocumentController extends Controller
         $companyFolder = $company->folderSlug();
         $relativePath = 'documents/'.$companyFolder.'/'.$safeName;
 
-        abort_unless(Storage::disk('local')->put($relativePath, file_get_contents($file->getRealPath())), 500, 'Nie udało się zapisać pliku. Spróbuj ponownie.');
-
-        Document::create([
+        app(DocumentFileStore::class)->create($relativePath, $file->getContent(), [
             'company_id' => $company->id,
             'type' => 'upload',
             'original_filename' => $originalName,

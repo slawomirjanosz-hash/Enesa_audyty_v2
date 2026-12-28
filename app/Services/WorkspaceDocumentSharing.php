@@ -104,7 +104,7 @@ class WorkspaceDocumentSharing
 
     public function candidates(Project|Audit $owner): Collection
     {
-        return User::where('is_active', true)->whereHas('roles')
+        return User::with(['roles', 'permissions'])->where('is_active', true)->whereHas('roles')
             ->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', ['client_admin', 'client_user']))
             ->orderBy('name')->get()->filter(fn ($user) => $this->ownerVisible($user, $owner))->values();
     }
@@ -115,6 +115,18 @@ class WorkspaceDocumentSharing
         $field = $this->folderField($owner);
         $full = $this->normalAccess($user, $owner);
         $folderIds = $full ? $owner->documentFolders->pluck('id')->all() : $this->sharedFolderIds($user, $owner);
+        // The owner and folder tree are already scoped and loaded. Reuse those
+        // exact models instead of fetching the same workspace for every file.
+        $relation = $owner instanceof Project ? 'project' : 'audit';
+        $foldersById = $owner->documentFolders->keyBy('id');
+        foreach ($owner->documents as $document) {
+            $document->setRelation($relation, $owner);
+            $folder = $foldersById->get($document->$field);
+            if ($folder) {
+                $folder->setRelation($relation, $owner);
+            }
+            $document->setRelation($relation.'Folder', $folder);
+        }
         $documents = $owner->documents->filter(fn ($doc) => $user->can('view', $doc))->values();
         $documents = $documents->map(function ($doc) use ($folderIds, $field) {
             $copy = clone $doc;

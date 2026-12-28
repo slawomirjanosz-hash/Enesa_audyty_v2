@@ -6,6 +6,7 @@ use App\Models\Document;
 use App\Models\Project;
 use App\Models\ProjectDocumentFolder;
 use App\Rules\SafeDocumentUpload;
+use App\Services\DocumentFileStore;
 use App\Services\DocumentImagePreview;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,8 +32,7 @@ class ProjectDocumentController extends Controller
             $originalName = $file->getClientOriginalName();
             $safeName = now()->format('YmdHis').'_'.Str::random(10).'_'.preg_replace('/[^A-Za-z0-9._-]/', '_', $originalName);
             $relativePath = 'projects/'.$project->id.'/'.$safeName;
-            Storage::disk('local')->put($relativePath, $file->getContent());
-            Document::create([
+            app(DocumentFileStore::class)->create($relativePath, $file->getContent(), [
                 'project_id' => $project->id,
                 'company_id' => $project->company_id,
                 'project_document_folder_id' => $folder?->id,

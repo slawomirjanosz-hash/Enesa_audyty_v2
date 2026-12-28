@@ -57,6 +57,21 @@ function orderIncoming(string $id = 'first@example.invalid', string $refs = ''):
 {
     return ['source_key' => hash('sha256', $id), 'message_id' => $id, 'references' => $refs, 'sender' => 'jan@example.invalid', 'subject' => 'Przygotuj umowę', 'body' => 'Proszę o przygotowanie umowy do 18 grudnia 2026 r.', 'received_at' => now()];
 }
+
+test('imported mail blocks disguised executables while retaining the message and safe project files', function () {
+    Storage::fake('local');
+    Queue::fake();
+    $owner = orderWorker('superadmin');
+    $box = orderMailbox($owner);
+    $message = app(OrderInbox::class)->ingest($box, orderIncoming() + ['attachments' => [
+        ['name' => 'plan.pdf', 'content' => "MZ\x00executable"],
+        ['name' => 'model.dwg', 'content' => 'Safe CAD drawing'],
+    ]]);
+    expect($message)->not->toBeNull();
+    expect($message->order->documents()->withoutGlobalScope('legal_order_private')->pluck('original_filename')->all())->toBe(['model.dwg']);
+    expect(Storage::disk('local')->allFiles())->toHaveCount(1);
+    expect($message->order->events()->where('kind', 'attachment_rejected')->exists())->toBeTrue();
+});
 beforeEach(function () {
     config(['orders.profile' => 'general', 'orders.real_mail' => false]);
     CompanySettings::create(['name' => 'Kancelaria', 'enabled_modules' => ['dashboard', 'orders']]);

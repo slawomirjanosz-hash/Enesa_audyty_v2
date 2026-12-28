@@ -35,4 +35,4 @@ php artisan route:cache
 php artisan view:cache
 export PHP_CLI_SERVER_WORKERS="${PHP_CLI_SERVER_WORKERS:-2}"
 export PHP_INI_SCAN_DIR="${PHP_INI_SCAN_DIR:-}:/app/deploy/php"
-exec php artisan serve --no-reload --host=0.0.0.0 --port="${PORT:-8000}"
+exec bash deploy/web.sh

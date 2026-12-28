@@ -16,6 +16,7 @@ use App\Models\OfferRequest;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\AccountPasswordLink;
 use App\Services\AuditorAccessService;
 use App\Services\CompanyDataLookup;
 use App\Services\TaskAccessService;
@@ -368,7 +369,7 @@ class CompanyController extends Controller
                     if (config('mail.mailers.'.$driver.'.transport') === 'smtp' && ! config('mail.mailers.'.$driver.'.timeout')) {
                         config(['mail.mailers.'.$driver.'.timeout' => 30]);
                     }
-                    Mail::to($user->email)->send(new NewClientUser($user, $company, $plainPassword));
+                    Mail::to($user->email)->send(new NewClientUser($user, $company, app(AccountPasswordLink::class)->for($user)));
                     $mailSent = true;
                     $response->with('success', 'Użytkownik został dodany do firmy. Wiadomość o utworzeniu profilu z danymi logowania została przekazana do wysyłki.');
                 } catch (Throwable $error) {

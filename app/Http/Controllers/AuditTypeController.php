@@ -122,7 +122,7 @@ class AuditTypeController extends Controller
         foreach ($request->file('files') as $file) {
             $safeName = now()->format('YmdHis').'_'.Str::random(12).'_'.preg_replace('/[^A-Za-z0-9._-]/', '_', $file->getClientOriginalName());
             $path = 'iso50001/'.$scope.'/'.($audit?->id ?? 'library').'/'.$data['section_id'].'/'.$safeName;
-            Storage::disk('local')->put($path, $file->getContent());
+            abort_unless(Storage::disk('local')->put($path, $file->getContent()), 500, 'Nie udało się zapisać dokumentu.');
             IsoSectionDocument::create([
                 'audit_id' => $audit?->id, 'section_id' => $data['section_id'], 'scope' => $scope,
                 'title' => count($request->file('files')) === 1 && filled($data['title'] ?? null) ? $data['title'] : pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME),

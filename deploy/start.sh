@@ -5,6 +5,8 @@ if [[ "${ENESA_WORKSPACE_PROFILE:-general}" == "law" ]]; then
     exec bash deploy/start-law.sh
 fi
 
+php artisan config:clear
+php artisan documents:prepare-storage
 php artisan storage:link --force
 php artisan migrate --force
 php artisan db:seed --class=SuperAdminSeeder --force
@@ -28,7 +30,7 @@ stop() {
 }
 trap stop TERM INT EXIT
 
-php artisan serve --no-reload --host=0.0.0.0 --port="${PORT:-8000}" &
+bash deploy/web.sh &
 web_pid=$!
 # Start only reminders, not unrelated account/security schedules.
 bash deploy/task-reminder-worker.sh &

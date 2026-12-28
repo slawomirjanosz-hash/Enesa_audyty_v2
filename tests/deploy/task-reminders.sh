@@ -12,7 +12,7 @@ export REMINDER_TEST_PID="$task_tmp/server.pid"
 start_pid=''
 cleanup() {
     if [[ -n "$start_pid" ]]; then kill "$start_pid" 2>/dev/null || true; wait "$start_pid" 2>/dev/null || true; fi
-    rm -f -- "$REMINDER_TEST_LOG" "$REMINDER_TEST_PID"
+    rm -f -- "$REMINDER_TEST_LOG" "$REMINDER_TEST_PID" "$task_tmp/frankenphp"
     rmdir -- "$task_tmp"
 }
 trap cleanup EXIT
@@ -24,6 +24,14 @@ php() {
     fi
 }
 export -f php
+cat > "$task_tmp/frankenphp" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "frankenphp $*" >> "$REMINDER_TEST_LOG"
+printf '%s' "$BASHPID" > "$REMINDER_TEST_PID"
+exec sleep 60
+STUB
+chmod +x "$task_tmp/frankenphp"
+export PATH="$task_tmp:$PATH"
 bash deploy/start.sh &
 start_pid=$!
 ready=false

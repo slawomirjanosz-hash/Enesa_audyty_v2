@@ -4,12 +4,32 @@ namespace App\Rules;
 
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Support\Facades\Validator;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use ZipArchive;
 
 /** General attachments are private downloads, never executable application assets. */
 class SafeDocumentUpload implements ValidationRule
 {
+    public function validateAttachment(string $name, string $contents): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'attachment-check-');
+        if ($path === false) {
+            throw new \RuntimeException('ATTACHMENT_CHECK_UNAVAILABLE');
+        }
+        try {
+            chmod($path, 0600);
+            if (file_put_contents($path, $contents) !== strlen($contents)) {
+                throw new \RuntimeException('ATTACHMENT_CHECK_FAILED');
+            }
+            Validator::make(['file' => new UploadedFile($path, $name, null, null, true)], [
+                'file' => ['required', 'file', 'max:25600', $this],
+            ])->validate();
+        } finally {
+            @unlink($path);
+        }
+    }
+
     private const BLOCKED_EXTENSIONS = [
         'exe', 'dll', 'com', 'scr', 'pif', 'cpl', 'msi', 'msp', 'mst', 'msix', 'appx', 'appxbundle', 'msixbundle',
         'bat', 'cmd', 'ps1', 'psm1', 'psd1', 'vbs', 'vbe', 'wsf', 'wsh', 'js', 'jse', 'mjs', 'cjs', 'hta',

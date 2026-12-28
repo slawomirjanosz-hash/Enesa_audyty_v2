@@ -7,9 +7,11 @@ use App\Modules\Orders\Models\LegalOrder;
 use App\Modules\Orders\Models\OrderEvent;
 use App\Modules\Orders\Models\OrderMailbox;
 use App\Modules\Orders\Models\OrderMessage;
+use App\Rules\SafeDocumentUpload;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class OrderInbox
 {
@@ -67,6 +69,13 @@ class OrderInbox
                 foreach ($attachments as $a) {
                     if (strlen($a['content']) > 25 * 1024 * 1024) {
                         throw new \RuntimeException('MAIL_SIZE_LIMIT');
+                    }
+                    try {
+                        app(SafeDocumentUpload::class)->validateAttachment($a['name'], $a['content']);
+                    } catch (ValidationException $exception) {
+                        OrderEvent::record($order, 'attachment_rejected', 'Pominięto podejrzany załącznik: '.mb_substr($a['name'], 0, 240).'. Oryginał pozostaje w skrzynce pocztowej.');
+
+                        continue;
                     }
                     $path = 'legal-orders/'.$order->id.'/'.Str::uuid();
                     $files[] = $path;

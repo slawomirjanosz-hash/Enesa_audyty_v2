@@ -8,7 +8,8 @@
         <div id="pdf-canvas-container" aria-live="polite"></div>
     </div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js" defer></script>
+@vite('resources/js/pdf-library.js')
+<script src="{{ asset('js/pdf-page-renderer.js') }}?v={{ filemtime(public_path('js/pdf-page-renderer.js')) }}" defer></script>
 <script src="{{ asset('js/pdf-preview.js') }}?v={{ filemtime(public_path('js/pdf-preview.js')) }}" defer></script>
 <script src="{{ asset('js/task-modal-scroll.js') }}?v={{ filemtime(public_path('js/task-modal-scroll.js')) }}" defer></script>
 @endonce

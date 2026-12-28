@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Client;
 use App\Http\Controllers\Controller;
 use App\Mail\NewClientUser;
 use App\Models\User;
+use App\Services\AccountPasswordLink;
 use App\Services\UserPermissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -72,7 +73,7 @@ class UserController extends Controller
         $company->users()->attach($user->id, ['is_admin' => (bool) $data['is_admin']]);
 
         if ($request->boolean('send_email')) {
-            Mail::to($user->email)->send(new NewClientUser($user, $company, $temporaryPassword));
+            Mail::to($user->email)->send(new NewClientUser($user, $company, app(AccountPasswordLink::class)->for($user)));
         }
 
         $response = redirect()->route('client.users')

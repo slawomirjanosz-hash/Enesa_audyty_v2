@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Company;
-use App\Models\Document;
 use App\Rules\SafeDocumentUpload;
 use App\Services\AuditorAccessService;
 use App\Services\CompanyConfidentialityAgreement;
+use App\Services\DocumentFileStore;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -59,8 +59,7 @@ class CompanyContractController extends Controller
 
     private function save(Company $company, string $path, string $name, string $bytes, string $mime, string $kind, int $userId): void
     {
-        abort_unless(Storage::disk('local')->put($path, $bytes), 500, 'Nie udało się zapisać umowy.');
-        Document::create(['company_id' => $company->id, 'type' => 'upload', 'contract_kind' => $kind,
+        app(DocumentFileStore::class)->create($path, $bytes, ['company_id' => $company->id, 'type' => 'upload', 'contract_kind' => $kind,
             'original_filename' => $name, 'stored_path' => $path, 'mime_type' => $mime, 'size' => strlen($bytes), 'uploaded_by' => $userId]);
     }
 

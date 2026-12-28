@@ -6,6 +6,7 @@ use App\Models\Audit;
 use App\Models\AuditDocumentFolder;
 use App\Models\Document;
 use App\Rules\SafeDocumentUpload;
+use App\Services\DocumentFileStore;
 use App\Services\DocumentImagePreview;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,8 +34,7 @@ class AuditDocumentController extends Controller
             $originalName = $file->getClientOriginalName();
             $safeName = now()->format('YmdHis').'_'.Str::random(10).'_'.preg_replace('/[^A-Za-z0-9._-]/', '_', $originalName);
             $relativePath = 'audits/'.$audit->id.'/'.$safeName;
-            Storage::disk('local')->put($relativePath, $file->getContent());
-            Document::create([
+            app(DocumentFileStore::class)->create($relativePath, $file->getContent(), [
                 'audit_id' => $audit->id,
                 'company_id' => $audit->company_id,
                 'audit_document_folder_id' => $folder?->id,

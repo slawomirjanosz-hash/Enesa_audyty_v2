@@ -76,11 +76,11 @@ test('company card emails matching manual or generated credentials after confirm
     $user = User::where('email', $data['email'])->firstOrFail();
     expect($company->users()->whereKey($user->id)->exists())->toBeTrue();
     Mail::assertSent(NewClientUser::class, function ($mail) use ($user, $password) {
-        expect(Hash::check($mail->temporaryPassword, $user->password))->toBeTrue();
-        if ($password === null) {
-            expect(strlen($mail->temporaryPassword))->toBe(20);
-        } else {
-            expect($mail->temporaryPassword)->toBe($password);
+        expect($mail->passwordSetupUrl)->toContain('/reset-password/');
+        expect(property_exists($mail, 'temporaryPassword'))->toBeFalse();
+        if ($password !== null) {
+            expect(Hash::check($password, $user->password))->toBeTrue();
+            expect($mail->render())->not->toContain($password);
         }
         expect($mail->render())->toContain('Twój profil został utworzony', 'nowy-profil@example.test', route('login'));
 

@@ -36,16 +36,21 @@ test('superadmin is never duplicated in to cc or bcc including mixed case', func
     expect(array_filter($recipients, fn ($a) => strtolower($a->getAddress()) === 'proximalumine@gmail.com'))->toHaveCount(1);
 })->with(['addTo', 'addCc', 'addBcc']);
 
-test('queued credential mail and password reset notifications also receive a copy without extra messages', function () {
+test('account and reset mail retain audit copies without disclosing passwords or reset tokens', function () {
     config(['mail.default' => 'array', 'queue.default' => 'sync']);
     $mailer = app('mail.manager')->mailer('array');
-    $mailer->to('account@example.test')->queue(new UserAccountCreated('Test', 'account@example.test', 'FakeTest123!', 'Firma testowa', route('login')));
+    $mailer->to('account@example.test')->queue(new UserAccountCreated('Test', 'account@example.test', 'https://example.test/reset-password/test-token', 'Firma testowa', route('login')));
     $user = User::factory()->create();
     $user->notify(new ResetPassword('test-token'));
     $messages = $mailer->getSymfonyTransport()->messages();
-    expect($messages)->toHaveCount(2);
+    expect($messages)->toHaveCount(4);
     foreach ($messages as $sent) {
-        expect(array_map(fn ($a) => $a->getAddress(), $sent->getEnvelope()->getRecipients()))->toContain('proximalumine@gmail.com');
+        $recipients = array_map(fn ($a) => $a->getAddress(), $sent->getEnvelope()->getRecipients());
+        if (in_array('proximalumine@gmail.com', $recipients, true)) {
+            expect($sent->getOriginalMessage()->getTextBody())->not->toContain('test-token', '/reset-password/');
+        } else {
+            expect($sent->getOriginalMessage()->getHtmlBody())->toContain('/reset-password/');
+        }
         expect($sent->toString())->not->toContain('Bcc:');
     }
 });

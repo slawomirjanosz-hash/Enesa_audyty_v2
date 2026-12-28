@@ -39,14 +39,14 @@ test('new user mail is opt in and its omission or refusal never sends', function
     expect(Hash::check($data['password'], User::where('email', $data['email'])->firstOrFail()->password))->toBeTrue();
 })->with([null, '0']);
 
-test('confirmed mail contains the exact saved password login company and installation login link', function () {
+test('confirmed mail contains a password setup link but never the saved password', function () {
     $data = newStaffAccount(['send_email' => '1', 'password' => 'Test<&>Haslo123!']);
     $this->post(route('settings.users.store'), $data)->assertSessionHas('success')->assertSessionMissing('new_user_credentials');
     $user = User::where('email', $data['email'])->firstOrFail();
     Mail::assertSent(UserAccountCreated::class, function ($mail) use ($user, $data) {
-        expect($mail->temporaryPassword)->toBe($data['password']);
-        expect(Hash::check($mail->temporaryPassword, $user->password))->toBeTrue();
-        expect($mail->render())->toContain(e($data['password']), $data['email'], 'PRINŻ — test', route('login'));
+        expect(Hash::check($data['password'], $user->password))->toBeTrue();
+        expect($mail->passwordSetupUrl)->toContain('/reset-password/');
+        expect($mail->render())->toContain($data['email'], 'PRINŻ — test', route('login'))->not->toContain(e($data['password']));
 
         return $mail->hasTo($user->email);
     });
@@ -59,7 +59,7 @@ test('confirmed mail contains the exact saved password login company and install
 test('generated password matches the hash and is emailed only with consent', function () {
     $this->post(route('settings.users.store'), newStaffAccount(['password' => '', 'send_email' => '1']))->assertSessionMissing('new_user_credentials');
     $user = User::where('email', 'new-staff@example.test')->firstOrFail();
-    Mail::assertSent(UserAccountCreated::class, fn ($mail) => strlen($mail->temporaryPassword) >= 16 && Hash::check($mail->temporaryPassword, $user->password));
+    Mail::assertSent(UserAccountCreated::class, fn ($mail) => str_contains($mail->passwordSetupUrl, '/reset-password/') && ! property_exists($mail, 'temporaryPassword'));
 });
 
 test('generated password is shown once to creator when no mail is requested', function () {
@@ -113,9 +113,9 @@ test('existing password change emails only with consent and matches saved hash',
     if ($choice === '1') {
         Mail::assertSent(UserAccountCreated::class, function ($mail) use ($user) {
             expect($mail->passwordChanged)->toBeTrue();
-            expect($mail->render())->toContain('Twoje hasło zostało zmienione', 'TestoweHaslo123!', $user->email)->not->toContain('Twoje konto zostało utworzone');
+            expect($mail->render())->toContain('Ustaw nowe hasło', $user->email)->not->toContain('TestoweHaslo123!', 'Twoje konto zostało utworzone');
 
-            return $mail->hasTo($user->email) && Hash::check($mail->temporaryPassword, $user->fresh()->password);
+            return $mail->hasTo($user->email) && str_contains($mail->passwordSetupUrl, '/reset-password/') && ! str_contains($mail->render(), 'TestoweHaslo123!');
         });
     } else {
         Mail::assertNothingSent();
@@ -157,7 +157,7 @@ test('password mail failure keeps new password without logging credentials', fun
 
 test('account mail greets according to Warsaw time including the evening boundary', function (string $utc, string $greeting) {
     $this->travelTo(Carbon::parse($utc, 'UTC'));
-    $mail = new UserAccountCreated('Test', 'test@example.test', 'FakeTest123!', 'Firma testowa', 'https://example.test/login');
+    $mail = new UserAccountCreated('Test', 'test@example.test', 'https://example.test/reset-password/test-token', 'Firma testowa', 'https://example.test/login');
     expect($mail->render())->toContain($greeting.',')->not->toContain('Witaj');
 })->with([
     ['2026-10-15 16:59:00', 'Dzień dobry'],
@@ -171,9 +171,9 @@ test('account mail greets according to Warsaw time including the evening boundar
 test('account mail embeds company logo uses brand colour and aligns credentials in separate cells', function () {
     $logo = UploadedFile::fake()->image('company.png', 180, 60);
     CompanySettings::first()->update(['primary_color' => '#214568', 'logo_data' => base64_encode(file_get_contents($logo->getRealPath())), 'logo_mime' => 'image/png']);
-    $mail = new UserAccountCreated('Test', 'test@example.test', 'Fake<&>123!', 'Firma testowa', 'https://example.test/login');
+    $mail = new UserAccountCreated('Test', 'test@example.test', 'https://example.test/reset-password/test-token', 'Firma testowa', 'https://example.test/login');
     $html = $mail->render();
-    expect($html)->toContain('Logo Firma testowa', '#214568', 'Życzymy miłego użytkowania!', 'skontaktuj się z administratorem systemu.', 'Fake&lt;&amp;&gt;123!');
+    expect($html)->toContain('Logo Firma testowa', '#214568', 'Życzymy miłego użytkowania!', 'skontaktuj się z administratorem systemu.', 'Ustaw własne hasło');
     // Laravel renders embedded images as data URIs for previews, but real mail
     // must contain a CID attachment for compatibility with desktop mail clients.
     $mail->withSymfonyMessage(function (Email $message) {
@@ -186,5 +186,5 @@ test('account mail embeds company logo uses brand colour and aligns credentials 
     @$dom->loadHTML('<?xml encoding="utf-8" ?>'.$html);
     $xpath = new DOMXPath($dom);
     expect($xpath->query('//td[normalize-space(text())="Login"]/following-sibling::td')->length)->toBe(1);
-    expect($xpath->query('//td[normalize-space(text())="Hasło"]/following-sibling::td')->length)->toBe(1);
+    expect($xpath->query('//td[normalize-space(text())="Ustaw hasło"]/following-sibling::td')->length)->toBe(1);
 });
