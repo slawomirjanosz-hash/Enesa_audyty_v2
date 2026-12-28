@@ -21,14 +21,15 @@
         const input = form.querySelector('[data-document-upload-input]');
         const button = form.querySelector('[data-document-upload-pick]');
         const status = form.querySelector('[data-document-upload-status]');
+        const maxFileMb = Number(form.dataset.documentUploadMaxMb) || 100;
         let uploading = false;
         form.addEventListener('document-upload-reset', () => { uploading = false; });
         button.addEventListener('click', () => input.click());
         input.addEventListener('change', () => {
             if (!input.files.length || uploading) return;
             status.classList.remove('document-upload-error');
-            if (input.files.length > 20 || [...input.files].some(file => file.size > 20 * 1024 * 1024)) {
-                status.textContent = 'Wybierz do 20 plików, maksymalnie 20 MB na plik.';
+            if (input.files.length > 20 || [...input.files].some(file => file.size > maxFileMb * 1024 * 1024)) {
+                status.textContent = `Wybierz do 20 plików, maksymalnie ${maxFileMb} MB na plik.`;
                 status.classList.add('document-upload-error');
                 input.value = '';
                 return;

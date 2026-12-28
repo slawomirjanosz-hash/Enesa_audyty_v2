@@ -19,9 +19,9 @@ class ProjectDocumentController extends Controller
     {
         $this->authorize('update', $project);
         $data = $request->validate([
-            'file' => ['nullable', 'file', 'max:20480', new SafeDocumentUpload, 'required_without:files'],
+            'file' => ['nullable', 'file', 'max:'.config('documents.workspace_upload_max_kb'), new SafeDocumentUpload, 'required_without:files'],
             'files' => ['nullable', 'array', 'min:1', 'max:20', 'required_without:file'],
-            'files.*' => ['file', 'max:20480', new SafeDocumentUpload],
+            'files.*' => ['file', 'max:'.config('documents.workspace_upload_max_kb'), new SafeDocumentUpload],
             'project_document_folder_id' => ['nullable', 'integer', 'exists:project_document_folders,id'],
         ]);
         $folder = ! empty($data['project_document_folder_id'])

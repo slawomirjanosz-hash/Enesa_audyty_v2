@@ -21,9 +21,9 @@ class AuditDocumentController extends Controller
     {
         $this->authorize('update', $audit);
         $data = $request->validate([
-            'file' => ['nullable', 'file', 'max:20480', new SafeDocumentUpload, 'required_without:files'],
+            'file' => ['nullable', 'file', 'max:'.config('documents.workspace_upload_max_kb'), new SafeDocumentUpload, 'required_without:files'],
             'files' => ['nullable', 'array', 'min:1', 'max:20', 'required_without:file'],
-            'files.*' => ['file', 'max:20480', new SafeDocumentUpload],
+            'files.*' => ['file', 'max:'.config('documents.workspace_upload_max_kb'), new SafeDocumentUpload],
             'audit_document_folder_id' => ['nullable', 'integer', 'exists:audit_document_folders,id'],
         ]);
         $folder = ! empty($data['audit_document_folder_id'])

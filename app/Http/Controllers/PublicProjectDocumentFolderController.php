@@ -32,9 +32,9 @@ class PublicProjectDocumentFolderController extends Controller
         abort_unless($share->allowsUpload(), 403);
         $share->load('folder.project');
         $data = $request->validate([
-            'file' => ['nullable', 'file', 'max:20480', new SafeDocumentUpload, 'required_without:files'],
+            'file' => ['nullable', 'file', 'max:'.config('documents.workspace_upload_max_kb'), new SafeDocumentUpload, 'required_without:files'],
             'files' => ['nullable', 'array', 'min:1', 'max:20', 'required_without:file'],
-            'files.*' => ['file', 'max:20480', new SafeDocumentUpload],
+            'files.*' => ['file', 'max:'.config('documents.workspace_upload_max_kb'), new SafeDocumentUpload],
         ]);
         $files = $request->hasFile('files') ? $request->file('files') : [$request->file('file')];
         foreach ($files as $file) {

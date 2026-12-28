@@ -32,7 +32,7 @@
             <button class="btn">Wgraj pliki</button>
         </form>
         @if($errors->any())<div role="alert" style="color:#b91c1c;margin-top:8px;font-size:13px"><ul>@foreach($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul></div>@endif
-        <p class="muted">Jednorazowo do 20 plików, maksymalnie 20 MB na plik. Dokumenty i pliki projektowe, w tym DWG, DXF, IFC oraz Navisworks. Pliki wykonywalne i skrypty są blokowane.</p>
+        <p class="muted">Jednorazowo do 20 plików, maksymalnie {{ (int) (config('documents.workspace_upload_max_kb') / 1024) }} MB na plik. Dokumenty i pliki projektowe, w tym DWG, DXF, IFC oraz Navisworks. Pliki wykonywalne i skrypty są blokowane.</p>
     </section>
     @endif
     <section class="card">
