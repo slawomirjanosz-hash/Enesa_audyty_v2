@@ -81,6 +81,13 @@ class IsoHtmlQuestionnaire
     public function frame(string $section, array $configuration): string
     {
         $html = $this->document($section);
+        // Neutral examples in the UI; retain the reviewed source and stored answers verbatim.
+        $html = str_replace(
+            ['Konsultant ENESA do wdrożenia', 'Umowa z ENESA z 02.2026'],
+            ['Konsultant do wdrożenia', 'Umowa z konsultantem z 02.2026'],
+            $html,
+        );
+        $html = preg_replace('~np\. Teczka EnMS, serwer [^"\r\n]*enesa[^"\r\n]*~i', 'np. Teczka EnMS, serwer firmowy, folder EnMS; wydruk przy sprężarkowni', $html);
         $configuration['energyFactors'] = IsoPlantCalculations::factors();
         $configuration['roots'] = $section === 'intro' ? ['ODP', 'STAN'] : collect($this->manifest())->firstWhere('section', $section)['state'];
         $json = json_encode($configuration, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR);

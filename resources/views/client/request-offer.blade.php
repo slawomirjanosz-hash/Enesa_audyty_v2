@@ -62,7 +62,7 @@
 @if($templates->isEmpty())
     <div style="background:#FEF3C7;border:1px solid #FCD34D;border-radius:8px;padding:14px 16px;font-size:13px;color:#92400E;margin-bottom:24px;">
         <i class="ti ti-alert-triangle" style="margin-right:6px;"></i>
-        Brak dostępnych formularzy. Skontaktuj się z ENESA bezpośrednio.
+        Brak dostępnych formularzy. Skontaktuj się bezpośrednio z opiekunem.
     </div>
 @else
     <div class="templates-grid">

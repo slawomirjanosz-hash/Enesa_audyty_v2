@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ImportantContact;
+use App\Support\WebAddress;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -31,6 +32,10 @@ class ImportantContactController extends Controller
 
     private function validated(Request $request): array
     {
+        if ($request->has('linkedin_url')) {
+            $request->merge(['linkedin_url' => WebAddress::normalize($request->input('linkedin_url'))]);
+        }
+
         return $request->validateWithBag('importantContact', [
             'first_name' => ['required', 'string', 'max:120'],
             'last_name' => ['required', 'string', 'max:120'],

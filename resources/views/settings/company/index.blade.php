@@ -283,7 +283,7 @@
                 <div class="cf-group">
                     <label class="cf-label" for="welcome_page_mode">Ekran powitalny aplikacji<span>*</span></label>
                     <select id="welcome_page_mode" name="welcome_page_mode" class="cf-input">
-                        <option value="audit" {{ old('welcome_page_mode', $company->welcome_page_mode ?? 'audit') === 'audit' ? 'selected' : '' }}>Strona audytowa — obecna strona ENESA</option>
+                        <option value="audit" {{ old('welcome_page_mode', $company->welcome_page_mode ?? 'audit') === 'audit' ? 'selected' : '' }}>Strona audytowa</option>
                         <option value="general" {{ old('welcome_page_mode', $company->welcome_page_mode ?? 'audit') === 'general' ? 'selected' : '' }}>Strona uniwersalna — bez treści o audytach</option>
                         <option value="login_only" {{ old('welcome_page_mode', $company->welcome_page_mode ?? 'audit') === 'login_only' ? 'selected' : '' }}>Bez strony powitalnej — od razu ekran logowania</option>
                     </select>
@@ -340,7 +340,7 @@
                     <label class="cf-label" for="name">Nazwa firmy<span>*</span></label>
                     <input id="name" type="text" name="name" class="cf-input @error('name') is-invalid @enderror"
                            value="{{ old('name', $company->name ?? '') }}"
-                           placeholder="np. ENESA Sp. z o.o." required>
+                           required>
                     @error('name')
                         <span class="cf-hint" style="color:#b91c1c;">{{ $message }}</span>
                     @enderror
@@ -361,8 +361,8 @@
                     <label class="cf-label" for="short_name">Skrócona nazwa firmy</label>
                     <input id="short_name" type="text" name="short_name" class="cf-input @error('short_name') is-invalid @enderror"
                            value="{{ old('short_name', $company?->offerShortName() ?? '') }}"
-                           placeholder="np. PRINZ" maxlength="20">
-                    <span class="cf-hint">Używana w numerach ofert, np. OF_PRINZ_20260811_001. Pole jest zapisywane wielkimi literami; pozostaw puste, aby użyć pierwszych dwóch liter nazwy firmy.</span>
+                           maxlength="20">
+                    <span class="cf-hint">Używana w numerach ofert. Pole jest zapisywane wielkimi literami; pozostaw puste, aby użyć pierwszych dwóch liter nazwy firmy.</span>
                     @error('short_name')
                         <span class="cf-hint" style="color:#b91c1c;">{{ $message }}</span>
                     @enderror
@@ -371,7 +371,7 @@
                     <label class="cf-label" for="app_display_name">Wyświetlana nazwa w aplikacji</label>
                     <input id="app_display_name" type="text" name="app_display_name" class="cf-input @error('app_display_name') is-invalid @enderror"
                            value="{{ old('app_display_name', $company?->app_display_name ?? '') }}"
-                           placeholder="np. PRINŻ CIESZYN SP. Z O. O." maxlength="255">
+                           maxlength="255">
                     <span class="cf-hint">Nazwa przy logo w lewym menu. Nie zmienia danych firmy ani numerów ofert. Puste pole zachowuje dotychczasową nazwę: skróconą, a przy jej braku pełną.</span>
                     @error('app_display_name')
                         <span class="cf-hint" style="color:#b91c1c;">{{ $message }}</span>
@@ -397,9 +397,8 @@
                 </div>
                 <div class="cf-group">
                     <label class="cf-label" for="website">Strona WWW</label>
-                    <input id="website" type="url" name="website" class="cf-input @error('website') is-invalid @enderror"
-                           value="{{ old('website', $company->website ?? '') }}"
-                           placeholder="https://enesa.pl">
+                    <input id="website" type="text" inputmode="url" autocapitalize="none" spellcheck="false" name="website" class="cf-input @error('website') is-invalid @enderror"
+                           value="{{ old('website', $company->website ?? '') }}">
                     @error('website')
                         <span class="cf-hint" style="color:#b91c1c;">{{ $message }}</span>
                     @enderror
@@ -415,8 +414,7 @@
                 <div class="cf-group">
                     <label class="cf-label" for="email">Adres e-mail</label>
                     <input id="email" type="email" name="email" class="cf-input @error('email') is-invalid @enderror"
-                           value="{{ old('email', $company->email ?? '') }}"
-                           placeholder="biuro@enesa.pl">
+                           value="{{ old('email', $company->email ?? '') }}">
                     @error('email')
                         <span class="cf-hint" style="color:#b91c1c;">{{ $message }}</span>
                     @enderror

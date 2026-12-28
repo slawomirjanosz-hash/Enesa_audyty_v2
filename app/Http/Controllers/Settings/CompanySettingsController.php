@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Company;
 use App\Models\CompanySettings;
 use App\Support\OfferDesign;
+use App\Support\WebAddress;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -22,6 +23,9 @@ class CompanySettingsController extends Controller
     public function update(Request $request)
     {
         $request->merge(['nip' => Company::normalizeNip($request->nip)]);
+        if ($request->has('website')) {
+            $request->merge(['website' => WebAddress::normalize($request->input('website'))]);
+        }
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -35,7 +39,7 @@ class CompanySettingsController extends Controller
             'city' => ['nullable', 'string', 'max:100'],
             'postcode' => ['nullable', 'string', 'max:10'],
             'nip' => ['nullable', 'digits:10'],
-            'website' => ['nullable', 'url', 'max:255'],
+            'website' => ['nullable', 'url:http,https', 'max:255'],
             'primary_color' => ['required', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'offer_design_style' => ['sometimes', 'string', Rule::in(array_keys(OfferDesign::STYLES))],
             'welcome_page_mode' => ['required', 'in:audit,general,login_only'],

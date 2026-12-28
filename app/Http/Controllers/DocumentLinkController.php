@@ -6,6 +6,7 @@ use App\Models\Audit;
 use App\Models\Company;
 use App\Models\DocumentLink;
 use App\Models\Project;
+use App\Support\WebAddress;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -48,14 +49,7 @@ class DocumentLinkController extends Controller
     private function store(Request $request, Audit|Project|Company $owner): RedirectResponse
     {
         $this->authorize('update', $owner);
-        $url = $request->input('url');
-        if (is_string($url)) {
-            $url = trim($url);
-            if ($url !== '' && ! preg_match('/^[a-z][a-z0-9+.-]*:/i', $url)) {
-                $url = 'https://'.ltrim($url, '/');
-            }
-            $request->merge(['url' => $url]);
-        }
+        $request->merge(['url' => WebAddress::normalize($request->input('url'))]);
         $data = $request->validate(['name' => ['required', 'string', 'max:160'], 'url' => ['required', 'url:https', 'max:2048', function ($attribute, $value, $fail) {
             $parts = parse_url($value);
             if (! $parts || isset($parts['user']) || isset($parts['pass'])) {

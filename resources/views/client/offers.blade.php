@@ -129,7 +129,7 @@
 
 <div class="page-header">
     <h1><i class="ti ti-file-invoice"></i> Oferty</h1>
-    <p>Oferty przygotowane dla Twojej firmy przez ENESA</p>
+    <p>Oferty przygotowane dla Twojej firmy@if($appBrand?->name) przez {{ $appBrand->name }}@endif</p>
 </div>
 
 @if($offers->isEmpty())

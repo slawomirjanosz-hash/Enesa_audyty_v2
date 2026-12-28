@@ -290,7 +290,7 @@
             <div>
                 <div class="chat-header-title">
                     <i class="ti ti-message-2"></i>
-                    Rozmowa z ENESA
+                    Rozmowa z {{ $appBrand?->name ?: 'zespołem' }}
                 </div>
                 @if($onlineUsers->isNotEmpty())
                     <div class="auditors-list">{{ $onlineUsers->pluck('name')->join(', ') }}</div>

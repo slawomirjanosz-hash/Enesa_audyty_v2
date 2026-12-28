@@ -770,7 +770,7 @@ Login: {{session('new_user_credentials.login')}}<br>Hasło: <code style="white-s
                 </div>
                 <div class="mf-group">
                     <label class="mf-label" for="add_email">Adres e-mail *</label>
-                    <input id="add_email" type="email" name="email" class="mf-input" placeholder="jan@enesa.pl" required value="{{ old('email') }}" style="{{ $errors->has('email') ? 'border-color:#ef4444;' : '' }}">
+                    <input id="add_email" type="email" name="email" class="mf-input" required value="{{ old('email') }}" style="{{ $errors->has('email') ? 'border-color:#ef4444;' : '' }}">
                 </div>
             </div>
             <div class="mf-group">

@@ -94,10 +94,12 @@ test('authorized user manages important contacts and CRM places them after suppl
         'activity_description' => 'Projektuje instalacje dla zakładów produkcyjnych.',
         'help_description' => 'Może zweryfikować koncepcję i wskazać wykonawców.',
         'email' => 'anna@example.com',
+        'linkedin_url' => 'linkedin.com/in/anna-projektowa',
     ])->assertRedirect(route('crm.index', ['tab' => 'contacts']));
 
     $contact = ImportantContact::firstOrFail();
-    expect($contact->created_by)->toBe($admin->id);
+    expect($contact->created_by)->toBe($admin->id)
+        ->and($contact->linkedin_url)->toBe('https://linkedin.com/in/anna-projektowa');
 
     $this->actingAs($admin)->get(route('crm.index', ['tab' => 'contacts']))
         ->assertOk()

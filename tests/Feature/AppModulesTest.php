@@ -168,6 +168,35 @@ test('company display name can be saved independently of its legal name and offe
         ->assertSee('<span class="sidebar-logo-text">PRI</span>', false);
 });
 
+test('company website accepts a domain without protocol and rejects invalid or unsafe addresses', function () {
+    $settings = CompanySettings::create(['name' => 'Firma testowa', 'enabled_modules' => ['dashboard']]);
+    $admin = User::factory()->create()->assignRole('superadmin');
+    $this->actingAs($admin)->get(route('settings.company'))->assertOk()
+        ->assertDontSee('enesa.pl')->assertDontSee('np. ENESA')->assertDontSee('OF_PRINZ');
+    $payload = ['name' => $settings->name, 'primary_color' => '#203D60', 'welcome_page_mode' => 'general'];
+
+    foreach ([
+        'introl-energomontaz.pl' => 'https://introl-energomontaz.pl',
+        ' introl-energomontaż.pl ' => 'https://introl-energomontaż.pl',
+        'www.example.com' => 'https://www.example.com',
+        'https://example.com/kontakt?lang=pl#adres' => 'https://example.com/kontakt?lang=pl#adres',
+        'http://example.com' => 'http://example.com',
+    ] as $input => $expected) {
+        $this->post(route('settings.company.update'), $payload + ['website' => $input])
+            ->assertRedirect(route('settings.company'))->assertSessionHasNoErrors();
+        expect($settings->fresh()->website)->toBe($expected);
+    }
+
+    foreach (['javascript:alert(1)', 'data:text/html,test', 'ftp://example.com', 'to nie jest adres', ['example.com']] as $input) {
+        $this->post(route('settings.company.update'), $payload + ['website' => $input])
+            ->assertSessionHasErrors('website');
+        expect($settings->fresh()->website)->toBe('http://example.com');
+    }
+    $this->post(route('settings.company.update'), $payload + ['website' => ''])
+        ->assertRedirect(route('settings.company'))->assertSessionHasNoErrors();
+    expect($settings->fresh()->website)->toBeNull();
+});
+
 test('offer sequence continues across months branding changes deleted offers and manual numbers', function () {
     $this->travelTo(Carbon::parse('2026-10-06'));
     CompanySettings::create(['name' => 'Nowa firma', 'short_name' => 'NOWA']);

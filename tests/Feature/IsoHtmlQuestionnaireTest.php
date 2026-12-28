@@ -28,6 +28,17 @@ test('latest 4.1 source is selected while the previous source and persistence co
     expect($entry['tabs'])->toBe($previous['tabs'])->and($entry['state'])->toBe($previous['state']);
 });
 
+test('questionnaire placeholders are neutral without rewriting source or user answers', function () {
+    $html = app(IsoHtmlQuestionnaire::class);
+    $configuration = ['state' => ['META' => ['notatka' => 'Umowa z ENESA z 02.2026']]];
+    expect($html->document('7-1'))->toContain('Konsultant ENESA do wdrożenia');
+    expect($html->frame('7-1', $configuration))
+        ->toContain('Konsultant do wdrożenia', 'Umowa z konsultantem z 02.2026', 'Umowa z ENESA z 02.2026')
+        ->not->toContain('Konsultant ENESA do wdrożenia');
+    expect($html->frame('7-5', []))
+        ->toContain('np. Teczka EnMS, serwer firmowy, folder EnMS; wydruk przy sprężarkowni');
+});
+
 test('each clause page uses the source page and actual profile chooser instead of demo progress', function (string $section) {
     $html = app(IsoHtmlQuestionnaire::class)->point($section, '<div>REAL-PROFILES</div>', 'test-channel', 'Rzeczywisty klient', false);
     expect($html)->toContain('REAL-PROFILES', 'Rzeczywisty klient', 'Specyfikacja dla Sławka')->not->toContain('ENESA_PROFILE_CARDS');
