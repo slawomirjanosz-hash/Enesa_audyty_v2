@@ -136,6 +136,38 @@ test('offer numbers use the editable company short name', function () {
         ->and(Offer::generateNumber())->toBe('OF_PRINZ_'.now()->format('Ymd').'_002');
 });
 
+test('company display name can be saved independently of its legal name and offer prefix', function () {
+    $settings = CompanySettings::create([
+        'name' => 'PRINŻ CIESZYN SP. Z O. O.',
+        'short_name' => 'PRI',
+        'enabled_modules' => ['dashboard', 'offers'],
+    ]);
+    $admin = User::factory()->create()->assignRole('superadmin');
+    $this->actingAs($admin)->get(route('settings.company'))
+        ->assertOk()->assertSee('Wyświetlana nazwa w aplikacji');
+
+    $payload = [
+        'name' => $settings->name,
+        'short_name' => 'PRI',
+        'app_display_name' => 'PRINŻ <Cieszyn>',
+        'primary_color' => '#203D60',
+        'welcome_page_mode' => 'general',
+        'enabled_modules' => ['dashboard', 'offers'],
+    ];
+    $this->post(route('settings.company.update'), $payload)
+        ->assertRedirect(route('settings.company'))->assertSessionHasNoErrors();
+    expect($settings->fresh()->name)->toBe($payload['name'])
+        ->and($settings->fresh()->app_display_name)->toBe('PRINŻ <Cieszyn>')
+        ->and(Offer::generateNumber())->toBe('OF_PRI_'.now()->format('Ymd').'_001');
+    $this->get(route('dashboard'))->assertOk()
+        ->assertSee('<span class="sidebar-logo-text">PRINŻ &lt;Cieszyn&gt;</span>', false);
+
+    $this->post(route('settings.company.update'), array_replace($payload, ['app_display_name' => '']))
+        ->assertRedirect(route('settings.company'))->assertSessionHasNoErrors();
+    $this->get(route('dashboard'))->assertOk()
+        ->assertSee('<span class="sidebar-logo-text">PRI</span>', false);
+});
+
 test('offer sequence continues across months branding changes deleted offers and manual numbers', function () {
     $this->travelTo(Carbon::parse('2026-10-06'));
     CompanySettings::create(['name' => 'Nowa firma', 'short_name' => 'NOWA']);

@@ -356,7 +356,7 @@
                 </div>
             </div>
 
-            <div class="cf-row-full">
+            <div class="cf-row">
                 <div class="cf-group">
                     <label class="cf-label" for="short_name">Skrócona nazwa firmy</label>
                     <input id="short_name" type="text" name="short_name" class="cf-input @error('short_name') is-invalid @enderror"
@@ -364,6 +364,16 @@
                            placeholder="np. PRINZ" maxlength="20">
                     <span class="cf-hint">Używana w numerach ofert, np. OF_PRINZ_20260811_001. Pole jest zapisywane wielkimi literami; pozostaw puste, aby użyć pierwszych dwóch liter nazwy firmy.</span>
                     @error('short_name')
+                        <span class="cf-hint" style="color:#b91c1c;">{{ $message }}</span>
+                    @enderror
+                </div>
+                <div class="cf-group">
+                    <label class="cf-label" for="app_display_name">Wyświetlana nazwa w aplikacji</label>
+                    <input id="app_display_name" type="text" name="app_display_name" class="cf-input @error('app_display_name') is-invalid @enderror"
+                           value="{{ old('app_display_name', $company?->app_display_name ?? '') }}"
+                           placeholder="np. PRINŻ CIESZYN SP. Z O. O." maxlength="255">
+                    <span class="cf-hint">Nazwa przy logo w lewym menu. Nie zmienia danych firmy ani numerów ofert. Puste pole zachowuje dotychczasową nazwę: skróconą, a przy jej braku pełną.</span>
+                    @error('app_display_name')
                         <span class="cf-hint" style="color:#b91c1c;">{{ $message }}</span>
                     @enderror
                 </div>

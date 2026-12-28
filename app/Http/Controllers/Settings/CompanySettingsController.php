@@ -26,6 +26,7 @@ class CompanySettingsController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'short_name' => ['nullable', 'string', 'max:20'],
+            'app_display_name' => ['nullable', 'string', 'max:255'],
             'tagline' => ['nullable', 'string', 'max:255'],
             'offer_tagline' => ['nullable', 'string', 'max:500'],
             'email' => ['nullable', 'email', 'max:255'],

@@ -1,6 +1,6 @@
 @php
     $brandName = $appBrand?->name ?: 'ENESA';
-    $sidebarBrandName = trim((string) $appBrand?->short_name) ?: $brandName;
+    $sidebarBrandName = $appBrand?->applicationDisplayName() ?: $brandName;
     $brandColor = $appBrand?->primaryColor() ?: '#1A4D3A';
     $brandLogo = $appBrand?->logoUrl() ?: asset('Logo2.png');
     $brandCompany = \App\Models\Company::owner()->active()->first();

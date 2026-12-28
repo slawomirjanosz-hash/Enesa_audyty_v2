@@ -35,6 +35,7 @@ class CompanySettings extends Model
     protected $fillable = [
         'name',
         'short_name',
+        'app_display_name',
         'tagline',
         'offer_tagline',
         'email',
@@ -85,6 +86,12 @@ class CompanySettings extends Model
     public function offerShortName(): string
     {
         return self::normalizeShortName($this->short_name, $this->name);
+    }
+
+    public function applicationDisplayName(): string
+    {
+        return trim((string) $this->app_display_name)
+            ?: (trim((string) $this->short_name) ?: ($this->name ?: 'ENESA'));
     }
 
     public function offerTagline(): string
