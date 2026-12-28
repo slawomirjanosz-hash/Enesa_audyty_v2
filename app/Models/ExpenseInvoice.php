@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ExpenseInvoice extends Model
@@ -27,6 +28,10 @@ class ExpenseInvoice extends Model
 
     public function canBeDeletedBy(User $user, bool $accounting): bool
     {
+        if ($this->settled_at || in_array($this->workflow_status, ['settled', 'closed'], true)) {
+            return false;
+        }
+
         if ($accounting) {
             return true;
         }
@@ -68,6 +73,11 @@ class ExpenseInvoice extends Model
     public function owner(): BelongsTo
     {
         return $this->belongsTo(User::class, 'owner_id')->withTrashed();
+    }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(ExpenseAttachment::class);
     }
 
     public const PAYMENT_LABEL_SQL = "CASE WHEN payment_status = 'unpaid' THEN 'Nieopłacono' WHEN payment_status = 'partial' THEN 'Częściowo opłacona' WHEN payment_source = 'personal' THEN 'Prywatnie' WHEN payment_source = 'company' THEN 'Służbowo' WHEN payment_status IN ('paid', 'settled') THEN 'Opłacona' ELSE 'Nie wiadomo' END";

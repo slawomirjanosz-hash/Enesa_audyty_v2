@@ -31,3 +31,11 @@ document.addEventListener('submit', event => {
     form.elements.namedItem('action').value = 'returned';
     operation.disabled = true;
 });
+
+document.addEventListener('change', event => {
+    if (!event.target.matches('[data-expense-file]')) return;
+    const field = event.target.closest('[data-expense-step]');
+    const names = [...field.querySelectorAll('[data-expense-file]')]
+        .flatMap(input => [...input.files].map(file => file.name));
+    field.querySelector('[data-expense-file-names]').textContent = names.join(', ');
+});

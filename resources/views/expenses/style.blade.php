@@ -49,9 +49,24 @@
 @media(max-width:900px){.exp-table th,.exp-table td{padding-inline:4px}.exp-filters .exp-btn{padding:8px 12px}}
 @media(max-width:900px){.exp-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.exp-filters{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:767px){.exp-head h1{font-size:22px}.exp-card{padding:16px}.exp-table th:last-child{width:29%}}
+
+.exp-history-heading{margin:24px 0 12px;font-size:16px}
+.exp-history-wrap{overflow-x:auto;border:1px solid #e2e8f0;border-radius:8px}
+.exp-history{width:100%;border-collapse:collapse;font-size:13px}
+.exp-history th,.exp-history td{padding:12px 16px;text-align:left;vertical-align:top;border-bottom:1px solid #e2e8f0}
+.exp-history th{background:#f8fafc;color:#475569}
+.exp-history td:first-child{width:170px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.exp-history td:nth-child(2){width:25%}
+.exp-history tbody tr:last-child td{border-bottom:0}
+.exp-history-note{margin-top:5px;color:#64748b;white-space:pre-wrap;overflow-wrap:anywhere}
+.exp-file-input{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.exp-btn:has(.exp-file-input:focus-visible){outline:2px solid currentColor;outline-offset:3px}
+.exp-attachment-list{display:grid;gap:8px;list-style:none;padding:0;margin:16px 0}
+#expense-attachments{scroll-margin-top:100px}
+.exp-icon-btn{width:32px;height:32px;padding:5px;flex:none}
 </style>
 @endpush
 
 @push('scripts')
-<script src="{{ asset('js/expense-workflow.js') }}?v=3" defer></script>
+<script src="{{ asset('js/expense-workflow.js') }}?v=4" defer></script>
 @endpush

@@ -37,6 +37,9 @@
 @if($invoice->is_unassigned && !$invoice->owner_id && !$invoice->settled_at)
     @include('expenses.claim')
 @endif
+@if($accounting || $invoice->owner_id === auth()->id())
+<a class="exp-btn exp-icon-btn" href="{{ route('expenses.edit', ['invoice' => $invoice, 'tab' => $tab]) }}#expense-attachments" title="Zdjęcia i pliki faktury" aria-label="Zdjęcia i pliki faktury"><i class="ti ti-camera" aria-hidden="true"></i></a>
+@endif
 @include('expenses.delete', ['iconOnly' => true])
 </div></td>
 </tr>@empty<tr><td colspan="8">Brak faktur spełniających wybrane kryteria.</td></tr>@endforelse

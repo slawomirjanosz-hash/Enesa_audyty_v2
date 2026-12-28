@@ -2,12 +2,12 @@
 @section('page-title','Rozliczenia faktur — dane zakupu')
 @include('expenses.style')
 @section('content')
-<div class="exp-head"><h1>{{$invoice->exists ? 'Faktura / zakup #'.$invoice->id : ($accountingEntry ? 'Dodaj fakturę jako księgowość' : 'Dodaj zakup / fakturę')}}</h1><a class="exp-btn" href="{{route('expenses.index')}}">Wróć do rejestru</a></div>
+<div class="exp-head"><h1>{{$invoice->exists ? 'Faktura / zakup #'.$invoice->id : ($accountingEntry ? 'Dodaj fakturę jako księgowość' : 'Dodaj zakup / fakturę')}}</h1><a class="exp-btn" href="{{route('expenses.index', ['tab' => request('tab') === 'all' && $accounting ? 'all' : 'own'])}}"><i class="ti ti-arrow-left" aria-hidden="true"></i> Wstecz</a></div>
 @if(session('success'))<div class="exp-message">{{session('success')}}</div>@endif
 @if($errors->any())<div class="exp-message error" role="alert">@foreach($errors->all() as $error)<p>{{$error}}</p>@endforeach</div>@endif
 @if($invoice->is_unassigned)<div class="exp-card"><strong>Faktura do rozpoznania</strong><p>Ten zakup jest Twój? Po przypisaniu faktura będzie widoczna tylko dla Ciebie i księgowości.</p>@include('expenses.claim')</div>@endif
 @include('expenses.workflow')
-<form class="exp-card" method="POST" action="{{$invoice->exists ? route('expenses.update',$invoice) : route('expenses.store')}}" id="expense-form" data-form-draft="false" data-entry-wizard="{{!$invoice->exists && !$errors->any() && $editable ? '1' : '0'}}">@csrf <input type="hidden" name="tab" value="{{ request('tab', 'own') }}">@if($accountingEntry)<input type="hidden" name="accounting_entry" value="1">@endif @if($invoice->exists)@method('PUT')<input type="hidden" name="revision" value="{{$invoice->revision}}">@endif
+<form class="exp-card" method="POST" action="{{$invoice->exists ? route('expenses.update',$invoice) : route('expenses.store')}}" enctype="multipart/form-data" id="expense-form" data-form-draft="false" data-entry-wizard="{{!$invoice->exists && !$errors->any() && $editable ? '1' : '0'}}">@csrf <input type="hidden" name="tab" value="{{ request('tab', 'own') }}">@if($accountingEntry)<input type="hidden" name="accounting_entry" value="1">@endif @if($invoice->exists)@method('PUT')<input type="hidden" name="revision" value="{{$invoice->revision}}">@endif
 <fieldset style="border:0;padding:0" @disabled(!$editable)><div class="exp-grid">
 @include('expenses.entry-fields')
 @if($manageOwner)
@@ -20,12 +20,13 @@
 @else
 <p class="exp-field">Kupujący <strong>{{ $invoice->exists ? ($invoice->owner_name ?: 'Nieprzypisana') : auth()->user()->name }}</strong></p>
 @endif
+@unless($invoice->exists)@include('expenses.attachment-fields')@endunless
 </div>@if($editable)<p class="exp-actions">
     @unless($invoice->exists)<button type="button" class="exp-btn" data-expense-back hidden>Wstecz</button><button type="button" class="exp-btn primary" data-expense-next hidden>Dalej</button><small data-expense-progress aria-live="polite"></small>@endunless
     <button class="exp-btn primary" type="submit">Zapisz fakturę</button>
 </p>@endif</fieldset>
 @if(!$editable)<p class="exp-muted">{{$invoice->settled_at ? 'Faktura została rozliczona i jest zamknięta do edycji.' : 'Przypisz fakturę do siebie, aby uzupełnić dane swojego zakupu.'}}</p>@endif
 </form>
-@if($invoice->exists)@include('expenses.legacy-details')@include('expenses.delete')@endif
+@if($invoice->exists)@include('expenses.attachments')@include('expenses.legacy-details')@include('expenses.delete')@endif
 @endsection
 @push('scripts')<script type="module" src="{{asset('js/expense-form.js')}}?v=4"></script>@endpush

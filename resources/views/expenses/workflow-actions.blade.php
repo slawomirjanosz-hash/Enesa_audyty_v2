@@ -25,14 +25,14 @@
             @isset($tab)<input type="hidden" name="from_list" value="1"><input type="hidden" name="tab" value="{{ $tab }}">@else @if(request('tab') === 'all')<input type="hidden" name="tab" value="all">@endif @endisset
             <input type="hidden" name="action" value="closed">
             <input type="hidden" name="revision" value="{{$invoice->revision}}">
-            <button class="exp-btn primary" type="submit"><i class="ti ti-check" aria-hidden="true"></i> Potwierdź rozliczenie</button>
+            <button class="exp-btn exp-icon-btn primary" type="submit" title="Potwierdź rozliczenie" aria-label="Potwierdź rozliczenie"><i class="ti ti-check" aria-hidden="true"></i></button>
         </form>
         <form method="POST" action="{{ route('expenses.workflow', $invoice) }}" data-form-draft="false">
             @csrf
             @isset($tab)<input type="hidden" name="from_list" value="1"><input type="hidden" name="tab" value="{{ $tab }}">@else @if(request('tab') === 'all')<input type="hidden" name="tab" value="all">@endif @endisset
             <input type="hidden" name="action" value="disputed">
             <input type="hidden" name="revision" value="{{ $invoice->revision }}">
-            <button class="exp-btn" type="button" data-expense-open aria-haspopup="dialog"><i class="ti ti-message-2" aria-hidden="true"></i> Zgłoś problem</button>
+            <button class="exp-btn exp-icon-btn" type="button" data-expense-open aria-haspopup="dialog" title="Zgłoś problem" aria-label="Zgłoś problem"><i class="ti ti-message-2" aria-hidden="true"></i></button>
             <dialog class="exp-card exp-note-dialog" aria-label="Zgłoś problem">
                 <label class="exp-field">Co jest nie tak?<textarea name="note" rows="4" maxlength="1000" required autofocus></textarea></label>
                 <div class="exp-actions">

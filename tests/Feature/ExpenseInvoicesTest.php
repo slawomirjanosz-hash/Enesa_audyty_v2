@@ -332,10 +332,10 @@ test('employees can delete only their own open invoices with confirmation and a 
     $this->delete(route('expenses.destroy', $invoice), ['confirm' => 1, 'revision' => 2])->assertNotFound();
 });
 
-test('accounting can remove shared manually assigned and closed invoices without publishing them', function () {
+test('accounting can remove shared and manually assigned open invoices without publishing them', function () {
     $finance = expenseUser(true);
     $owner = expenseUser();
-    $records = [expenseRecord($owner, ['settled_at' => now()]),
+    $records = [expenseRecord($owner),
         ExpenseInvoice::create(expenseData(['is_unassigned' => true])),
         ExpenseInvoice::create(expenseData(['owner_name' => 'Ręczny kupujący', 'is_unassigned' => false]))];
     $this->actingAs($finance);
@@ -491,7 +491,9 @@ test('an accountant processes their own invoice as accounting and confirms it as
     $this->get(route('expenses.index'))->assertOk()->assertSee('Potwierdź rozliczenie');
     $this->post($workflow, ['action' => 'closed', 'revision' => 3])->assertSessionHasNoErrors();
     expect($invoice->fresh()->workflow_status)->toBe('closed');
-    $this->get(route('expenses.index'))->assertOk()->assertSee('Usuń fakturę '.$invoice->invoice_number);
+    $this->get(route('expenses.index'))->assertOk()->assertDontSee('Usuń fakturę '.$invoice->invoice_number);
+    $this->delete(route('expenses.destroy', $invoice), ['confirm' => 1, 'revision' => $invoice->fresh()->revision])->assertForbidden();
+    $this->post(route('expenses.reopen', $invoice), ['confirm' => 1, 'revision' => $invoice->fresh()->revision])->assertSessionHas('success');
     $this->delete(route('expenses.destroy', $invoice), ['confirm' => 1, 'revision' => $invoice->fresh()->revision])->assertSessionHas('success');
     $this->assertSoftDeleted('expense_invoices', ['id' => $invoice->id, 'deleted_by' => $finance->id]);
 });
@@ -510,23 +512,23 @@ test('excel imports stay outside settlement while allowing editing and deletion'
     $this->delete(route('expenses.destroy', $invoice), ['confirm' => 1, 'revision' => 2])->assertSessionHas('success');
 });
 
-test('administrators can delete closed invoices within their register access', function () {
+test('administrators cannot delete closed invoices even within their register access', function () {
     $admin = expenseUser();
     $admin->assignRole(Role::findOrCreate('admin'));
     $closed = expenseRecord($admin, ['settled_at' => now(), 'workflow_status' => 'closed', 'revision' => 1]);
     $private = expenseRecord(expenseUser(), ['settled_at' => now(), 'workflow_status' => 'closed', 'revision' => 1]);
 
-    $this->actingAs($admin)->get(route('expenses.index'))->assertOk()->assertSee('Usuń fakturę '.$closed->invoice_number);
+    $this->actingAs($admin)->get(route('expenses.index'))->assertOk()->assertDontSee('Usuń fakturę '.$closed->invoice_number);
     $this->delete(route('expenses.destroy', $private), ['confirm' => 1, 'revision' => $private->revision])->assertForbidden();
-    $this->delete(route('expenses.destroy', $closed), ['confirm' => 1, 'revision' => $closed->revision])->assertSessionHas('success');
-    $this->assertSoftDeleted('expense_invoices', ['id' => $closed->id, 'deleted_by' => $admin->id]);
+    $this->delete(route('expenses.destroy', $closed), ['confirm' => 1, 'revision' => $closed->revision])->assertForbidden();
+    expect($closed->fresh()->deleted_at)->toBeNull();
 });
 
 test('amount date and project filters combine before pagination and preserve invoice privacy', function () {
     $owner = expenseUser();
     $other = expenseUser();
     $company = Company::create(['name' => 'Filtry']);
-    $project = Project::create(['company_id' => $company->id, 'number' => 'FILTER', 'name' => 'Projekt filtr�w', 'status' => 'active']);
+    $project = Project::create(['company_id' => $company->id, 'number' => 'FILTER', 'name' => 'Projekt filtrów', 'status' => 'active']);
     expenseRecord($owner, ['invoice_number' => 'MATCH-EXACT', 'gross_amount' => 123.45, 'purchase_date' => '2026-11-02', 'project_id' => $project->id]);
     expenseRecord($owner, ['invoice_number' => 'MATCH-RANGE', 'gross_amount' => 150, 'purchase_date' => '2026-11-03', 'project_id' => $project->id]);
     expenseRecord($other, ['invoice_number' => 'PRIVATE-FILTER', 'gross_amount' => 123.45, 'purchase_date' => '2026-11-02', 'project_id' => $project->id]);
@@ -537,4 +539,69 @@ test('amount date and project filters combine before pagination and preserve inv
     $this->withHeader('X-Expense-Results', '1')->get($url.'?amount_from=123.45&amount_to=150&date_from=2026-11-02&date_to=2026-11-03&table_sort=gross_amount&table_direction=asc')
         ->assertOk()->assertSeeInOrder(['MATCH-EXACT', 'MATCH-RANGE'])->assertDontSee('PRIVATE-FILTER');
     $this->get($url.'?amount_from=200&amount_to=100')->assertSessionHasErrors('amount_to');
+});
+
+test('accounting reopens confirmed settlements while preserving history and blocking stale actions', function () {
+    $owner = expenseUser();
+    $finance = expenseUser(true);
+    foreach (['settled', 'closed'] as $status) {
+        $invoice = expenseRecord($owner, ['workflow_status' => $status, 'settled_at' => now(), 'settled_by' => $finance->id, 'settlement_amount' => 100, 'settlement_method' => 'refund']);
+        $invoice->recordWorkflow($status, $owner);
+        $invoice->save();
+        $payload = ['revision' => 1, 'confirm' => 1];
+        $this->actingAs($owner)->post(route('expenses.reopen', $invoice), $payload)->assertForbidden();
+        $this->actingAs($finance)->delete(route('expenses.destroy', $invoice), $payload)->assertForbidden();
+        $this->get(route('expenses.edit', ['invoice' => $invoice, 'tab' => 'all']))->assertOk()
+            ->assertSee('Edytuj — cofnij rozliczenie')->assertSee('Data i godzina')->assertSee('Czynność');
+        $this->post(route('expenses.reopen', $invoice), ['revision' => 2, 'confirm' => 1])->assertStatus(409);
+        $this->post(route('expenses.reopen', $invoice), $payload)->assertRedirect(route('expenses.edit', ['invoice' => $invoice, 'tab' => 'all']));
+        $invoice->refresh();
+        expect($invoice->workflow_status)->toBe('new')->and($invoice->settled_at)->toBeNull()
+            ->and($invoice->settled_by)->toBeNull()->and($invoice->settlement_method)->toBeNull()->and($invoice->settlement_amount)->toBeNull()
+            ->and($invoice->revision)->toBe(2)->and($invoice->workflow_history)->toHaveCount(2)
+            ->and($invoice->workflow_history[1]['actor_id'])->toBe($finance->id);
+        $this->post(route('expenses.reopen', $invoice), $payload)->assertStatus(409);
+        $this->actingAs($owner)->post(route('expenses.workflow', $invoice), ['action' => 'closed', 'revision' => 2])->assertStatus(409);
+        $this->actingAs($finance)->put(route('expenses.update', $invoice), expenseData(['revision' => 2, 'cost_center' => 'Poprawiony koszt']))->assertSessionHasNoErrors();
+        expect($invoice->fresh()->cost_center)->toBe('Poprawiony koszt');
+    }
+});
+
+test('invoice attachments support creation later uploads and scoped downloads', function () {
+    Storage::fake('local');
+    $owner = expenseUser();
+    $other = expenseUser();
+    $finance = expenseUser(true);
+    $this->actingAs($owner)->post(route('expenses.store'), expenseData([
+        'attachments' => [UploadedFile::fake()->image('faktura.jpg'), UploadedFile::fake()->create('faktura.pdf', 5, 'application/pdf')],
+    ]))->assertSessionHasNoErrors();
+    $invoice = ExpenseInvoice::sole();
+    expect($invoice->attachments)->toHaveCount(2);
+    foreach ($invoice->attachments as $file) {
+        Storage::disk('local')->assertExists($file->path);
+        expect($file->path)->toStartWith('documents/expense-invoices/'.$invoice->id.'/');
+        $url = route('expenses.attachments.show', [$invoice, $file->id]);
+        $this->get($url)->assertOk()->assertDownload($file->name);
+        $this->actingAs($other)->get($url)->assertForbidden();
+        $this->post(route('expenses.attachments.store', $invoice), ['attachments' => [UploadedFile::fake()->image('foreign.jpg')]])->assertForbidden();
+        $this->actingAs($finance)->get($url)->assertOk();
+        $this->actingAs($owner);
+    }
+    $invoice->update(['settled_at' => now(), 'workflow_status' => 'closed']);
+    $this->post(route('expenses.attachments.store', $invoice), ['attachments' => [UploadedFile::fake()->image('dodatkowe.png')]])->assertSessionHasNoErrors();
+    expect($invoice->fresh()->attachments)->toHaveCount(3);
+    $this->get(route('expenses.edit', $invoice))->assertOk()->assertSee('faktura.pdf')->assertSee('Wstecz');
+    $foreign = expenseRecord($owner);
+    $this->get(route('expenses.attachments.show', [$foreign, $invoice->attachments->first()->id]))->assertNotFound();
+});
+
+test('invalid attachments do not create an invoice or files and pooled files stay private', function () {
+    Storage::fake('local');
+    $owner = expenseUser();
+    $this->actingAs($owner)->post(route('expenses.store'), expenseData([
+        'attachments' => [UploadedFile::fake()->create('script.html', 3, 'text/html')],
+    ]))->assertSessionHasErrors('attachments.0');
+    expect(ExpenseInvoice::count())->toBe(0)->and(Storage::disk('local')->allFiles())->toBeEmpty();
+    $invoice = expenseRecord($owner, ['owner_id' => null, 'is_unassigned' => true]);
+    $this->post(route('expenses.attachments.store', $invoice), ['attachments' => [UploadedFile::fake()->image('pool.jpg')]])->assertForbidden();
 });

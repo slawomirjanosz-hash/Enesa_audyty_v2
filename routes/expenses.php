@@ -15,4 +15,7 @@ Route::prefix('expenses')->name('expenses.')->middleware(['auth', 'staff.role', 
     Route::post('/{invoice}/claim', [ExpenseInvoiceController::class, 'claim'])->name('claim');
     Route::post('/{invoice}/settle', [ExpenseInvoiceController::class, 'settle'])->name('settle');
     Route::post('/{invoice}/workflow', [ExpenseInvoiceController::class, 'workflow'])->name('workflow');
+    Route::post('/{invoice}/reopen', [ExpenseInvoiceController::class, 'reopen'])->name('reopen');
+    Route::post('/{invoice}/attachments', [ExpenseInvoiceController::class, 'uploadAttachments'])->name('attachments.store');
+    Route::get('/{invoice}/attachments/{attachment}', [ExpenseInvoiceController::class, 'attachment'])->whereNumber('attachment')->name('attachments.show');
 });

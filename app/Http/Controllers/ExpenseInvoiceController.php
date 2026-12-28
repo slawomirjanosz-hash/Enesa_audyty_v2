@@ -12,6 +12,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -62,7 +63,7 @@ class ExpenseInvoiceController extends Controller
             $to = $filters[$prefix.'_to'] ?? null;
             if ($from !== null && $to !== null) {
                 if ($from > $to) {
-                    throw ValidationException::withMessages([$prefix.'_to' => 'Warto�� ko�cowa nie mo�e by� mniejsza od pocz�tkowej.']);
+                    throw ValidationException::withMessages([$prefix.'_to' => 'Wartość końcowa nie może być mniejsza od początkowej.']);
                 }
                 if ($prefix === 'date') {
                     $query->whereDate($column, '>=', $from)->whereDate($column, '<=', $to);
@@ -182,6 +183,7 @@ class ExpenseInvoiceController extends Controller
         $manageOwner = $accountingEntry || ($invoice->exists && $accounting && $invoice->owner_id !== $request->user()->id);
         $employees = User::where('is_active', true)->whereHas('roles')->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', ['client_admin', 'client_user']))->orderBy('name')->get(['id', 'name']);
         $projects = $this->expenseProjects($request->user())->orderBy('name')->get(['id', 'name', 'number']);
+        $invoice->load('attachments');
 
         return view('expenses.form', compact('invoice', 'accounting', 'editable', 'employees', 'projects', 'accountingEntry', 'manageOwner'));
     }
@@ -346,7 +348,7 @@ class ExpenseInvoiceController extends Controller
         abort_if($request->boolean('accounting_entry') && ! $this->accounting($request->user()), 403);
         $invoice = new ExpenseInvoice($this->data($request) + ['created_by' => $request->user()->id]);
         $invoice->recordWorkflow('new', $request->user());
-        $invoice->save();
+        $this->persistAttachments($request, $invoice);
 
         return redirect()->route('expenses.index', $request->boolean('accounting_entry') ? ['tab' => 'all'] : [])->with('success', 'Zakup został zapisany.');
     }
@@ -464,6 +466,80 @@ class ExpenseInvoiceController extends Controller
         }
 
         return redirect()->route('expenses.edit', ['invoice' => $invoice] + ($request->input('tab') === 'all' && $this->accounting($user) ? ['tab' => 'all'] : []))->with('success', 'Status: '.ExpenseInvoice::WORKFLOW[$action].'.');
+    }
+
+    public function reopen(Request $request, ExpenseInvoice $invoice)
+    {
+        $this->access($request->user());
+        abort_unless($this->accounting($request->user()), 403);
+        $request->validate(['revision' => ['required', 'integer'], 'confirm' => ['required', 'accepted']]);
+        DB::transaction(function () use ($request, $invoice): void {
+            $current = ExpenseInvoice::lockForUpdate()->findOrFail($invoice->id);
+            abort_if($current->isExcelImport(), 409, 'Faktura z Excela jest poza obiegiem rozliczenia.');
+            abort_unless($current->revision === (int) $request->input('revision'), 409, 'Faktura została zmieniona. Odśwież stronę.');
+            abort_unless($current->settled_at || in_array($current->workflow_status, ['settled', 'closed'], true), 409);
+            $current->forceFill(['settled_at' => null, 'settled_by' => null, 'settlement_amount' => null, 'settlement_method' => null]);
+            $current->recordWorkflow('new', $request->user(), 'Cofnięto rozliczenie. Faktura ponownie do rozliczenia.');
+            $current->revision++;
+            $current->save();
+        });
+
+        return redirect()->route('expenses.edit', ['invoice' => $invoice, 'tab' => 'all'])->with('success', 'Rozliczenie cofnięte. Możesz edytować fakturę i rozpocząć jej obieg od nowa.');
+    }
+
+    public function uploadAttachments(Request $request, ExpenseInvoice $invoice)
+    {
+        $this->access($request->user());
+        abort_unless($this->accounting($request->user()) || $invoice->owner_id === $request->user()->id, 403);
+        $request->validate(['attachments' => ['required', 'array', 'min:1', 'max:10']]);
+        $this->persistAttachments($request, $invoice);
+
+        return back()->with('success', 'Załączniki zostały dodane do faktury.');
+    }
+
+    private function persistAttachments(Request $request, ExpenseInvoice $invoice): void
+    {
+        $request->validate([
+            'attachments' => ['nullable', 'array', 'max:10'],
+            'attachments.*' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:10240'],
+        ]);
+        $paths = [];
+        try {
+            DB::transaction(function () use ($request, $invoice, &$paths): void {
+                if ($invoice->exists) {
+                    $current = ExpenseInvoice::lockForUpdate()->findOrFail($invoice->id);
+                    abort_unless($this->accounting($request->user()) || $current->owner_id === $request->user()->id, 403);
+                } else {
+                    $invoice->save();
+                }
+                foreach ($request->file('attachments', []) as $file) {
+                    $path = $file->store('documents/expense-invoices/'.$invoice->id, 'local');
+                    if ($path === false) {
+                        throw new \RuntimeException('Nie udało się zapisać załącznika.');
+                    }
+                    $paths[] = $path;
+                    $invoice->attachments()->create([
+                        'uploaded_by' => $request->user()->id,
+                        'path' => $path,
+                        'name' => mb_substr($file->getClientOriginalName(), 0, 255),
+                        'mime_type' => $file->getMimeType(),
+                    ]);
+                }
+            });
+        } catch (\Throwable $exception) {
+            Storage::disk('local')->delete($paths);
+            throw $exception;
+        }
+    }
+
+    public function attachment(Request $request, ExpenseInvoice $invoice, int $attachment)
+    {
+        $this->access($request->user());
+        abort_unless($this->accounting($request->user()) || $invoice->owner_id === $request->user()->id, 403);
+        $file = $invoice->attachments()->findOrFail($attachment);
+        abort_unless(Storage::disk('local')->exists($file->path), 404);
+
+        return Storage::disk('local')->download($file->path, $file->name, ['Content-Type' => $file->mime_type, 'X-Content-Type-Options' => 'nosniff']);
     }
 
     public function destroy(Request $request, ExpenseInvoice $invoice)
