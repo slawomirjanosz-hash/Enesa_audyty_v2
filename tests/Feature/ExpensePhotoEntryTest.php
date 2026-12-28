@@ -37,9 +37,10 @@ test('photo payment proposals require evidence and cannot settle an invoice', fu
     expect(ExpenseInvoice::count())->toBe(0);
 })->with([['paid', 'Zapłacono 123 zł', 'paid'], ['partial', 'Zapłacono 50 zł, pozostało 73 zł', 'partial'], ['unpaid', 'Nie zapłacono', 'unpaid'], ['paid', null, null], [null, null, null], ['settled', 'Zapłacono', null]]);
 
-test('purchase entry opens the manual wizard without photo controls', function () {
+test('purchase entry offers optional camera and file attachments at the end of the wizard', function () {
     $this->actingAs(expensePhotoUser())->get(route('expenses.create'))->assertOk()
         ->assertSee('data-entry-wizard="1"', false)
-        ->assertDontSee('Zrób zdjęcie')->assertDontSee('Wybierz z galerii')->assertDontSee('Wybierz zdjęcie z dysku')
-        ->assertDontSee('type="file"', false)->assertDontSee('expense-scan.js');
+        ->assertSee('Zrób zdjęcie')->assertSee('Wybierz pliki')
+        ->assertSeeInOrder(['name="description"', 'capture="environment"', 'accept="image/jpeg,image/png,image/webp,application/pdf"', 'Zapisz fakturę'], false)
+        ->assertDontSee('expense-scan.js');
 });
