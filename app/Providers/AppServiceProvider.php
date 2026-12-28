@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\CompanySettings;
 use App\Models\HrLeave;
 use App\Models\User;
+use App\Services\AccountPasswordLink;
 use App\Services\ActivityLogService;
 use App\Services\HrAttendanceService;
 use App\Services\SuperadminSmsService;
@@ -65,7 +66,7 @@ class AppServiceProvider extends ServiceProvider
                 'notificationTitle' => 'Resetowanie hasła',
                 'notificationText' => 'Otrzymaliśmy prośbę o zmianę hasła do Twojego konta. Jeśli jej nie wysyłano, zignoruj tę wiadomość.',
                 'actionText' => 'Ustaw nowe hasło',
-                'actionUrl' => route('password.reset', ['token' => $token, 'email' => $notifiable->getEmailForPasswordReset()]),
+                'actionUrl' => app(AccountPasswordLink::class)->url($notifiable, $token),
                 'notificationNote' => 'Link wygaśnie po '.config('auth.passwords.'.config('auth.defaults.passwords').'.expire').' minutach.',
             ])->withSymfonyMessage(fn ($message) => $message->getHeaders()->addTextHeader('X-App-Private-Auth-Link', '1'));
         });

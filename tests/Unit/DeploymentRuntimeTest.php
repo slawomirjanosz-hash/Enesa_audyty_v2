@@ -17,4 +17,5 @@ test('deployment starts concurrent workers without reload and warms runtime cach
     expect(strpos($script, 'php artisan migrate --force'))->toBeLessThan(strpos($script, 'bash deploy/task-reminder-worker.sh'));
     expect(file_get_contents($root.'/deploy/web.sh'))->toContain('exec frankenphp run');
     expect(file_get_contents($root.'/deploy/Caddyfile'))->toContain('php_server', '/app/public', ':{$PORT:8000}');
+    expect(file_get_contents($root.'/Dockerfile.documents'))->toContain('FROM dunglas/frankenphp:1-php8.3-bookworm');
 });

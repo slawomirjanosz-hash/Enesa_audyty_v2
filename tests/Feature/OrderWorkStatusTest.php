@@ -13,6 +13,7 @@ use App\Modules\Orders\Models\OrderMailbox;
 use App\Modules\Orders\Services\MailProvider;
 use App\Modules\Orders\Services\OrderInbox;
 use App\Modules\Orders\Services\OrderMailSync;
+use Illuminate\Contracts\Queue\Job;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -102,6 +103,22 @@ test('receive failures timeouts and stale jobs never claim that checking succeed
     $this->travel(11)->minutes();
     $this->getJson(route('orders.case.work.status', $order))->assertJsonPath('receive.status', 'unknown')->assertJsonPath('receive.busy', false);
 });
+
+test('a queued receive failure is released with bounded backoff without exposing provider details', function (int $attempt, int $delay) {
+    [$owner, $order, $box] = mailWorkFixture();
+    $provider = Mockery::mock(MailProvider::class);
+    $provider->shouldReceive('receive')->once()->andThrow(new RuntimeException('PRIVATE_CONNECTION_DETAILS'));
+    $this->app->instance(MailProvider::class, $provider);
+    $job = Mockery::mock(Job::class);
+    $job->shouldReceive('getConnectionName')->andReturn('database');
+    $job->shouldReceive('attempts')->andReturn($attempt);
+    $job->shouldReceive('release')->once()->with($delay);
+    $sync = new SyncOrderMailbox($box->id);
+    $sync->setJob($job);
+    $sync->handle(new OrderInbox);
+    expect(app(OrderMailSync::class)->state($box->id)['status'])->toBe('queued');
+    $this->actingAs($owner)->getJson(route('orders.case.work.status', $order))->assertOk()->assertJsonPath('receive.status', 'running')->assertJsonPath('receive.busy', true)->assertDontSee('PRIVATE_CONNECTION_DETAILS');
+})->with([[1, 60], [2, 180]]);
 
 test('manual receipt cannot expand case access or bypass mailbox and installation settings', function () {
     [$owner, $order, $box] = mailWorkFixture();

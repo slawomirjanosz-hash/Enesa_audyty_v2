@@ -11,7 +11,7 @@ WORKDIR /speech
 COPY deploy/install-dictation.sh ./install.sh
 RUN bash install.sh
 
-FROM php:8.3-cli-bookworm
+FROM dunglas/frankenphp:1-php8.3-bookworm
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git unzip ca-certificates libzip-dev libpng-dev libjpeg62-turbo-dev libfreetype6-dev libicu-dev libonig-dev libpq-dev \
     libreoffice-writer libreoffice-impress poppler-utils fonts-liberation fonts-crosextra-carlito fonts-dejavu-core imagemagick ffmpeg libgomp1 \
@@ -26,7 +26,8 @@ COPY --from=assets /app/public/build ./public/build
 COPY --from=speech /speech/.runtime/dictation ./.runtime/dictation
 RUN mkdir -p storage/app/private storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs \
     && composer install --no-dev --classmap-authoritative --no-interaction \
-    && chown -R www-data:www-data storage bootstrap/cache public
+    && mkdir -p /data /config \
+    && chown -R www-data:www-data storage bootstrap/cache public /data /config
 ENV LIBREOFFICE_BINARY=libreoffice
 USER www-data
 CMD ["bash", "deploy/start.sh"]

@@ -10,6 +10,7 @@ use App\Services\DocumentFileStore;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 test('nested persistent volume migration preserves verified originals and is repeatable', function () {
@@ -57,6 +58,13 @@ test('password setup links use expiring single use broker tokens bound to the re
     $url = app(AccountPasswordLink::class)->for($user);
     $this->travel(config('auth.passwords.users.expire') + 1)->minutes();
     expect(Password::broker()->tokenExists($user, basename(parse_url($url, PHP_URL_PATH))))->toBeFalse();
+});
+
+test('password links cannot be redirected by a forged request host', function () {
+    config(['app.url' => 'https://trusted-company.example.test', 'app.canonical_url' => null]);
+    URL::forceRootUrl('https://untrusted.example.test');
+    $url = app(AccountPasswordLink::class)->for(User::factory()->create());
+    expect($url)->toStartWith('https://trusted-company.example.test/reset-password/')->not->toContain('untrusted');
 });
 
 test('recovery restores exact database bytes without rewriting existing files or historical records', function () {

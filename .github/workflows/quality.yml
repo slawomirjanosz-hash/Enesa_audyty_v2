@@ -103,8 +103,22 @@ jobs:
         run: docker build -f Dockerfile.documents -t legal-document-engine .
       - name: Check document runtime
         run: |
+          docker run --rm legal-document-engine frankenphp validate --config /app/deploy/Caddyfile --adapter caddyfile
           docker run --rm legal-document-engine libreoffice --headless --version
           docker run --rm legal-document-engine php -r 'foreach (["zip","gd","pdo_pgsql","pcntl"] as $e) { if (!extension_loaded($e)) exit(1); }'
+      - name: Test production HTTP server as application user
+        run: |
+          docker run --rm --entrypoint bash legal-document-engine -c '
+            export PORT=8090
+            bash deploy/web.sh &
+            server=$!
+            trap "kill $server 2>/dev/null || true" EXIT
+            for attempt in {1..20}; do
+              if php -r '\''$body=@file_get_contents("http://127.0.0.1:8090/offline.html"); exit(is_string($body) && str_contains($body,"<html") ? 0 : 1);'\''; then exit 0; fi
+              kill -0 "$server" || exit 1
+              sleep 1
+            done
+            exit 1'
       - name: Test real server dictation in WebM and MP4
         run: |
           sudo apt-get update && sudo apt-get install -y --no-install-recommends espeak-ng ffmpeg

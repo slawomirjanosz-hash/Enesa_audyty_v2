@@ -58,9 +58,17 @@ class SyncOrderMailbox implements ShouldBeUnique, ShouldQueue
             $work->mark($this->mailboxId, 'ready');
         } catch (\Throwable $e) {
             $box->update(['sync_status' => 'Błąd pobierania. Sprawdź połączenie, reguły i dane dostępowe.']);
-            $work->mark($this->mailboxId, $this->attempts() < $this->tries ? 'queued' : 'failed');
             Log::warning('orders.mail.sync_failed', ['mailbox_id' => $this->mailboxId, 'error_type' => get_class($e)]);
-            throw $e;
+            if ($this->job && $this->job->getConnectionName() !== 'sync' && $this->attempts() < $this->tries) {
+                $work->mark($this->mailboxId, 'queued');
+                $delays = $this->backoff();
+                $this->release($delays[min(max(0, $this->attempts() - 1), count($delays) - 1)]);
+            } else {
+                $work->mark($this->mailboxId, 'failed');
+                if ($this->job) {
+                    $this->fail($e);
+                }
+            }
         }
     }
 
