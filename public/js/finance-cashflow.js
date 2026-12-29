@@ -4,9 +4,10 @@
     const emptyRow = () => ({invoice: 0, cost: 0, plannedInvoice: 0, plannedCost: 0});
 
     class FinanceChartRange {
-        constructor(items) {
+        constructor(items, period = null) {
             this.items = items;
-            this.mode = 'month';
+            this.period = period;
+            this.mode = period ? 'project' : 'month';
             this.anchor = this.latest();
             this.selection = null;
         }
@@ -14,6 +15,16 @@
             return this.items.map(item => item.date).sort().at(-1) || iso(new Date());
         }
         bounds() {
+            if (this.mode === 'project') {
+                const dates = this.items.map(item => item.date).sort();
+                let start = this.period?.start || dates[0] || this.period?.end || iso(new Date());
+                let end = this.period?.end || dates.at(-1) || start;
+                if (end < start) {
+                    if (this.period?.start) end = start;
+                    else start = end;
+                }
+                return [start, end];
+            }
             const start = dateOf(this.anchor), end = dateOf(this.anchor);
             if (this.mode === 'year') {
                 start.setUTCMonth(0, 1);
@@ -29,11 +40,12 @@
             return [iso(start), iso(end)];
         }
         setMode(mode) {
-            if (!['day', 'week', 'month', 'year'].includes(mode)) return;
+            if (!['project', 'day', 'week', 'month', 'year'].includes(mode)) return;
             this.mode = mode;
             this.selection = null;
         }
         move(direction) {
+            if (this.mode === 'project') return;
             const date = dateOf(this.bounds()[0]);
             if (this.mode === 'year') date.setUTCFullYear(date.getUTCFullYear() + direction);
             else if (this.mode === 'month') date.setUTCMonth(date.getUTCMonth() + direction);
@@ -43,6 +55,7 @@
         }
         reset() {
             this.anchor = this.latest();
+            if (this.period) this.mode = 'project';
             this.selection = null;
         }
         select(edge, index, length) {
@@ -86,7 +99,10 @@
 })();
 
 window.createFinanceCashflow = function(projectFinanceItems, projectContractValue) {
-const model = new window.FinanceChartRange(projectFinanceItems);
+const canvas = document.getElementById('project-cashflow-chart');
+const period = canvas?.dataset?.financeStart !== undefined
+    ? {start: canvas.dataset.financeStart, end: canvas.dataset.financeEnd} : null;
+const model = new window.FinanceChartRange(projectFinanceItems, period);
 const cashflowState = {cumulative:true};
 let projectCashflowChart=null,projectCashflowOverview=null;
 function renderProjectCashflow() {
@@ -147,6 +163,11 @@ function renderCashflowOverview(allRows, pageSize) {
 function initProjectCashflow() { if (!projectCashflowChart) renderProjectCashflow(); }
 
 function syncControls(allRows, offset, size) {
+    document.querySelectorAll('.cashflow-mode').forEach(button => button.classList.toggle('active', button.dataset.mode === model.mode));
+    ['cashflow-prev', 'cashflow-next'].forEach(id => {
+        const button = document.getElementById(id);
+        if (button) button.hidden = model.mode === 'project';
+    });
     ['start','end'].forEach((edge, index) => {
         const input = document.getElementById('cashflow-' + edge);
         if (!input) return;

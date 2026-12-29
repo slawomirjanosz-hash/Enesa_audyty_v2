@@ -243,11 +243,11 @@
             <div id="project-cashflow-content" {{$financeChartData->isEmpty()?'hidden':''}}>
                 <div class="chart-toolbar">
                     <span class="tool-label">Widok:</span>
-                    @foreach(['day'=>'Dzień','week'=>'Tydzień','month'=>'Miesiąc','year'=>'Rok'] as $mode=>$label)<button type="button" class="tool-btn cashflow-mode {{$mode==='month'?'active':''}}" data-mode="{{$mode}}">{{$label}}</button>@endforeach
+                    @foreach(['project'=>'Cały projekt','day'=>'Dzień','week'=>'Tydzień','month'=>'Miesiąc','year'=>'Rok'] as $mode=>$label)<button type="button" class="tool-btn cashflow-mode {{$mode==='project'?'active':''}}" data-mode="{{$mode}}">{{$label}}</button>@endforeach
                     <button type="button" class="tool-btn" id="cashflow-prev">‹ Wcześniej</button><span class="chart-range" id="cashflow-range"></span><button type="button" class="tool-btn" id="cashflow-next">Dalej ›</button>
                     <button type="button" class="tool-btn active" id="cashflow-cumulative">Narastająco</button><button type="button" class="tool-btn" id="cashflow-reset">Resetuj</button>
                 </div>
-                <div class="chart-shell"><canvas id="project-cashflow-chart"></canvas></div>
+                <div class="chart-shell"><canvas id="project-cashflow-chart" data-finance-start="{{ $project->start_date?->format('Y-m-d') }}" data-finance-end="{{ $project->end_date?->format('Y-m-d') }}"></canvas></div>
 @include('partials.finance-chart-range')
                 <div class="chart-overview-shell"><canvas id="project-cashflow-overview"></canvas></div>
             </div>
@@ -355,11 +355,11 @@
         @if($financeChartData->isEmpty())<div class="empty">Dodaj koszt lub fakturę, aby zobaczyć interaktywny wykres.</div>@else
         <div class="chart-toolbar">
             <span class="tool-label">Widok:</span>
-            @foreach(['day'=>'Dzień','week'=>'Tydzień','month'=>'Miesiąc','year'=>'Rok'] as $mode=>$label)<button type="button" class="tool-btn cashflow-mode {{$mode==='month'?'active':''}}" data-mode="{{$mode}}">{{$label}}</button>@endforeach
+            @foreach(['project'=>'Cały projekt','day'=>'Dzień','week'=>'Tydzień','month'=>'Miesiąc','year'=>'Rok'] as $mode=>$label)<button type="button" class="tool-btn cashflow-mode {{$mode==='project'?'active':''}}" data-mode="{{$mode}}">{{$label}}</button>@endforeach
             <button type="button" class="tool-btn" id="cashflow-prev">‹ Wcześniej</button><span class="chart-range" id="cashflow-range"></span><button type="button" class="tool-btn" id="cashflow-next">Dalej ›</button>
             <button type="button" class="tool-btn active" id="cashflow-cumulative">Narastająco</button><button type="button" class="tool-btn" id="cashflow-reset">Resetuj</button>
         </div>
-        <div class="chart-shell"><canvas id="project-cashflow-chart"></canvas></div>
+        <div class="chart-shell"><canvas id="project-cashflow-chart" data-finance-start="{{ $project->start_date?->format('Y-m-d') }}" data-finance-end="{{ $project->end_date?->format('Y-m-d') }}"></canvas></div>
 @include('partials.finance-chart-range')
         @endif
     </div>
