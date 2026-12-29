@@ -24,4 +24,7 @@ test('finance charts receive workspace dates and default seven day resolution wi
         ->and($xpath->query('//input[@id="cashflow-resolution" and @type="number" and @value="7" and @min="1" and @step="1"]')->length)->toBe(1)
         ->and($xpath->query('//button[contains(@class,"cashflow-mode")]')->length)->toBe(0)
         ->and($xpath->query('//*[@id="cashflow-prev" or @id="cashflow-next"]')->length)->toBe(0);
+    expect($xpath->query('//*[@id="cashflow-legend"]//button[@data-cashflow-series and @aria-pressed="true"]')->length)->toBe(7)
+        ->and($xpath->query('//*[@id="cashflow-simulation" and @hidden and @role="status"]')->length)->toBe(1)
+        ->and($xpath->query('//button[@id="cashflow-reset"]')->length)->toBe(1);
 })->with(['projects', 'audits']);

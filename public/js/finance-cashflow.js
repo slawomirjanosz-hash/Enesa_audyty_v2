@@ -82,7 +82,36 @@ const canvas = document.getElementById('project-cashflow-chart');
 const period = canvas?.dataset?.financeStart !== undefined
     ? {start: canvas.dataset.financeStart, end: canvas.dataset.financeEnd} : null;
 const model = new window.FinanceChartRange(projectFinanceItems, period);
-const cashflowState = {cumulative:true};
+const cashflowState = {cumulative:true, series:Array(7).fill(0)};
+const seriesLabels = ['Faktury', 'Koszty', 'Planowane faktury', 'Planowane koszty', 'Zysk / strata', 'Prognozowany wynik', 'Wartość kontraktu'];
+const legend = document.getElementById('cashflow-legend');
+const legendButtons = [...(legend?.querySelectorAll('[data-cashflow-series]') || [])];
+const included = (index, value) => cashflowState.series[index] === 2 ? 0 : value;
+function syncLegend() {
+    legendButtons.forEach(button => {
+        const index = Number(button.dataset.cashflowSeries), state = cashflowState.series[index];
+        const status = state === 0 ? 'Widoczny' : state === 1 ? 'Ukryty' : (index < 4 ? 'Pominięty w obliczeniach' : 'Wyłączony');
+        const next = state === 0 ? 'Ukryj na wykresie' : state === 1 ? (index < 4 ? 'Pomiń w obliczeniach symulacji' : 'Wyłącz serię') : 'Przywróć';
+        button.dataset.state = ['visible', 'hidden', 'excluded'][state];
+        button.setAttribute('aria-pressed', state === 0 ? 'true' : 'false');
+        button.setAttribute('aria-label', `${seriesLabels[index]}: ${status}. ${next}.`);
+        button.title = next;
+        const badge = button.querySelector('[data-cashflow-series-state]');
+        if (badge) {badge.hidden = state === 0; badge.textContent = status;}
+    });
+    const excluded = seriesLabels.filter((_, index) => cashflowState.series[index] === 2);
+    const notice = document.getElementById('cashflow-simulation');
+    if (notice) {
+        notice.hidden = excluded.length === 0;
+        notice.textContent = excluded.length ? 'Symulacja — pominięto: ' + excluded.join(', ') + '. Rzeczywiste podsumowania i rejestr finansowy pozostają bez zmian.' : '';
+    }
+    canvas?.setAttribute('aria-label', excluded.length ? 'Wykres finansowy — symulacja. Pominięto: ' + excluded.join(', ') : 'Wykres finansowy');
+}
+legendButtons.forEach(button => button.addEventListener('click', () => {
+    const index = Number(button.dataset.cashflowSeries);
+    cashflowState.series[index] = (cashflowState.series[index] + 1) % 3;
+    renderProjectCashflow();
+}));
 let projectCashflowChart=null,projectCashflowOverview=null;
 function renderProjectCashflow() {
     if (typeof Chart === 'undefined') return;
@@ -106,7 +135,10 @@ function renderProjectCashflow() {
     const invoice = [], cost = [], plannedInvoice = [], plannedCost = [], result = [], forecast = [], contract = [];
     rows.forEach(([, row]) => {
         if (cashflowState.cumulative) {invoiceTotal += row.invoice; costTotal += row.cost; plannedInvoiceTotal += row.plannedInvoice; plannedCostTotal += row.plannedCost;} else {invoiceTotal = row.invoice; costTotal = row.cost; plannedInvoiceTotal = row.plannedInvoice; plannedCostTotal = row.plannedCost;}
-        invoice.push(invoiceTotal); cost.push(costTotal); plannedInvoice.push(plannedInvoiceTotal); plannedCost.push(plannedCostTotal); result.push(invoiceTotal - costTotal); forecast.push(invoiceTotal + plannedInvoiceTotal - costTotal - plannedCostTotal); contract.push(projectContractValue);
+        invoice.push(invoiceTotal); cost.push(costTotal); plannedInvoice.push(plannedInvoiceTotal); plannedCost.push(plannedCostTotal);
+        result.push(included(0, invoiceTotal) - included(1, costTotal));
+        forecast.push(included(0, invoiceTotal) + included(2, plannedInvoiceTotal) - included(1, costTotal) - included(3, plannedCostTotal));
+        contract.push(projectContractValue);
     });
     const context = document.getElementById('project-cashflow-chart');
     const range = document.getElementById('cashflow-range');
@@ -121,9 +153,13 @@ function renderProjectCashflow() {
             {type:'line', label:'Zysk / strata', stack:'result', data:result, borderColor:'#2563eb', backgroundColor:'#2563eb', borderWidth:3, pointRadius:4, tension:.25},
             {type:'line', label:'Prognozowany wynik', stack:'forecast', data:forecast, borderColor:'#7c3aed', backgroundColor:'#7c3aed', borderDash:[7,5], borderWidth:2, pointRadius:2, tension:.25},
             {type:'line', label:'Wartość kontraktu', stack:'contract', data:contract, borderColor:'#64748b', borderDash:[3,5], borderWidth:1, pointRadius:0},
-        ]},
-        options: {responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false}, plugins:{tooltip:{callbacks:{label:context => context.dataset.label + ': ' + Number(context.raw).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' zł'}}}, scales:{y:{stacked:true,beginAtZero:true,ticks:{callback:value => Number(value).toLocaleString('pl-PL') + ' zł'}},x:{stacked:true,ticks:{maxTicksLimit:12},grid:{display:false}}}},
+        ].map((dataset, index) => ({...dataset, hidden:cashflowState.series[index] !== 0,
+            data:cashflowState.series[index] === 2 ? dataset.data.map(() => null) : dataset.data,
+            label:dataset.label + (cashflowState.series.some(state => state === 2) && [4,5].includes(index) ? ' (symulacja)' : ''),
+        }))},
+        options: {responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false}, plugins:{legend:{display:false},tooltip:{callbacks:{label:context => context.dataset.label + ': ' + Number(context.raw).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' zł'}}}, scales:{y:{stacked:true,beginAtZero:true,ticks:{callback:value => Number(value).toLocaleString('pl-PL') + ' zł'}},x:{stacked:true,ticks:{maxTicksLimit:12},grid:{display:false}}}},
     });
+    syncLegend();
     renderCashflowOverview(allRows, dailyRows.length);
     syncControls(allRows, offset, dailyRows.length);
     range.textContent = dailyRows.length ? model.label(dailyRows[0][0]) + ' – ' + model.label(dailyRows.at(-1)[0]) : 'Brak danych';
@@ -132,7 +168,7 @@ function renderCashflowOverview(allRows, pageSize) {
     const canvas = document.getElementById('project-cashflow-overview');
     if (!canvas) return;
     let balance = 0;
-    const values = allRows.map(([, row]) => balance += row.invoice + row.plannedInvoice - row.cost - row.plannedCost);
+    const values = allRows.map(([, row]) => balance += included(0, row.invoice) + included(2, row.plannedInvoice) - included(1, row.cost) - included(3, row.plannedCost));
     projectCashflowOverview?.destroy();
     projectCashflowOverview = new Chart(canvas, {
         type:'line',
@@ -143,6 +179,8 @@ function renderCashflowOverview(allRows, pageSize) {
 function initProjectCashflow() { if (!projectCashflowChart) renderProjectCashflow(); }
 
 function syncControls(allRows, offset, size) {
+    const cumulative = document.getElementById('cashflow-cumulative');
+    if (cumulative) {cumulative.classList.toggle('active', cashflowState.cumulative); cumulative.textContent = cashflowState.cumulative ? 'Narastająco' : 'W okresie';}
     const resolution = document.getElementById('cashflow-resolution');
     if (resolution) resolution.value = model.resolution;
     ['start','end'].forEach((edge, index) => {
@@ -162,7 +200,7 @@ resolutionInput?.addEventListener('input', event => {
 resolutionInput?.addEventListener('change', event => {
     if (!model.setResolution(event.currentTarget.value)) event.currentTarget.value = model.resolution;
 });
-document.getElementById('cashflow-reset')?.addEventListener('click', () => {model.reset();renderProjectCashflow();});
+document.getElementById('cashflow-reset')?.addEventListener('click', () => {model.reset();cashflowState.series.fill(0);cashflowState.cumulative=true;renderProjectCashflow();});
 document.getElementById('cashflow-cumulative')?.addEventListener('click', event => {cashflowState.cumulative = !cashflowState.cumulative;event.currentTarget.classList.toggle('active',cashflowState.cumulative);event.currentTarget.textContent = cashflowState.cumulative ? 'Narastająco' : 'W okresie';renderProjectCashflow();});
 ['start','end'].forEach(edge => document.getElementById('cashflow-' + edge)?.addEventListener('input', event => {
     model.select(edge, event.currentTarget.value, model.data().allRows.length);

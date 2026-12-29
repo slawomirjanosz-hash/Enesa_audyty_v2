@@ -7,13 +7,22 @@ const code = readFileSync(new URL('../../public/js/finance-cashflow.js', import.
 function fixture(items, period = null) {
     const window = {}, elements = new Map(), charts = [];
     const element = id => {
-        if (!elements.has(id)) elements.set(id, {id, listeners:{}, classList:{toggle(){}}, addEventListener(event, callback){this.listeners[event]=callback;},setAttribute(){}});
+        if (!elements.has(id)) elements.set(id, {id, dataset:{}, listeners:{}, classList:{toggle(){}}, addEventListener(event, callback){this.listeners[event]=callback;},setAttribute(){},querySelectorAll(){return [];}});
         return elements.get(id);
     };
     if (period) element('project-cashflow-chart').dataset = {financeStart:period.start||'',financeEnd:period.end||''};
+    const buttons = Array.from({length:7}, (_, index) => {
+        const button = element('series-'+index);
+        button.dataset.cashflowSeries = String(index);
+        button.querySelector = () => element('series-state-'+index);
+        return button;
+    });
+    element('cashflow-legend').querySelectorAll = () => buttons;
     class Chart {constructor(canvas, config){this.config=config;charts.push(this);}destroy(){}}
     vm.runInNewContext(code,{window,Chart,document:{getElementById:element}});
-    return {window,model:new window.FinanceChartRange(items,period),element,charts,items};
+    return {window,model:new window.FinanceChartRange(items,period),element,charts,items,buttons,
+        click:index=>buttons[index].listeners.click(), main:()=>charts.at(-2).config,
+    };
 }
 const invoice = (date, amount=100, status='issued') => ({date,amount,status,type:'invoice'});
 const period = {start:'2026-11-23',end:'2026-12-02'};
@@ -115,4 +124,78 @@ test('empty financial data and pages without chart elements are safe and both mo
     for(const path of ['resources/views/projects/show.blade.php','public/js/audit-finance.js']){
         assert.match(readFileSync(new URL('../../'+path,import.meta.url),'utf8'),/window.createFinanceCashflow\(projectFinanceItems, projectContractValue\)/);
     }
+});
+
+test('three clicks hide costs then exclude them from results and overview then restore them without changing records', () => {
+    const f=fixture(entries(),period), original=JSON.stringify(f.items);
+    f.element('finance-kpi-result').textContent='185,00 zł';
+    f.window.createFinanceCashflow(f.items,300).render();
+    assert.equal(f.main().data.datasets[4].data.at(-1),185);
+    f.click(1);
+    assert.equal(f.buttons[1].dataset.state,'hidden');
+    assert.equal(f.main().data.datasets[1].hidden,true);
+    assert.equal(f.main().data.datasets[1].data.at(-1),15);
+    assert.equal(f.main().data.datasets[4].data.at(-1),185);
+    assert.equal(f.main().data.datasets[5].data.at(-1),210);
+    assert.equal(f.element('cashflow-simulation').hidden,true);
+    f.click(1);
+    assert.equal(f.buttons[1].dataset.state,'excluded');
+    assert.ok(f.main().data.datasets[1].data.every(value=>value===null));
+    assert.equal(f.main().data.datasets[4].data.at(-1),200);
+    assert.equal(f.main().data.datasets[5].data.at(-1),225);
+    assert.equal(f.charts.at(-1).config.data.datasets[0].data.at(-1),225);
+    assert.equal(f.element('cashflow-simulation').hidden,false);
+    assert.match(f.element('cashflow-simulation').textContent,/Symulacja.*Koszty/);
+    assert.match(f.main().data.datasets[4].label,/symulacja/);
+    f.click(1);
+    assert.equal(f.buttons[1].dataset.state,'visible');
+    assert.equal(f.main().data.datasets[1].hidden,false);
+    assert.equal(f.main().data.datasets[4].data.at(-1),185);
+    assert.equal(f.main().data.datasets[5].data.at(-1),210);
+    assert.equal(f.element('cashflow-simulation').hidden,true);
+    assert.equal(f.element('finance-kpi-result').textContent,'185,00 zł');
+    assert.equal(JSON.stringify(f.items),original);
+});
+
+test('every financial input can be excluded independently and planned entries affect only the forecast', () => {
+    for (const [index,result,forecast] of [[0,-15,10],[1,200,225],[2,185,160],[3,185,235]]) {
+        const f=fixture(entries(),period);f.window.createFinanceCashflow(f.items,300).render();
+        f.click(index);f.click(index);
+        assert.equal(f.main().data.datasets[4].data.at(-1),result);
+        assert.equal(f.main().data.datasets[5].data.at(-1),forecast);
+    }
+});
+
+test('simulation survives date resolution mode and data changes while reset restores all defaults', () => {
+    const f=fixture(entries(),period), chart=f.window.createFinanceCashflow(f.items,300);chart.render();
+    const initialStart=f.element('cashflow-start').value;
+    f.click(1);f.click(1);f.click(3);f.click(3);
+    assert.equal(f.main().data.datasets[5].data.at(-1),250);
+    const resolution=f.element('cashflow-resolution');resolution.value='3';resolution.listeners.input({currentTarget:resolution});
+    assert.equal(f.buttons[1].dataset.state,'excluded');
+    const toggle=f.element('cashflow-cumulative');toggle.listeners.click({currentTarget:toggle});
+    assert.equal(f.main().data.datasets[5].data.at(-1),0);
+    f.items.push(invoice('2026-12-02',10));chart.render();
+    assert.equal(f.main().data.datasets[5].data.at(-1),10);
+    const start=f.element('cashflow-start');start.value=Number(initialStart)+1;start.listeners.input({currentTarget:start});
+    assert.equal(f.buttons[1].dataset.state,'excluded');
+    f.element('cashflow-reset').listeners.click();
+    assert.equal(f.element('cashflow-resolution').value,7);
+    assert.equal(f.element('cashflow-start').value,initialStart);
+    assert.equal(f.element('cashflow-cumulative').textContent,'Narastająco');
+    assert.equal(f.element('cashflow-simulation').hidden,true);
+    assert.ok(f.main().data.datasets.every(dataset=>dataset.hidden===false));
+    assert.equal(f.main().data.datasets[4].data.at(-1),195);
+    assert.equal(f.main().data.datasets[5].data.at(-1),220);
+});
+
+test('derived and reference lines cycle independently without contributing to other results', () => {
+    const f=fixture(entries(),period);f.window.createFinanceCashflow(f.items,300).render();
+    for(const index of [4,5,6]) {
+        f.click(index);assert.equal(f.main().data.datasets[index].hidden,true);
+        f.click(index);assert.ok(f.main().data.datasets[index].data.every(value=>value===null));
+        if(index!==5) assert.equal(f.main().data.datasets[5].data.at(-1),210);
+        f.click(index);assert.equal(f.main().data.datasets[index].hidden,false);
+    }
+    assert.equal(f.element('cashflow-simulation').hidden,true);
 });
