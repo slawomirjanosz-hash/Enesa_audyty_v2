@@ -77,6 +77,7 @@
         document.addEventListener('input', () => { if (!restoring) { clearTimeout(timer); timer = setTimeout(persist, 180); } });
         document.addEventListener('change', persist);
         document.addEventListener('click', () => { if (!restoring) { clearTimeout(timer); timer = setTimeout(persist, 0); } });
+        window.addEventListener('enesa-state:save', persist);
         window.addEventListener('pagehide', persist);
         document.addEventListener('visibilitychange', () => { if (document.hidden) persist(); });
         setInterval(persist, 2500);
