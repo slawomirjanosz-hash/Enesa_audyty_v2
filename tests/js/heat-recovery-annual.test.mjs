@@ -46,3 +46,23 @@ test('annual config rejects duplicate annual time multiplication and impossible 
  assert.throws(()=>run('validateAnnualConfig({...annualDefaults(),efficiency:0})'));
  assert.throws(()=>run('validateAnnualConfig({...annualDefaults(),months:[]})'));
 });
+
+test('opening an imported JSON preserves its historic valuation until explicit refresh',()=>{
+ const start=html.indexOf('let autoPriceAttempt=false;function annualOpened()'),end=html.indexOf('annualSync();',start);
+ const gate={window:{parent:{}},Date,renderAnnual(){},annualPricePinned:true,annualPrice:{checked_at:'2025-01-01T00:00:00Z'},calls:0};
+ gate.loadAnnualPrice=()=>gate.calls++;
+ vm.createContext(gate);vm.runInContext(html.slice(start,end),gate);
+ vm.runInContext('annualOpened()',gate);assert.equal(gate.calls,0);
+ gate.annualPricePinned=false;vm.runInContext('annualOpened()',gate);assert.equal(gate.calls,1);
+ vm.runInContext('annualOpened()',gate);assert.equal(gate.calls,1);
+});
+
+test('a late quote request cannot overwrite a valuation imported while it was pending',async()=>{
+ const start=html.indexOf('async function loadAnnualPrice()'),end=html.indexOf('async function runAnnual()',start),button={disabled:false};
+ let resolve;
+ const quote=new Promise(r=>resolve=r),ui={annualBusy:false,annualPricePinned:false,annualPrice:{price:1000},$:()=>button,validateAnnualPrice:p=>p,annualRequest:()=>quote,annualRenderPrice(){},renderAnnual(){},autoSaveRecovery(){}};
+ vm.createContext(ui);vm.runInContext(html.slice(start,end),ui);
+ const pending=vm.runInContext('loadAnnualPrice()',ui);ui.annualPricePinned=true;resolve({price:2422.48});await pending;
+ assert.equal(ui.annualPrice.price,1000);assert.equal(button.disabled,false);
+});
+
