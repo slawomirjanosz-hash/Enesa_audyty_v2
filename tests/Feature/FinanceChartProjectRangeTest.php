@@ -7,7 +7,7 @@ use App\Models\Project;
 use App\Models\User;
 use Spatie\Permission\Models\Role;
 
-test('finance charts receive workspace dates and select the whole project by default', function (string $kind) {
+test('finance charts receive workspace dates and default seven day resolution without calendar modes', function (string $kind) {
     CompanySettings::create(['name' => 'Zakres projektu', 'enabled_modules' => ['projects', 'audits', 'documents', 'crm']]);
     $user = User::factory()->create()->assignRole(Role::findOrCreate('superadmin'));
     $company = Company::create(['name' => 'Klient', 'company_type' => 'client', 'status' => 'active']);
@@ -21,6 +21,7 @@ test('finance charts receive workspace dates and select the whole project by def
     @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
     $xpath = new DOMXPath($dom);
     expect($xpath->query('//canvas[@id="project-cashflow-chart" and @data-finance-start="2026-11-23" and @data-finance-end="2027-03-16"]')->length)->toBe(1)
-        ->and($xpath->query('//button[@data-mode="project" and contains(@class,"active")]')->length)->toBe(1)
-        ->and($xpath->query('//button[@data-mode="month" and contains(@class,"active")]')->length)->toBe(0);
+        ->and($xpath->query('//input[@id="cashflow-resolution" and @type="number" and @value="7" and @min="1" and @step="1"]')->length)->toBe(1)
+        ->and($xpath->query('//button[contains(@class,"cashflow-mode")]')->length)->toBe(0)
+        ->and($xpath->query('//*[@id="cashflow-prev" or @id="cashflow-next"]')->length)->toBe(0);
 })->with(['projects', 'audits']);

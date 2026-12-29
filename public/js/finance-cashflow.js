@@ -7,56 +7,28 @@
         constructor(items, period = null) {
             this.items = items;
             this.period = period;
-            this.mode = period ? 'project' : 'month';
-            this.anchor = this.latest();
             this.selection = null;
-        }
-        latest() {
-            return this.items.map(item => item.date).sort().at(-1) || iso(new Date());
+            this.resolution = 7;
         }
         bounds() {
-            if (this.mode === 'project') {
-                const dates = this.items.map(item => item.date).sort();
-                let start = this.period?.start || dates[0] || this.period?.end || iso(new Date());
-                let end = this.period?.end || dates.at(-1) || start;
-                if (end < start) {
-                    if (this.period?.start) end = start;
-                    else start = end;
-                }
-                return [start, end];
+            const dates = this.items.map(item => item.date).sort();
+            let start = this.period?.start || dates[0] || this.period?.end || iso(new Date());
+            let end = this.period?.end || dates.at(-1) || start;
+            if (end < start) {
+                if (this.period?.start) end = start;
+                else start = end;
             }
-            const start = dateOf(this.anchor), end = dateOf(this.anchor);
-            if (this.mode === 'year') {
-                start.setUTCMonth(0, 1);
-                end.setUTCMonth(11, 31);
-            } else if (this.mode === 'month') {
-                start.setUTCDate(1);
-                end.setUTCMonth(end.getUTCMonth() + 1, 0);
-            } else if (this.mode === 'week') {
-                start.setUTCDate(start.getUTCDate() - (start.getUTCDay() + 6) % 7);
-                end.setTime(start.getTime());
-                end.setUTCDate(end.getUTCDate() + 6);
-            }
-            return [iso(start), iso(end)];
-        }
-        setMode(mode) {
-            if (!['project', 'day', 'week', 'month', 'year'].includes(mode)) return;
-            this.mode = mode;
-            this.selection = null;
-        }
-        move(direction) {
-            if (this.mode === 'project') return;
-            const date = dateOf(this.bounds()[0]);
-            if (this.mode === 'year') date.setUTCFullYear(date.getUTCFullYear() + direction);
-            else if (this.mode === 'month') date.setUTCMonth(date.getUTCMonth() + direction);
-            else date.setUTCDate(date.getUTCDate() + direction * (this.mode === 'week' ? 7 : 1));
-            this.anchor = iso(date);
-            this.selection = null;
+            return [start, end];
         }
         reset() {
-            this.anchor = this.latest();
-            if (this.period) this.mode = 'project';
             this.selection = null;
+            this.resolution = 7;
+        }
+        setResolution(value) {
+            const days = Number(value);
+            if (!Number.isSafeInteger(days) || days < 1) return false;
+            this.resolution = days;
+            return true;
         }
         select(edge, index, length) {
             const value = Math.max(0, Math.min(Number(index), length - 1));
@@ -70,29 +42,36 @@
             const last = dates.at(-1).slice(0, 4) + '-12-31';
             if (this.domainStart && this.domainStart !== first) this.selection = null;
             this.domainStart = first;
-            const monthly = this.mode === 'year';
-            const key = value => monthly ? value.slice(0, 7) : value;
             const grouped = new Map();
-            for (const cursor = dateOf(first); iso(cursor) <= last;) {
-                grouped.set(key(iso(cursor)), emptyRow());
-                if (monthly) cursor.setUTCMonth(cursor.getUTCMonth() + 1);
-                else cursor.setUTCDate(cursor.getUTCDate() + 1);
-            }
+            for (const cursor = dateOf(first); iso(cursor) <= last; cursor.setUTCDate(cursor.getUTCDate() + 1)) grouped.set(iso(cursor), emptyRow());
             this.items.forEach(item => {
-                const row = grouped.get(key(item.date));
+                const row = grouped.get(item.date);
                 if (!row || !['invoice', 'cost'].includes(item.type)) return;
                 const field = item.status === 'planned' ? (item.type === 'invoice' ? 'plannedInvoice' : 'plannedCost') : item.type;
                 row[field] += Number(item.amount);
             });
             const allRows = [...grouped];
-            if (!this.selection) this.selection = [allRows.findIndex(([value]) => value === key(start)), allRows.findIndex(([value]) => value === key(end))];
+            if (!this.selection) this.selection = [allRows.findIndex(([value]) => value === start), allRows.findIndex(([value]) => value === end)];
             const offset = Math.max(0, Math.min(this.selection[0], allRows.length - 1));
             const endIndex = Math.max(offset, Math.min(this.selection[1], allRows.length - 1));
             this.selection = [offset, endIndex];
             return {allRows, offset, rows: allRows.slice(offset, endIndex + 1)};
         }
+        group(rows) {
+            const buckets = [];
+            for (let index = 0; index < rows.length; index += this.resolution) {
+                const days = rows.slice(index, index + this.resolution);
+                const total = emptyRow();
+                days.forEach(([, row]) => Object.keys(total).forEach(field => {total[field] += row[field];}));
+                buckets.push([days[0][0], total, days.at(-1)[0]]);
+            }
+            return buckets;
+        }
         label(key) {
-            return dateOf(key.length === 7 ? key + '-01' : key).toLocaleDateString('pl-PL', this.mode === 'year' ? {month: 'short', year: 'numeric', timeZone: 'UTC'} : {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
+            return dateOf(key).toLocaleDateString('pl-PL', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
+        }
+        bucketLabel([start, , end]) {
+            return start === end ? this.label(start) : this.label(start) + ' – ' + this.label(end);
         }
     }
     window.FinanceChartRange = FinanceChartRange;
@@ -118,7 +97,8 @@ function renderProjectCashflow() {
     }
     if (emptyState) emptyState.hidden = true;
     if (chartContent) chartContent.hidden = false;
-    const {allRows, rows, offset} = model.data();
+    const {allRows, rows:dailyRows, offset} = model.data();
+    const rows = model.group(dailyRows);
     let invoiceTotal = 0, costTotal = 0, plannedInvoiceTotal = 0, plannedCostTotal = 0;
     if (cashflowState.cumulative) {
         allRows.slice(0, offset).forEach(([, row]) => {invoiceTotal += row.invoice; costTotal += row.cost; plannedInvoiceTotal += row.plannedInvoice; plannedCostTotal += row.plannedCost;});
@@ -133,7 +113,7 @@ function renderProjectCashflow() {
     if (!context || !range) return;
     projectCashflowChart?.destroy();
     projectCashflowChart = new Chart(context, {
-        data: {labels: rows.map(([key]) => model.label(key)), datasets: [
+        data: {labels: rows.map(row => model.bucketLabel(row)), datasets: [
             {type:'bar', label:'Faktury', stack:'income', data:invoice, backgroundColor:'rgba(22,163,74,.72)', borderColor:'#15803d', borderWidth:1,maxBarThickness:36},
             {type:'bar', label:'Koszty', stack:'costs', data:cost, backgroundColor:'rgba(220,38,38,.66)', borderColor:'#b91c1c', borderWidth:1,maxBarThickness:36},
             {type:'bar', label:'Planowane faktury', stack:'income', data:plannedInvoice, backgroundColor:'rgba(124,58,237,.35)', borderColor:'#7c3aed', borderWidth:1,maxBarThickness:36},
@@ -142,11 +122,11 @@ function renderProjectCashflow() {
             {type:'line', label:'Prognozowany wynik', stack:'forecast', data:forecast, borderColor:'#7c3aed', backgroundColor:'#7c3aed', borderDash:[7,5], borderWidth:2, pointRadius:2, tension:.25},
             {type:'line', label:'Wartość kontraktu', stack:'contract', data:contract, borderColor:'#64748b', borderDash:[3,5], borderWidth:1, pointRadius:0},
         ]},
-        options: {responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false}, plugins:{tooltip:{callbacks:{label:context => context.dataset.label + ': ' + Number(context.raw).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' zł'}}}, scales:{y:{stacked:true,beginAtZero:true,ticks:{callback:value => Number(value).toLocaleString('pl-PL') + ' zł'}},x:{stacked:true,grid:{display:false}}}},
+        options: {responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false}, plugins:{tooltip:{callbacks:{label:context => context.dataset.label + ': ' + Number(context.raw).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' zł'}}}, scales:{y:{stacked:true,beginAtZero:true,ticks:{callback:value => Number(value).toLocaleString('pl-PL') + ' zł'}},x:{stacked:true,ticks:{maxTicksLimit:12},grid:{display:false}}}},
     });
-    renderCashflowOverview(allRows, rows.length);
-    syncControls(allRows, offset, rows.length);
-    range.textContent = rows.length ? model.label(rows[0][0]) + ' – ' + model.label(rows.at(-1)[0]) : 'Brak danych';
+    renderCashflowOverview(allRows, dailyRows.length);
+    syncControls(allRows, offset, dailyRows.length);
+    range.textContent = dailyRows.length ? model.label(dailyRows[0][0]) + ' – ' + model.label(dailyRows.at(-1)[0]) : 'Brak danych';
 }
 function renderCashflowOverview(allRows, pageSize) {
     const canvas = document.getElementById('project-cashflow-overview');
@@ -163,11 +143,8 @@ function renderCashflowOverview(allRows, pageSize) {
 function initProjectCashflow() { if (!projectCashflowChart) renderProjectCashflow(); }
 
 function syncControls(allRows, offset, size) {
-    document.querySelectorAll('.cashflow-mode').forEach(button => button.classList.toggle('active', button.dataset.mode === model.mode));
-    ['cashflow-prev', 'cashflow-next'].forEach(id => {
-        const button = document.getElementById(id);
-        if (button) button.hidden = model.mode === 'project';
-    });
+    const resolution = document.getElementById('cashflow-resolution');
+    if (resolution) resolution.value = model.resolution;
     ['start','end'].forEach((edge, index) => {
         const input = document.getElementById('cashflow-' + edge);
         if (!input) return;
@@ -178,13 +155,13 @@ function syncControls(allRows, offset, size) {
         document.getElementById('cashflow-' + edge + '-value').textContent = label;
     });
 }
-document.querySelectorAll('.cashflow-mode').forEach(button => button.addEventListener('click', () => {
-    model.setMode(button.dataset.mode);
-    document.querySelectorAll('.cashflow-mode').forEach(item => item.classList.toggle('active', item === button));
-    renderProjectCashflow();
-}));
-document.getElementById('cashflow-prev')?.addEventListener('click', () => {model.move(-1);renderProjectCashflow();});
-document.getElementById('cashflow-next')?.addEventListener('click', () => {model.move(1);renderProjectCashflow();});
+const resolutionInput = document.getElementById('cashflow-resolution');
+resolutionInput?.addEventListener('input', event => {
+    if (model.setResolution(event.currentTarget.value)) renderProjectCashflow();
+});
+resolutionInput?.addEventListener('change', event => {
+    if (!model.setResolution(event.currentTarget.value)) event.currentTarget.value = model.resolution;
+});
 document.getElementById('cashflow-reset')?.addEventListener('click', () => {model.reset();renderProjectCashflow();});
 document.getElementById('cashflow-cumulative')?.addEventListener('click', event => {cashflowState.cumulative = !cashflowState.cumulative;event.currentTarget.classList.toggle('active',cashflowState.cumulative);event.currentTarget.textContent = cashflowState.cumulative ? 'Narastająco' : 'W okresie';renderProjectCashflow();});
 ['start','end'].forEach(edge => document.getElementById('cashflow-' + edge)?.addEventListener('input', event => {

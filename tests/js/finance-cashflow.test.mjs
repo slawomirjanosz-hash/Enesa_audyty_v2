@@ -5,171 +5,114 @@ import vm from 'node:vm';
 
 const code = readFileSync(new URL('../../public/js/finance-cashflow.js', import.meta.url), 'utf8');
 function fixture(items, period = null) {
-    const window = {};
-    const elements = new Map();
+    const window = {}, elements = new Map(), charts = [];
     const element = id => {
-        if (!elements.has(id)) {
-            const value = {id, listeners: {}, addEventListener(event, callback) {this.listeners[event] = callback;}, setAttribute() {}};
-            value.classList = {toggle(name, active) {value.active = active;}};
-            elements.set(id, value);
-        }
+        if (!elements.has(id)) elements.set(id, {id, listeners:{}, classList:{toggle(){}}, addEventListener(event, callback){this.listeners[event]=callback;},setAttribute(){}});
         return elements.get(id);
     };
-    const buttons = ['project', 'day', 'week', 'month', 'year'].map(mode => Object.assign(element(mode), {dataset: {mode}}));
-    if (period) element('project-cashflow-chart').dataset = {financeStart: period.start || '', financeEnd: period.end || ''};
-    const charts = [];
-    class Chart {
-        constructor(canvas, config) {this.config = config; charts.push(this);}
-        destroy() {}
-    }
-    vm.runInNewContext(code, {window, Chart, document: {getElementById: element, querySelectorAll: () => buttons}});
-    return {window, model: new window.FinanceChartRange(items, period), element, charts, buttons, items};
+    if (period) element('project-cashflow-chart').dataset = {financeStart:period.start||'',financeEnd:period.end||''};
+    class Chart {constructor(canvas, config){this.config=config;charts.push(this);}destroy(){}}
+    vm.runInNewContext(code,{window,Chart,document:{getElementById:element}});
+    return {window,model:new window.FinanceChartRange(items,period),element,charts,items};
 }
-const invoice = (date, amount = 100, status = 'issued') => ({date, amount, status, type: 'invoice'});
+const invoice = (date, amount=100, status='issued') => ({date,amount,status,type:'invoice'});
+const period = {start:'2026-11-23',end:'2026-12-02'};
+const entries = () => [invoice('2026-11-20',100),invoice('2026-11-23',10),invoice('2026-11-24',20),invoice('2026-11-29',30),invoice('2026-11-30',40),invoice('2026-12-01',50,'planned'),{date:'2026-11-25',amount:15,type:'cost',status:'paid'},{date:'2026-12-02',amount:25,type:'cost',status:'planned'}];
 
-test('default range uses exact project boundaries across years including days without transactions', () => {
-    const {model} = fixture([invoice('2026-12-27'), invoice('2027-03-10')], {start:'2026-11-23', end:'2027-03-16'});
-    const {rows} = model.data();
-    assert.equal(model.mode, 'project');
-    assert.equal(rows[0][0], '2026-11-23');
-    assert.equal(rows.at(-1)[0], '2027-03-16');
-    assert.equal(rows.length, 114);
+test('default seven day resolution covers the exact full project with a partial last bucket', () => {
+    const {model}=fixture([invoice('2026-12-27'),invoice('2027-03-10')],{start:'2026-11-23',end:'2027-03-16'});
+    const {rows}=model.data(), groups=model.group(rows);
+    assert.equal(rows[0][0],'2026-11-23');assert.equal(rows.at(-1)[0],'2027-03-16');
+    assert.equal(rows.length,114);assert.equal(groups.length,17);
+    assert.equal(groups[0][0],'2026-11-23');assert.equal(groups[0][2],'2026-11-29');
+    assert.equal(groups.at(-1)[0],'2027-03-15');assert.equal(groups.at(-1)[2],'2027-03-16');
+    assert.equal(groups.reduce((sum,[,row])=>sum+row.invoice,0),200);
 });
 
-test('project reset restores full duration after calendar navigation and manual slider changes', () => {
-    const f = fixture([invoice('2027-02-10')], {start:'2026-11-23', end:'2027-03-16'});
-    const controller = f.window.createFinanceCashflow(f.items, 200);
-    controller.render();
-    assert.equal(f.charts.at(-2).config.data.labels.length, 114);
-    assert.equal(f.element('cashflow-prev').hidden, true);
-    const month = f.buttons.find(button => button.dataset.mode === 'month');
-    month.listeners.click();
-    assert.equal(f.charts.at(-2).config.data.labels.length, 28);
-    assert.equal(f.element('cashflow-prev').hidden, false);
-    f.element('cashflow-reset').listeners.click();
-    assert.equal(f.charts.at(-2).config.data.labels.length, 114);
-    assert.equal(f.element('project').active, true);
-    const end = f.element('cashflow-end');
-    end.value = Number(f.element('cashflow-start').value) + 10;
-    end.listeners.input({currentTarget:end});
-    assert.equal(f.charts.at(-2).config.data.labels.length, 11);
-    f.element('cashflow-reset').listeners.click();
-    assert.equal(f.charts.at(-2).config.data.labels.length, 114);
-});
-
-test('missing project dates fall back to financial dates and reversed partial ranges stay valid', () => {
-    for (const [period, first, last] of [
-        [{}, '2026-12-10', '2027-02-20'],
-        [{start:'2026-11-01'}, '2026-11-01', '2027-02-20'],
-        [{end:'2027-03-16'}, '2026-12-10', '2027-03-16'],
-        [{end:'2026-10-01'}, '2026-10-01', '2026-10-01'],
-    ]) {
-        const {model} = fixture([invoice('2026-12-10'), invoice('2027-02-20')], period);
-        const {rows} = model.data();
-        assert.equal(rows[0][0], first);
-        assert.equal(rows.at(-1)[0], last);
+test('custom resolutions preserve slider dates and all financial totals', () => {
+    const f=fixture(entries(),period);f.window.createFinanceCashflow(f.items,300).render();
+    const start=f.element('cashflow-start').value,end=f.element('cashflow-end').value,range=f.element('cashflow-range').textContent;
+    for (const [resolution,expectedCount] of [[1,10],[3,4],[7,2],[14,1],[365,1]]) {
+        const input=f.element('cashflow-resolution');input.value=String(resolution);input.listeners.input({currentTarget:input});
+        const chart=f.charts.at(-2).config;
+        assert.equal(chart.data.labels.length,expectedCount);
+        assert.equal(chart.data.datasets[0].data.at(-1),200);
+        assert.equal(chart.data.datasets[1].data.at(-1),15);
+        assert.equal(chart.data.datasets[2].data.at(-1),50);
+        assert.equal(chart.data.datasets[3].data.at(-1),25);
+        assert.equal(chart.data.datasets[4].data.at(-1),185);
+        assert.equal(chart.data.datasets[5].data.at(-1),210);
+        assert.equal(chart.data.datasets[6].data.at(-1),300);
+        assert.equal(f.element('cashflow-start').value,start);assert.equal(f.element('cashflow-end').value,end);
+        assert.equal(f.element('cashflow-range').textContent,range);
     }
 });
 
-test('project range excludes transactions after its end while preserving its opening cumulative balance', () => {
-    const f = fixture([invoice('2026-10-01', 10), invoice('2026-11-25', 20), invoice('2027-04-01', 90)], {start:'2026-11-23', end:'2027-03-16'});
-    f.window.createFinanceCashflow(f.items, 120).render();
-    const invoiceData = f.charts.at(-2).config.data.datasets[0].data;
-    assert.equal(invoiceData[0], 10);
-    assert.equal(invoiceData.at(-1), 30);
+test('period mode sums each seven day bucket rather than adding daily cumulative values', () => {
+    const f=fixture(entries(),period);f.window.createFinanceCashflow(f.items,300).render();
+    let chart=f.charts.at(-2).config;
+    assert.deepEqual(Array.from(chart.data.datasets[0].data),[160,200]);
+    assert.equal(chart.data.datasets[0].stack,chart.data.datasets[2].stack);
+    const toggle=f.element('cashflow-cumulative');toggle.listeners.click({currentTarget:toggle});chart=f.charts.at(-2).config;
+    assert.deepEqual(Array.from(chart.data.datasets[0].data),[60,40]);
+    assert.deepEqual(Array.from(chart.data.datasets[1].data),[15,0]);
+    assert.deepEqual(Array.from(chart.data.datasets[2].data),[0,50]);
+    assert.deepEqual(Array.from(chart.data.datasets[3].data),[0,25]);
 });
 
-test('one November transaction shows all days in month and all twelve months in year', () => {
-    const {model} = fixture([invoice('2026-11-16')]);
-    assert.equal(model.data().rows.length, 30);
-    assert.equal(model.data().rows[0][0], '2026-11-01');
-    model.setMode('year');
-    const rows = model.data().rows;
-    assert.equal(rows.length, 12);
-    assert.equal(rows[0][0], '2026-01');
-    assert.equal(rows[10][1].invoice, 100);
-    assert.equal(rows[11][1].invoice, 0);
+test('sliders keep one day accuracy independently of the resolution and reset restores defaults', () => {
+    const f=fixture(entries(),period);f.window.createFinanceCashflow(f.items,300).render();
+    const initialStart=f.element('cashflow-start').value,initialEnd=f.element('cashflow-end').value;
+    const resolution=f.element('cashflow-resolution');resolution.value='14';resolution.listeners.input({currentTarget:resolution});
+    const end=f.element('cashflow-end');end.value=Number(initialStart)+3;end.listeners.input({currentTarget:end});
+    let chart=f.charts.at(-2).config;
+    assert.equal(chart.data.labels.length,1);assert.equal(chart.data.datasets[0].data.at(-1),130);
+    const start=f.element('cashflow-start');start.value=Number(initialStart)+1;start.listeners.input({currentTarget:start});
+    chart=f.charts.at(-2).config;assert.equal(chart.data.datasets[0].data.at(-1),130);
+    f.element('cashflow-reset').listeners.click();
+    assert.equal(f.element('cashflow-resolution').value,7);
+    assert.equal(f.element('cashflow-start').value,initialStart);assert.equal(f.element('cashflow-end').value,initialEnd);
+    assert.equal(f.charts.at(-2).config.data.labels.length,2);
 });
 
-test('calendar navigation handles leap years, year boundaries, weeks and empty periods', () => {
-    const {model} = fixture([invoice('2024-02-29')]);
-    assert.equal(model.data().rows.length, 29);
-    model.move(-1);
-    assert.equal(model.data().rows.length, 31);
-    model.move(-1);
-    assert.equal(model.data().rows[0][0], '2023-12-01');
-    model.reset();
-    model.setMode('week');
-    assert.equal(model.data().rows.length, 7);
-    assert.equal(model.data().rows[0][0], '2024-02-26');
-    model.setMode('day');
-    assert.equal(model.data().rows.length, 1);
+test('overview navigation preserves selected day count instead of using bucket count', () => {
+    const f=fixture(entries(),period);f.window.createFinanceCashflow(f.items,300).render();
+    f.charts.at(-1).config.options.onClick(null,[{index:60}]);
+    assert.equal(Number(f.element('cashflow-end').value)-Number(f.element('cashflow-start').value),9);
+    assert.equal(f.charts.at(-2).config.data.labels.length,2);
 });
 
-test('range handles narrow, expand and clamp crossings and reset restores month', () => {
-    const {model} = fixture([invoice('2026-11-16')]);
-    let data = model.data();
-    model.select('end', data.offset + 9, data.allRows.length);
-    assert.equal(model.data().rows.length, 10);
-    model.select('start', data.offset + 15, data.allRows.length);
-    assert.equal(model.data().rows.length, 1);
-    model.select('end', data.offset + 20, data.allRows.length);
-    assert.equal(model.data().rows.length, 6);
-    model.reset();
-    assert.equal(model.data().rows.length, 30);
-});
-
-test('render and controls preserve cumulative balances from earlier hidden months and separate planned values', () => {
-    const f = fixture([invoice('2026-10-10', 100), invoice('2026-11-16', 50), invoice('2026-11-20', 20, 'planned'), {date:'2026-11-18',amount:30,type:'cost',status:'paid'}]);
-    const controller = f.window.createFinanceCashflow(f.items, 200);
-    controller.render();
-    let chart = f.charts.at(-2).config;
-    assert.equal(chart.data.labels.length, 30);
-    assert.equal(chart.data.datasets[0].data[0], 100);
-    assert.equal(chart.data.datasets[0].data.at(-1), 150);
-    assert.equal(chart.data.datasets[5].data.at(-1), 140);
-    assert.equal(chart.data.datasets[0].stack, chart.data.datasets[2].stack);
-    const toggle = f.element('cashflow-cumulative');
-    toggle.listeners.click({currentTarget:toggle});
-    chart = f.charts.at(-2).config;
-    assert.equal(chart.data.datasets[0].data[0], 0);
-    assert.equal(chart.data.datasets[0].data[15], 50);
-    const year = f.buttons.find(button => button.dataset.mode === 'year');
-    year.listeners.click();
-    chart = f.charts.at(-2).config;
-    assert.equal(chart.data.labels.length, 12);
-    assert.equal(chart.data.datasets[0].data[9], 100);
-    assert.equal(chart.data.datasets[0].data[10], 50);
-    const end = f.element('cashflow-end');
-    end.value = 5;
-    end.listeners.input({currentTarget:end});
-    assert.equal(f.charts.at(-2).config.data.labels.length, 6);
-    assert.equal(f.element('cashflow-start').max, 11);
-});
-
-test('empty financial data hides chart and both modules load the same controller', () => {
-    const f = fixture([]);
-    f.window.createFinanceCashflow([], 0).render();
-    assert.equal(f.element('project-cashflow-content').hidden, true);
-    for (const path of ['resources/views/projects/show.blade.php', 'public/js/audit-finance.js']) {
-        assert.match(readFileSync(new URL('../../' + path, import.meta.url), 'utf8'), /window.createFinanceCashflow\(projectFinanceItems, projectContractValue\)/);
+test('invalid resolutions do not change the chart and are restored on leaving the input', () => {
+    const f=fixture(entries(),period);f.window.createFinanceCashflow(f.items,300).render();
+    const count=f.charts.length,input=f.element('cashflow-resolution');
+    for(const invalid of ['',0,-1,'1.5','NaN','Infinity',Number.MAX_SAFE_INTEGER+1]){
+        input.value=invalid;input.listeners.input({currentTarget:input});assert.equal(f.charts.length,count);
+        input.listeners.change({currentTarget:input});assert.equal(input.value,7);
     }
 });
 
-test('adding a backdated entry keeps the selected calendar period and updates its opening balance', () => {
-    const items = [invoice('2026-11-16')];
-    const {model} = fixture(items);
-    model.data();
-    items.push(invoice('2025-12-10', 200));
-    const data = model.data();
-    assert.equal(data.rows[0][0], '2026-11-01');
-    assert.equal(data.rows.length, 30);
-    assert.equal(data.allRows.slice(0, data.offset).reduce((sum, [, row]) => sum + row.invoice, 0), 200);
+test('daily data spans leap day and financial fallback dates and excludes transactions after project end', () => {
+    const f=fixture([invoice('2024-02-20',10),invoice('2024-02-29',20),invoice('2024-03-05',90)],{start:'2024-02-28',end:'2024-03-01'});
+    const {rows}=f.model.data();assert.equal(rows.length,3);assert.equal(rows[1][0],'2024-02-29');
+    f.window.createFinanceCashflow(f.items,120).render();assert.equal(f.charts.at(-2).config.data.datasets[0].data.at(-1),30);
+    for(const [bounds,first,last] of [[{},'2026-12-10','2027-02-20'],[{start:'2026-11-01'},'2026-11-01','2027-02-20'],[{end:'2027-03-16'},'2026-12-10','2027-03-16']]){
+        const {model}=fixture([invoice('2026-12-10'),invoice('2027-02-20')],bounds);const data=model.data();
+        assert.equal(data.rows[0][0],first);assert.equal(data.rows.at(-1)[0],last);
+    }
 });
 
-test('background updates safely skip rendering when the chart elements are absent', () => {
-    const window = {};
-    const document = {getElementById: () => null, querySelectorAll: () => []};
-    vm.runInNewContext(code, {window, document, Chart: class {constructor() {throw new Error('Chart must not be created without its canvas');}}});
-    assert.doesNotThrow(() => window.createFinanceCashflow([invoice('2026-11-16')], 100).render());
+test('backdated entries update the opening balance without shifting the project range or resolution', () => {
+    const items=[invoice('2026-11-23')],{model}=fixture(items,period);model.setResolution(3);model.data();
+    items.push(invoice('2025-12-10',200));const data=model.data();
+    assert.equal(data.rows[0][0],period.start);assert.equal(data.rows.at(-1)[0],period.end);assert.equal(model.resolution,3);
+    assert.equal(data.allRows.slice(0,data.offset).reduce((sum,[,row])=>sum+row.invoice,0),200);
+});
+
+test('empty financial data and pages without chart elements are safe and both modules share the renderer', () => {
+    const f=fixture([]);f.window.createFinanceCashflow([],0).render();assert.equal(f.element('project-cashflow-content').hidden,true);
+    const window={};vm.runInNewContext(code,{window,document:{getElementById:()=>null},Chart:class{constructor(){throw new Error('Missing canvas');}}});
+    assert.doesNotThrow(()=>window.createFinanceCashflow([invoice('2026-11-16')],100).render());
+    for(const path of ['resources/views/projects/show.blade.php','public/js/audit-finance.js']){
+        assert.match(readFileSync(new URL('../../'+path,import.meta.url),'utf8'),/window.createFinanceCashflow\(projectFinanceItems, projectContractValue\)/);
+    }
 });
