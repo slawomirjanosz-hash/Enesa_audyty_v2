@@ -31,6 +31,7 @@ use App\Http\Controllers\CylinderInspectionSeriesController;
 use App\Http\Controllers\CylinderProtocolController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DictationController;
+use App\Http\Controllers\DocumentArchiveController;
 use App\Http\Controllers\DocumentController;
 use App\Http\Controllers\DocumentLinkController;
 use App\Http\Controllers\DocumentUserSharingController;
@@ -308,6 +309,7 @@ Route::prefix('client-zone')->name('client-zone.')->middleware(['auth', 'staff.r
 Route::get('audit-types/versions/{version}/preview', [AuditTypeController::class, 'previewVersion'])->middleware(['auth', 'staff.role', 'app.module:audits'])->name('audit-types.versions.preview');
 
 Route::middleware(['auth', 'staff.role'])->group(function () {
+    Route::get('/document-downloads', DocumentArchiveController::class)->middleware('throttle:10,1')->name('documents.download-selected');
     Route::middleware('app.module:crm')->group(function () {
         Route::get('/companies/{company}', [CompanyController::class, 'show'])->name('companies.show');
         Route::post('/companies/{company}/contracts', [CompanyContractController::class, 'store'])->middleware(['app.module:documents', 'app.permission:documents.upload'])->name('companies.contracts.store');

@@ -1,6 +1,6 @@
-<div style="overflow:auto"><table class="aw-table"><thead><tr><th>Plik</th><th>Rozmiar</th><th>Dodał</th><th>Data</th><th data-sortable="false">Akcje</th></tr></thead><tbody>
+<div style="overflow:auto"><table class="aw-table"><thead><tr>@include('documents.selection-heading')<th>Plik</th><th>Rozmiar</th><th>Dodał</th><th>Data</th><th data-sortable="false">Akcje</th></tr></thead><tbody>
 @forelse($documents as $document)
-<tr @if($canManage) @include('documents.move-attributes', ['moveWorkspace'=>$audit, 'moveKind'=>'audits']) @endif><td><a draggable="false" @include('documents.image-attributes', ['imageDocument'=>$document, 'imagePreviewUrl'=>route(($clientView?'client.':'').'audits.documents.download', [$audit,$document,'preview'=>'image'])]) @if($document->isPdf()) data-pdf-preview data-pdf-title="{{ $document->original_filename }}" @endif href="{{route(($clientView?'client.':'').'audits.documents.download',[$audit,$document])}}">{{$document->original_filename}}</a></td>
+<tr @if($canManage) @include('documents.move-attributes', ['moveWorkspace'=>$audit, 'moveKind'=>'audits']) @endif>@include('documents.selection-cell', ['selectionDocument'=>$document])<td><a draggable="false" @include('documents.image-attributes', ['imageDocument'=>$document, 'imagePreviewUrl'=>route(($clientView?'client.':'').'audits.documents.download', [$audit,$document,'preview'=>'image'])]) @if($document->isPdf()) data-pdf-preview data-pdf-title="{{ $document->original_filename }}" @endif href="{{route(($clientView?'client.':'').'audits.documents.download',[$audit,$document])}}">{{$document->original_filename}}</a></td>
 <td data-sort-value="{{$document->size}}">{{$document->formattedSize()}}</td><td>{{$document->uploader?->name??'System'}}</td><td data-sort-value="{{$document->created_at->toIso8601String()}}">{{$document->created_at->format('d.m.Y H:i')}}</td>
 <td>@if($canManage)
 <form method="POST" action="{{route('audits.documents.move',[$audit,$document])}}">@csrf @method('PATCH')
@@ -10,5 +10,5 @@
 @endif
 @unless($clientView)@include('documents.user-sharing',['sharingResource'=>$document,'sharingWorkspace'=>$audit])@endunless
 </td></tr>
-@empty<tr><td colspan="5">Brak dokumentów.</td></tr>@endforelse
+@empty<tr><td colspan="{{ auth()->user()?->hasAnyRole(['client_admin','client_user']) === false ? 6 : 5 }}">Brak dokumentów.</td></tr>@endforelse
 </tbody></table></div>

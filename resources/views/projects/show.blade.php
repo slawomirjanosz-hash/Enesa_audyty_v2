@@ -559,7 +559,7 @@
 #pane-documents{--document-action-width:152px;--document-action-height:38px}
 #pane-documents .workspace-link-form{grid-template-columns:minmax(160px,260px) minmax(0,1fr) var(--document-action-width)}
 #pane-documents .workspace-link-form>.btn,#pane-documents .document-section-action{display:inline-flex;align-items:center;justify-content:center;gap:5px;box-sizing:border-box;width:var(--document-action-width);height:var(--document-action-height);font-size:12px;white-space:nowrap;justify-self:end}
-#pane-documents .project-documents-table td:first-child a{font-size:16px}
+#pane-documents .project-documents-table .document-filename a{font-size:16px}
 #pane-documents .document-share-form input,#pane-documents .document-share-form select{width:100%;box-sizing:border-box;min-height:38px;padding:6px 9px}
 #pane-documents .document-share-links{margin:0}
 @media(max-width:700px){#pane-documents .workspace-link-form{grid-template-columns:1fr}}

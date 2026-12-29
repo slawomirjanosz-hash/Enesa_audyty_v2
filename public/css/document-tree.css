@@ -9,3 +9,4 @@
 [data-document-move-url][draggable="true"],[data-document-move-url][draggable="true"] a{cursor:grab}
 .document-dragging{opacity:.55;cursor:grabbing}
 [data-document-move-status]:not(:empty){padding:8px 0;font-size:13px;color:var(--green,#1a4d3a)}
+.document-bulk-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0}.document-bulk-toolbar [data-document-bulk-count]{font-size:12px;white-space:nowrap}.document-tree-button:disabled{opacity:.45;cursor:not-allowed}.document-select-column{width:36px;text-align:center!important}.document-select-column input{width:17px;height:17px;margin:0;accent-color:var(--green,#1a4d3a);cursor:pointer;vertical-align:middle}[data-document-bulk-message]:not(:empty){padding:8px 0;font-size:13px;color:var(--green,#1a4d3a)}
