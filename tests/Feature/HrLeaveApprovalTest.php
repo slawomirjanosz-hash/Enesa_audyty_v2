@@ -160,11 +160,12 @@ test('Saturday compensatory time off follows approval without consuming annual l
     $this->actingAs($employee)->get(route('hr.index', ['tab' => 'leaves']))
         ->assertOk()->assertSee('Dzień wolny za sobotę')->assertSee('nie pomniejsza puli urlopu wypoczynkowego');
     $this->post(route('hr.leaves.store'), approvalRequest([
-        'type' => 'saturday_day_off', 'start_date' => '2026-11-06', 'days' => 2,
+        'type' => 'saturday_day_off', 'start_date' => '2026-11-06', 'days' => 2, 'saturday_date' => '2026-10-31',
         'notes' => 'Odbiór dnia wolnego za sobotę',
     ]))->assertSessionHasNoErrors();
     $leave = HrLeave::firstOrFail();
-    expect($leave->type)->toBe('saturday_day_off')
+    expect($leave->saturday_date->toDateString())->toBe('2026-10-31')
+        ->and($leave->type)->toBe('saturday_day_off')
         ->and($leave->days)->toBe(2)
         ->and($leave->end_date->toDateString())->toBe('2026-11-09')
         ->and($leave->approval_status)->toBe('pending')
@@ -181,5 +182,28 @@ test('Saturday compensatory time off follows approval without consuming annual l
         ->and($employee->annualLeaveBalance(2026))->toMatchArray(['used' => 0, 'remaining' => 20]);
     Mail::assertSent(HrLeaveApproved::class, fn ($mail) => $mail->hasTo($employee->email));
     $html = view('hr.leave-pdf', ['leave' => $leave->fresh()->load('user'), 'company' => CompanySettings::first(), 'logo' => null])->render();
-    expect($html)->toContain('Dzień wolny za sobotę')->toContain('Wniosek o nieobecność');
+    expect($html)->toContain('Dzień wolny za sobotę')->toContain('Wniosek o nieobecność')->toContain('31.10.2026');
+});
+
+test('Saturday date is validated, retained on edit and cleared for another absence type', function () {
+    $supervisor = approvalEmployee();
+    $employee = approvalEmployee(['supervisor_id' => $supervisor->id]);
+    $this->actingAs($employee);
+    foreach ([null, '2026-10-30', 'not-a-date'] as $date) {
+        $this->postJson(route('hr.leaves.store'), approvalRequest(['type' => 'saturday_day_off', 'saturday_date' => $date]))
+            ->assertUnprocessable()->assertJsonValidationErrors('saturday_date');
+    }
+    expect(HrLeave::count())->toBe(0);
+    $this->post(route('hr.leaves.store'), approvalRequest(['type' => 'saturday_day_off', 'saturday_date' => '2026-10-31']))
+        ->assertSessionHasNoErrors();
+    $leave = HrLeave::firstOrFail();
+    $this->get(route('hr.index', ['tab' => 'leaves']))->assertOk()->assertSee('Za sobotę: 31.10.2026')->assertSee('2026-10-31');
+    $this->put(route('hr.leaves.update', $leave), approvalRequest([
+        'type' => 'saturday_day_off', 'saturday_date' => '2026-10-24', 'approval_revision' => $leave->approval_revision,
+    ]))->assertSessionHasNoErrors();
+    expect($leave->fresh()->saturday_date->toDateString())->toBe('2026-10-24');
+    $this->put(route('hr.leaves.update', $leave), approvalRequest([
+        'type' => 'annual', 'saturday_date' => '2026-10-24', 'approval_revision' => $leave->fresh()->approval_revision,
+    ]))->assertSessionHasNoErrors();
+    expect($leave->fresh()->saturday_date)->toBeNull();
 });

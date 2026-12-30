@@ -197,8 +197,14 @@ class HrLeaveController extends Controller
             'days' => ['required', 'integer', 'min:1', 'max:730'],
             'include_weekends' => ['nullable', 'boolean'],
             'document_date' => ['required', 'date'],
+            'saturday_date' => ['exclude_unless:type,saturday_day_off', 'bail', 'required', 'date_format:Y-m-d', function ($attribute, $value, $fail) {
+                if (! Carbon::parse($value)->isSaturday()) {
+                    $fail('W polu „Za sobotę z dnia” wybierz datę przypadającą w sobotę.');
+                }
+            }],
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
+        $data['saturday_date'] = $data['saturday_date'] ?? null;
         $user = $request->user();
         $data['user_id'] = $forcedUserId ?? (HrAccess::canViewTeam($user) && ! empty($data['user_id']) ? (int) $data['user_id'] : $user->id);
         $employee = User::findOrFail($data['user_id']);
