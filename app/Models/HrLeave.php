@@ -11,6 +11,7 @@ class HrLeave extends Model
     public const TYPES = [
         'annual' => 'Urlop wypoczynkowy',
         'on_demand' => 'Urlop na żądanie',
+        'saturday_day_off' => 'Dzień wolny za sobotę',
         'unpaid' => 'Urlop bezpłatny',
         'caregiver' => 'Urlop opiekuńczy',
         'childcare_14' => 'Opieka nad dzieckiem do 14 lat',

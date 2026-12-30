@@ -152,3 +152,34 @@ test('the approval email uses the company mail layout and links to the employee 
     $html = (new HrLeaveApproved($leave->fresh()))->render();
     expect($html)->toContain('HR test', 'Przełożony testowy', 'zaakceptowany', 'Życzymy miłego użytkowania!', 'leave_scope=own');
 });
+
+test('Saturday compensatory time off follows approval without consuming annual leave', function () {
+    $supervisor = approvalEmployee();
+    $employee = approvalEmployee(['supervisor_id' => $supervisor->id]);
+    $employee->leaveEntitlements()->create(['year' => 2026, 'entitled_days' => 20]);
+    $this->actingAs($employee)->get(route('hr.index', ['tab' => 'leaves']))
+        ->assertOk()->assertSee('Dzień wolny za sobotę')->assertSee('nie pomniejsza puli urlopu wypoczynkowego');
+    $this->post(route('hr.leaves.store'), approvalRequest([
+        'type' => 'saturday_day_off', 'start_date' => '2026-11-06', 'days' => 2,
+        'notes' => 'Odbiór dnia wolnego za sobotę',
+    ]))->assertSessionHasNoErrors();
+    $leave = HrLeave::firstOrFail();
+    expect($leave->type)->toBe('saturday_day_off')
+        ->and($leave->days)->toBe(2)
+        ->and($leave->end_date->toDateString())->toBe('2026-11-09')
+        ->and($leave->approval_status)->toBe('pending')
+        ->and($employee->annualLeaveUsedDays(2026))->toBe(0);
+    $task = HrLeaveApprovalTask::firstOrFail();
+    expect($task->assigned_to)->toBe($supervisor->id)->and($task->status)->toBe('in_progress');
+    Mail::assertSent(HrLeaveSubmitted::class, fn ($mail) => $mail->hasTo($supervisor->email));
+    $this->actingAs($supervisor)->post(route('hr.leaves.decide', $leave), [
+        'decision' => 'approved', 'approval_revision' => $leave->approval_revision,
+    ])->assertSessionHasNoErrors();
+    expect($leave->fresh()->approval_status)->toBe('approved')
+        ->and($task->fresh()->status)->toBe('done')
+        ->and($employee->annualLeaveUsedDays(2026))->toBe(0)
+        ->and($employee->annualLeaveBalance(2026))->toMatchArray(['used' => 0, 'remaining' => 20]);
+    Mail::assertSent(HrLeaveApproved::class, fn ($mail) => $mail->hasTo($employee->email));
+    $html = view('hr.leave-pdf', ['leave' => $leave->fresh()->load('user'), 'company' => CompanySettings::first(), 'logo' => null])->render();
+    expect($html)->toContain('Dzień wolny za sobotę')->toContain('Wniosek o nieobecność');
+});
